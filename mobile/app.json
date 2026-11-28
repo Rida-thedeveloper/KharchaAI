@@ -1,0 +1,44 @@
+{
+  "expo": {
+    "name": "KharchaAI",
+    "slug": "kharcha-ai",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "backgroundColor": "#0F5132",
+      "resizeMode": "contain"
+    },
+    "android": {
+      "package": "com.devfest.kharchaai",
+      "adaptiveIcon": {
+        "backgroundColor": "#0F5132",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ],
+      "predictiveBackGestureEnabled": false
+    },
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "KharchaAI needs access to your photos to scan receipts and bills."
+        }
+      ],
+      [
+        "expo-av",
+        {
+          "microphonePermission": "KharchaAI needs microphone access to record your voice expenses in Urdu."
+        }
+      ]
+    ]
+  }
+}
