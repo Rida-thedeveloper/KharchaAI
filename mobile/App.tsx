@@ -35,7 +35,7 @@ export default function App() {
   const [isVoiceModalOpen, setIsVoiceModalOpen] = useState(false);
   const [isAddExpenseModalOpen, setIsAddExpenseModalOpen] = useState(false);
 
-  // Financial & Household Data State
+  // Financial State
   const [monthlyBudget, setMonthlyBudget] = useState(65000);
   const [transactions, setTransactions] = useState<Transaction[]>(INITIAL_TRANSACTIONS);
   const [groceryItems, setGroceryItems] = useState<GroceryItem[]>(INITIAL_GROCERY_ITEMS);
@@ -48,7 +48,7 @@ export default function App() {
   const handleAddTransaction = (newTx: Partial<Transaction>) => {
     const created: Transaction = {
       id: `tx-${Date.now()}`,
-      title: newTx.title || 'General Debit',
+      title: newTx.title || 'General Expense',
       category: newTx.category || 'other',
       amount: newTx.amount || 0,
       date: newTx.date || 'Today',
@@ -61,9 +61,9 @@ export default function App() {
 
     setTransactions((prev) => [created, ...prev]);
     Alert.alert(
-      'Expense Logged (خرچہ درج ہو گیا)',
-      `Rs. ${created.amount.toLocaleString()} debited under ${created.title}.`,
-      [{ text: 'Acknowledged (ٹھیک ہے)' }]
+      'Expense Logged',
+      `Rs. ${created.amount.toLocaleString()} added under ${created.title}.`,
+      [{ text: 'OK' }]
     );
   };
 
@@ -90,16 +90,16 @@ export default function App() {
 
   // Screen Title for Header
   const getHeaderTitle = () => {
-    if (isScanActive) return 'Receipt & Bill OCR';
+    if (isScanActive) return 'Scan Receipt';
     switch (currentTab) {
       case 'transactions':
-        return 'Account Statement';
+        return 'Transactions';
       case 'grocery':
-        return 'Smart Grocery';
+        return 'Grocery Plan';
       case 'insights':
-        return 'Spending Intelligence';
+        return 'AI Insights';
       case 'settings':
-        return 'Profile & Settings';
+        return 'Settings';
       default:
         return 'KharchaAI';
     }
@@ -107,18 +107,18 @@ export default function App() {
 
   return (
     <SafeAreaView style={styles.safeContainer}>
-      {/* Light status bar against Deep Navy header */}
       <StatusBar style="light" />
 
-      {/* Persistent Deep Navy Header */}
+      {/* Deep Navy Top Header */}
       <Header
         title={getHeaderTitle()}
-        subtitle="Har Kharchay Ka Smart Hisaab"
+        subtitle={currentTab === 'home' ? 'Your AI-Powered Household Financial Agent' : undefined}
+        showDetails={currentTab === 'home'}
         onOpenNotifications={() => {
           Alert.alert(
-            'KharchaAI Proactive Alerts',
-            '• Habib Cooking oil rose +18% across city retail stores.\n• Electricity usage reached 342 units (exceeded 300 slab limit).\n• Daily doodh/naan expenses reached Rs. 8,450 this month.',
-            [{ text: 'Understood' }]
+            'KharchaAI Notifications',
+            '• Cooking Oil rose +18% in local markets.\n• Electricity: 342 units consumed (approaching higher tariff slab).\n• Grocery budget is 62% utilized.',
+            [{ text: 'Dismiss' }]
           );
         }}
         onOpenProfile={() => {
@@ -182,7 +182,7 @@ export default function App() {
                 monthlyBudget={monthlyBudget}
                 onUpdateBudget={(b) => {
                   setMonthlyBudget(b);
-                  Alert.alert('Ceiling Updated', `Monthly budget ceiling set to Rs. ${b.toLocaleString()} PKR`);
+                  Alert.alert('Budget Updated', `Monthly budget set to Rs. ${b.toLocaleString()}`);
                 }}
               />
             )}
@@ -190,7 +190,7 @@ export default function App() {
         )}
       </View>
 
-      {/* Fixed Floating Bottom Navigation Bar */}
+      {/* Floating Bottom Navigation */}
       <BottomNav
         currentTab={currentTab}
         onSelectTab={(tab) => {
@@ -200,14 +200,14 @@ export default function App() {
         onOpenVoice={() => setIsVoiceModalOpen(true)}
       />
 
-      {/* Urdu / Roman Urdu Voice Recognition Modal */}
+      {/* Urdu Voice Modal */}
       <VoiceModal
         visible={isVoiceModalOpen}
         onClose={() => setIsVoiceModalOpen(false)}
         onAddTransaction={handleAddTransaction}
       />
 
-      {/* Add Manual Expense Modal */}
+      {/* Add Expense Modal */}
       <AddExpenseModal
         visible={isAddExpenseModalOpen}
         onClose={() => setIsAddExpenseModalOpen(false)}
@@ -220,10 +220,10 @@ export default function App() {
 const styles = StyleSheet.create({
   safeContainer: {
     flex: 1,
-    backgroundColor: COLORS.deepNavy, // Smooth status bar integration on top
+    backgroundColor: COLORS.deepNavy,
   },
   contentContainer: {
     flex: 1,
-    backgroundColor: COLORS.background, // Clean soft white background
+    backgroundColor: COLORS.background,
   },
 });

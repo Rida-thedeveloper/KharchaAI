@@ -47,7 +47,7 @@ export const GroceryScreen: React.FC<GroceryScreenProps> = ({
       estimatedPrice: price,
       isEssential: true,
       checked: false,
-      category: 'General Kiryana',
+      category: 'Pantry',
     });
     setNewItemName('');
     setNewItemPrice('');
@@ -58,36 +58,26 @@ export const GroceryScreen: React.FC<GroceryScreenProps> = ({
       showsVerticalScrollIndicator={false}
       contentContainerStyle={styles.scrollContent}
     >
-      {/* Top Banner: Smart Grocery Agent in Deep Navy */}
+      {/* Top Banner: Grocery Budget Card */}
       <View style={[styles.plannerHeaderCard, SHADOWS.card]}>
-        <View style={styles.agentTagRow}>
-          <View style={styles.agentBadge}>
-            <Ionicons name="sparkles" size={12} color={COLORS.mutedGold} />
-            <Text style={styles.agentBadgeText}>AI BUDGET PLANNER</Text>
-          </View>
-          <Text style={styles.urduHeaderTitle}>راشن کا اسمارٹ پلانر</Text>
-        </View>
-
-        <Text style={styles.plannerHeading}>Household Grocery Allocation</Text>
-        <Text style={styles.plannerSub}>
-          Optimized for local Pakistani retail stores (Imtiaz, Chase Up, Local Kiryana)
-        </Text>
+        <Text style={styles.plannerHeading}>Grocery Plan</Text>
+        <Text style={styles.plannerSub}>Smart monthly grocery budget tracker</Text>
 
         <View style={styles.budgetRow}>
           <View style={styles.budgetCol}>
-            <Text style={styles.bLabel}>Planned Total</Text>
+            <Text style={styles.bLabel}>Planned</Text>
             <Text style={styles.bValue}>Rs. {totalEstimated.toLocaleString()}</Text>
           </View>
-          <View style={styles.verticalDivider} />
+          <View style={styles.bDivider} />
           <View style={styles.budgetCol}>
             <Text style={styles.bLabel}>Purchased</Text>
-            <Text style={[styles.bValue, { color: COLORS.iceBlue }]}>
+            <Text style={[styles.bValue, { color: COLORS.royalBlue }]}>
               Rs. {totalPurchased.toLocaleString()}
             </Text>
           </View>
-          <View style={styles.verticalDivider} />
+          <View style={styles.bDivider} />
           <View style={styles.budgetCol}>
-            <Text style={styles.bLabel}>Budget Left</Text>
+            <Text style={styles.bLabel}>Remaining</Text>
             <Text style={[styles.bValue, { color: '#FFFFFF' }]}>
               Rs. {remainingInBudget.toLocaleString()}
             </Text>
@@ -95,63 +85,47 @@ export const GroceryScreen: React.FC<GroceryScreenProps> = ({
         </View>
       </View>
 
-      {/* AI Bulk Buy Recommendation Card */}
-      <View style={styles.savingTipCard}>
-        <View style={styles.tipIconWrap}>
-          <Ionicons name="bulb-outline" size={18} color={COLORS.royalBlue} />
-        </View>
-        <View style={styles.tipTextCol}>
-          <Text style={styles.tipTitle}>Bulk Optimization Insight</Text>
-          <Text style={styles.tipBody}>
-            Purchasing 10kg Atta + 5L Habib Cooking Oil together saves approx. Rs. 420 compared to weekly purchases.
-          </Text>
-        </View>
-      </View>
-
-      {/* Quick Filter Tabs */}
-      <View style={styles.tabsRow}>
+      {/* Filter Tabs */}
+      <View style={styles.filterRow}>
         <TouchableOpacity
-          style={[styles.tabBtn, filterType === 'all' && styles.tabBtnActive]}
+          style={[styles.filterChip, filterType === 'all' && styles.filterChipActive]}
           onPress={() => setFilterType('all')}
-          activeOpacity={0.7}
         >
-          <Text style={[styles.tabText, filterType === 'all' && styles.tabTextActive]}>
-            All Items ({groceryItems.length})
+          <Text style={[styles.filterText, filterType === 'all' && styles.filterTextActive]}>
+            All ({groceryItems.length})
           </Text>
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={[styles.tabBtn, filterType === 'essential' && styles.tabBtnActive]}
+          style={[styles.filterChip, filterType === 'essential' && styles.filterChipActive]}
           onPress={() => setFilterType('essential')}
-          activeOpacity={0.7}
         >
-          <Text style={[styles.tabText, filterType === 'essential' && styles.tabTextActive]}>
-            Essentials (ضروری)
+          <Text style={[styles.filterText, filterType === 'essential' && styles.filterTextActive]}>
+            Essentials
           </Text>
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={[styles.tabBtn, filterType === 'purchased' && styles.tabBtnActive]}
+          style={[styles.filterChip, filterType === 'purchased' && styles.filterChipActive]}
           onPress={() => setFilterType('purchased')}
-          activeOpacity={0.7}
         >
-          <Text style={[styles.tabText, filterType === 'purchased' && styles.tabTextActive]}>
-            Bought ({groceryItems.filter((i) => i.checked).length})
+          <Text style={[styles.filterText, filterType === 'purchased' && styles.filterTextActive]}>
+            Purchased
           </Text>
         </TouchableOpacity>
       </View>
 
-      {/* Quick Add Grocery Item */}
-      <View style={styles.quickAddCard}>
+      {/* Add New Grocery Item Input */}
+      <View style={styles.addInputRow}>
         <TextInput
-          style={styles.addNameInput}
-          placeholder="Add item (e.g. Chai, Daal Masoor, Eggs)"
+          style={styles.nameInput}
+          placeholder="Add grocery item (e.g. Atta 10kg)"
           placeholderTextColor={COLORS.charcoalLight}
           value={newItemName}
           onChangeText={setNewItemName}
         />
         <TextInput
-          style={styles.addPriceInput}
+          style={styles.priceInput}
           placeholder="Rs."
           placeholderTextColor={COLORS.charcoalLight}
           keyboardType="numeric"
@@ -159,7 +133,7 @@ export const GroceryScreen: React.FC<GroceryScreenProps> = ({
           onChangeText={setNewItemPrice}
         />
         <TouchableOpacity style={styles.addItemBtn} onPress={handleAddNew} activeOpacity={0.8}>
-          <Ionicons name="add" size={19} color={COLORS.textInverse} />
+          <Ionicons name="add" size={20} color="#FFFFFF" />
         </TouchableOpacity>
       </View>
 
@@ -168,49 +142,24 @@ export const GroceryScreen: React.FC<GroceryScreenProps> = ({
         {filteredItems.map((item) => (
           <TouchableOpacity
             key={item.id}
-            style={[styles.groceryRow, item.checked && styles.groceryRowChecked]}
+            style={[styles.itemCard, item.checked && styles.itemCardChecked, SHADOWS.subtle]}
             onPress={() => onToggleItem(item.id)}
             activeOpacity={0.75}
           >
-            <View
-              style={[
-                styles.checkboxBox,
-                item.checked ? styles.checkboxChecked : styles.checkboxUnchecked,
-              ]}
-            >
-              {item.checked && <Ionicons name="checkmark" size={13} color={COLORS.textInverse} />}
+            <View style={[styles.checkbox, item.checked && styles.checkboxChecked]}>
+              {item.checked && <Ionicons name="checkmark" size={14} color="#FFFFFF" />}
             </View>
 
-            <View style={styles.itemDetailCol}>
-              <View style={styles.itemTitleRow}>
-                <Text
-                  style={[
-                    styles.itemNameText,
-                    item.checked && styles.itemNameChecked,
-                  ]}
-                  numberOfLines={1}
-                >
-                  {item.name}
-                </Text>
-                {item.isEssential && (
-                  <View style={styles.essentialPill}>
-                    <Text style={styles.essentialText}>Essential</Text>
-                  </View>
-                )}
-              </View>
-              {item.urduName && (
-                <Text style={styles.urduItemName}>{item.urduName}</Text>
-              )}
-              <Text style={styles.qtyText}>
-                {item.quantity} • {item.category}
+            <View style={styles.itemInfo}>
+              <Text style={[styles.itemName, item.checked && styles.itemNameChecked]}>
+                {item.name}
               </Text>
+              <Text style={styles.itemQuantity}>{item.quantity}</Text>
             </View>
 
-            <View style={styles.priceCol}>
-              <Text style={styles.itemEstPrice}>
-                Rs. {item.estimatedPrice.toLocaleString()}
-              </Text>
-            </View>
+            <Text style={[styles.itemPrice, item.checked && styles.itemPriceChecked]}>
+              Rs. {item.estimatedPrice.toLocaleString()}
+            </Text>
           </TouchableOpacity>
         ))}
       </View>
@@ -221,256 +170,172 @@ export const GroceryScreen: React.FC<GroceryScreenProps> = ({
 const styles = StyleSheet.create({
   scrollContent: {
     paddingBottom: ANDROID_SAFE_INSETS.contentPaddingBottom,
-    paddingHorizontal: SPACING.base,
-    paddingTop: SPACING.xs,
+    backgroundColor: COLORS.background,
   },
   plannerHeaderCard: {
     backgroundColor: COLORS.deepNavy,
     borderRadius: RADIUS.lg,
     padding: SPACING.base,
-    borderWidth: 1,
-    borderColor: 'rgba(220, 230, 245, 0.18)',
-  },
-  agentTagRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: SPACING.xs,
-  },
-  agentBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: 'rgba(213, 180, 91, 0.18)',
-    paddingHorizontal: 7,
-    paddingVertical: 2.5,
-    borderRadius: RADIUS.xs,
-    gap: 4,
-  },
-  agentBadgeText: {
-    fontSize: 9.5,
-    fontWeight: TYPOGRAPHY.fontWeights.bold,
-    color: COLORS.mutedGold,
-    letterSpacing: 0.5,
-  },
-  urduHeaderTitle: {
-    fontSize: 12,
-    color: COLORS.iceBlue,
+    marginHorizontal: SPACING.base,
+    marginTop: SPACING.base,
   },
   plannerHeading: {
-    fontSize: TYPOGRAPHY.fontSizes.title2,
+    fontSize: 20,
     fontWeight: TYPOGRAPHY.fontWeights.bold,
-    color: COLORS.textInverse,
-    marginTop: 4,
+    color: '#FFFFFF',
   },
   plannerSub: {
-    fontSize: TYPOGRAPHY.fontSizes.micro + 1,
-    color: COLORS.iceBlue,
+    fontSize: 12,
+    color: 'rgba(255, 255, 255, 0.72)',
     marginTop: 2,
     marginBottom: SPACING.md,
-    opacity: 0.85,
   },
   budgetRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    paddingTop: SPACING.sm,
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(255, 255, 255, 0.12)',
+    justifyContent: 'space-between',
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    borderRadius: RADIUS.md,
+    padding: SPACING.md,
   },
   budgetCol: {
     flex: 1,
+    alignItems: 'center',
   },
   bLabel: {
-    fontSize: 9.5,
-    color: 'rgba(255, 255, 255, 0.65)',
-    fontWeight: TYPOGRAPHY.fontWeights.medium,
+    fontSize: 11,
+    color: 'rgba(255, 255, 255, 0.7)',
+    marginBottom: 2,
   },
   bValue: {
-    fontSize: TYPOGRAPHY.fontSizes.callout,
+    fontSize: 14,
     fontWeight: TYPOGRAPHY.fontWeights.bold,
-    color: COLORS.textInverse,
-    marginTop: 2,
+    color: '#FFFFFF',
   },
-  verticalDivider: {
+  bDivider: {
     width: 1,
     height: 24,
-    backgroundColor: 'rgba(255, 255, 255, 0.12)',
-    marginHorizontal: SPACING.xs,
+    backgroundColor: 'rgba(255, 255, 255, 0.15)',
   },
-  savingTipCard: {
+  filterRow: {
     flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: COLORS.surfaceCard,
-    padding: SPACING.md,
-    borderRadius: RADIUS.md,
-    marginTop: SPACING.md,
-    borderWidth: 1,
-    borderColor: COLORS.surfaceBorder,
-    borderLeftWidth: 3.5,
-    borderLeftColor: COLORS.royalBlue,
+    paddingHorizontal: SPACING.base,
+    marginTop: SPACING.base,
+    gap: SPACING.sm,
   },
-  tipIconWrap: {
-    width: 32,
-    height: 32,
-    borderRadius: RADIUS.xs,
-    backgroundColor: COLORS.iceBlue,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  tipTextCol: {
-    flex: 1,
-    marginLeft: SPACING.sm,
-  },
-  tipTitle: {
-    fontSize: TYPOGRAPHY.fontSizes.callout,
-    fontWeight: TYPOGRAPHY.fontWeights.bold,
-    color: COLORS.charcoal,
-  },
-  tipBody: {
-    fontSize: 11,
-    color: COLORS.charcoalMuted,
-    marginTop: 1,
-    lineHeight: 15,
-  },
-  tabsRow: {
-    flexDirection: 'row',
-    gap: SPACING.xs,
-    marginTop: SPACING.md,
-    marginBottom: SPACING.sm,
-  },
-  tabBtn: {
+  filterChip: {
     paddingHorizontal: SPACING.md,
-    paddingVertical: 6,
+    paddingVertical: 7,
     borderRadius: RADIUS.full,
     backgroundColor: COLORS.surfaceCard,
     borderWidth: 1,
     borderColor: COLORS.surfaceBorder,
   },
-  tabBtnActive: {
-    backgroundColor: COLORS.deepNavy,
-    borderColor: COLORS.deepNavy,
+  filterChipActive: {
+    backgroundColor: COLORS.royalBlue,
+    borderColor: COLORS.royalBlue,
   },
-  tabText: {
-    fontSize: TYPOGRAPHY.fontSizes.caption,
-    fontWeight: TYPOGRAPHY.fontWeights.semibold,
+  filterText: {
+    fontSize: 12,
     color: COLORS.charcoalMuted,
+    fontWeight: TYPOGRAPHY.fontWeights.medium,
   },
-  tabTextActive: {
-    color: COLORS.textInverse,
+  filterTextActive: {
+    color: '#FFFFFF',
+    fontWeight: TYPOGRAPHY.fontWeights.semibold,
   },
-  quickAddCard: {
+  addInputRow: {
     flexDirection: 'row',
-    alignItems: 'center',
+    paddingHorizontal: SPACING.base,
+    marginTop: SPACING.md,
+    gap: SPACING.sm,
+  },
+  nameInput: {
+    flex: 1,
     backgroundColor: COLORS.surfaceCard,
-    padding: 6,
     borderRadius: RADIUS.md,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: 10,
+    fontSize: 13,
+    color: COLORS.charcoal,
     borderWidth: 1,
     borderColor: COLORS.surfaceBorder,
-    marginBottom: SPACING.md,
-    gap: 6,
   },
-  addNameInput: {
-    flex: 1,
+  priceInput: {
+    width: 70,
+    backgroundColor: COLORS.surfaceCard,
+    borderRadius: RADIUS.md,
     paddingHorizontal: SPACING.sm,
-    paddingVertical: 6,
-    fontSize: TYPOGRAPHY.fontSizes.body,
+    paddingVertical: 10,
+    fontSize: 13,
     color: COLORS.charcoal,
-  },
-  addPriceInput: {
-    width: 65,
-    paddingHorizontal: SPACING.xs,
-    paddingVertical: 6,
-    fontSize: TYPOGRAPHY.fontSizes.body,
-    color: COLORS.charcoal,
-    borderLeftWidth: 1,
-    borderLeftColor: COLORS.surfaceBorder,
+    borderWidth: 1,
+    borderColor: COLORS.surfaceBorder,
     textAlign: 'center',
   },
   addItemBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: RADIUS.sm,
+    width: 44,
+    height: 44,
+    borderRadius: RADIUS.md,
     backgroundColor: COLORS.royalBlue,
     alignItems: 'center',
     justifyContent: 'center',
   },
   itemsList: {
-    gap: SPACING.xs,
+    paddingHorizontal: SPACING.base,
+    marginTop: SPACING.md,
   },
-  groceryRow: {
+  itemCard: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: COLORS.surfaceCard,
-    padding: SPACING.md,
     borderRadius: RADIUS.md,
+    padding: SPACING.md,
+    marginBottom: SPACING.sm,
     borderWidth: 1,
     borderColor: COLORS.surfaceBorder,
   },
-  groceryRowChecked: {
+  itemCardChecked: {
     backgroundColor: '#F8FAFC',
-    opacity: 0.65,
+    opacity: 0.7,
   },
-  checkboxBox: {
+  checkbox: {
     width: 22,
     height: 22,
     borderRadius: 6,
+    borderWidth: 1.5,
+    borderColor: COLORS.charcoalLight,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: SPACING.md,
   },
   checkboxChecked: {
     backgroundColor: COLORS.royalBlue,
+    borderColor: COLORS.royalBlue,
   },
-  checkboxUnchecked: {
-    borderWidth: 1.5,
-    borderColor: COLORS.charcoalLight,
-  },
-  itemDetailCol: {
+  itemInfo: {
     flex: 1,
-    paddingRight: SPACING.xs,
   },
-  itemTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  itemNameText: {
-    fontSize: TYPOGRAPHY.fontSizes.body,
-    fontWeight: TYPOGRAPHY.fontWeights.bold,
+  itemName: {
+    fontSize: 14,
+    fontWeight: TYPOGRAPHY.fontWeights.semibold,
     color: COLORS.charcoal,
-    flexShrink: 1,
   },
   itemNameChecked: {
     textDecorationLine: 'line-through',
     color: COLORS.charcoalLight,
   },
-  essentialPill: {
-    backgroundColor: COLORS.iceBlue,
-    paddingHorizontal: 5,
-    paddingVertical: 1,
-    borderRadius: RADIUS.xs,
-  },
-  essentialText: {
-    fontSize: 9,
-    fontWeight: TYPOGRAPHY.fontWeights.bold,
-    color: COLORS.royalBlue,
-  },
-  urduItemName: {
-    fontSize: 11,
-    color: COLORS.charcoalMuted,
-    marginTop: 1,
-  },
-  qtyText: {
-    fontSize: TYPOGRAPHY.fontSizes.nano + 0.5,
+  itemQuantity: {
+    fontSize: 12,
     color: COLORS.charcoalLight,
     marginTop: 2,
   },
-  priceCol: {
-    alignItems: 'flex-end',
-  },
-  itemEstPrice: {
-    fontSize: TYPOGRAPHY.fontSizes.callout,
+  itemPrice: {
+    fontSize: 14,
     fontWeight: TYPOGRAPHY.fontWeights.bold,
     color: COLORS.charcoal,
+  },
+  itemPriceChecked: {
+    color: COLORS.charcoalLight,
   },
 });

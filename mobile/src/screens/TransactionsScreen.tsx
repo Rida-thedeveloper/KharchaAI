@@ -47,12 +47,12 @@ export const TransactionsScreen: React.FC<TransactionsScreenProps> = ({
       showsVerticalScrollIndicator={false}
       contentContainerStyle={styles.scrollContent}
     >
-      {/* Top Header & New Entry */}
+      {/* Top Header & Add Action */}
       <View style={styles.topHeader}>
         <View>
-          <Text style={styles.screenTitle}>Account Statement (کھاتہ)</Text>
+          <Text style={styles.screenTitle}>Transactions</Text>
           <Text style={styles.screenSubtitle}>
-            {filtered.length} entries • Debited: Rs. {totalFilteredAmount.toLocaleString()} PKR
+            {filtered.length} entries • Total: Rs. {totalFilteredAmount.toLocaleString()}
           </Text>
         </View>
         <TouchableOpacity
@@ -60,17 +60,17 @@ export const TransactionsScreen: React.FC<TransactionsScreenProps> = ({
           onPress={onOpenAddExpense}
           activeOpacity={0.8}
         >
-          <Ionicons name="add" size={17} color={COLORS.textInverse} />
-          <Text style={styles.addButtonText}>Record</Text>
+          <Ionicons name="add" size={18} color="#FFFFFF" />
+          <Text style={styles.addButtonText}>Add Expense</Text>
         </TouchableOpacity>
       </View>
 
-      {/* Search Bar */}
+      {/* Search Input */}
       <View style={styles.searchBox}>
-        <Ionicons name="search-outline" size={17} color={COLORS.charcoalLight} />
+        <Ionicons name="search-outline" size={18} color={COLORS.charcoalLight} />
         <TextInput
           style={styles.searchInput}
-          placeholder="Filter by store, utility, or keyword (e.g. Imtiaz, K-Electric)"
+          placeholder="Search by store or expense..."
           placeholderTextColor={COLORS.charcoalLight}
           value={searchQuery}
           onChangeText={setSearchQuery}
@@ -112,22 +112,23 @@ export const TransactionsScreen: React.FC<TransactionsScreenProps> = ({
 const styles = StyleSheet.create({
   scrollContent: {
     paddingBottom: ANDROID_SAFE_INSETS.contentPaddingBottom,
+    backgroundColor: COLORS.background,
   },
   topHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: SPACING.base,
-    paddingTop: SPACING.sm,
+    paddingTop: SPACING.base,
     paddingBottom: SPACING.xs,
   },
   screenTitle: {
-    fontSize: TYPOGRAPHY.fontSizes.title2,
+    fontSize: 22,
     fontWeight: TYPOGRAPHY.fontWeights.bold,
     color: COLORS.deepNavy,
   },
   screenSubtitle: {
-    fontSize: TYPOGRAPHY.fontSizes.caption,
+    fontSize: 12,
     color: COLORS.charcoalMuted,
     marginTop: 2,
   },
@@ -136,56 +137,55 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: COLORS.royalBlue,
     paddingHorizontal: SPACING.md,
-    paddingVertical: 7,
+    paddingVertical: 8,
     borderRadius: RADIUS.full,
     gap: 4,
   },
   addButtonText: {
-    color: COLORS.textInverse,
-    fontSize: TYPOGRAPHY.fontSizes.callout,
-    fontWeight: TYPOGRAPHY.fontWeights.bold,
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: TYPOGRAPHY.fontWeights.semibold,
   },
   searchBox: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: COLORS.surfaceCard,
     marginHorizontal: SPACING.base,
+    marginTop: SPACING.md,
+    marginBottom: SPACING.sm,
     paddingHorizontal: SPACING.md,
     paddingVertical: 10,
     borderRadius: RADIUS.md,
     borderWidth: 1,
     borderColor: COLORS.surfaceBorder,
-    gap: SPACING.xs,
-    marginVertical: SPACING.sm,
+    gap: SPACING.sm,
   },
   searchInput: {
     flex: 1,
-    fontSize: TYPOGRAPHY.fontSizes.body,
+    fontSize: 14,
     color: COLORS.charcoal,
     padding: 0,
   },
   categoryPillsWrapper: {
-    marginBottom: SPACING.xs,
+    marginBottom: SPACING.sm,
   },
   listContainer: {
     paddingHorizontal: SPACING.base,
-    marginTop: SPACING.xs,
   },
   emptyState: {
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: SPACING.xxl,
+    paddingVertical: 48,
   },
   emptyTitle: {
-    fontSize: TYPOGRAPHY.fontSizes.title3,
-    fontWeight: TYPOGRAPHY.fontWeights.bold,
+    fontSize: 15,
+    fontWeight: TYPOGRAPHY.fontWeights.semibold,
     color: COLORS.charcoal,
-    marginTop: SPACING.md,
+    marginTop: SPACING.sm,
   },
   emptyText: {
-    fontSize: TYPOGRAPHY.fontSizes.caption,
-    color: COLORS.charcoalMuted,
+    fontSize: 13,
+    color: COLORS.charcoalLight,
     marginTop: 4,
-    textAlign: 'center',
   },
 });

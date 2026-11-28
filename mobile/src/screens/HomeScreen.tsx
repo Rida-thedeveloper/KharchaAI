@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -8,7 +8,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { StatCard } from '../components/StatCard';
-import { ActionTile } from '../components/ActionTile';
+import { CategoryPills } from '../components/CategoryPills';
 import { TransactionRow } from '../components/TransactionRow';
 import { Transaction, AIInsight } from '../types';
 import { COLORS, SPACING, RADIUS, TYPOGRAPHY, SHADOWS, ANDROID_SAFE_INSETS } from '../theme/tokens';
@@ -38,96 +38,71 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onOpenInsights,
   onOpenTransactions,
 }) => {
+  const [selectedCategory, setSelectedCategory] = useState('all');
   const topInsight = insights[0];
+
+  const filteredTransactions = transactions.filter((tx) =>
+    selectedCategory === 'all' ? true : tx.category === selectedCategory
+  );
 
   return (
     <ScrollView
       showsVerticalScrollIndicator={false}
       contentContainerStyle={styles.scrollContent}
     >
-      {/* 1. Monthly Financial Position Card (Navy Banking Hero) */}
-      <StatCard totalSpent={totalSpent} monthlyBudget={monthlyBudget} />
+      {/* 1. Deep Navy Hero Section (Amount, Budget Bar & Circular Actions) */}
+      <StatCard
+        totalSpent={totalSpent}
+        monthlyBudget={monthlyBudget}
+        onOpenScan={onOpenScan}
+        onOpenVoice={onOpenVoice}
+        onOpenAddExpense={onOpenAddExpense}
+        onOpenGrocery={onOpenGrocery}
+      />
 
-      {/* 2. Quick Banking AI Actions */}
-      <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>Financial Quick Actions</Text>
-        <Text style={styles.sectionUrdu}>فوری اقدامات</Text>
+      {/* 2. Spending Categories Section */}
+      <View style={styles.sectionHeaderBetween}>
+        <Text style={styles.sectionTitle}>Spending Categories</Text>
+        <TouchableOpacity onPress={onOpenTransactions} activeOpacity={0.7}>
+          <Text style={styles.seeAllText}>See All</Text>
+        </TouchableOpacity>
       </View>
 
-      <View style={styles.actionsGrid}>
-        <ActionTile
-          title="Scan Receipt"
-          urduSubtitle="رسید اسکین کریں"
-          icon="camera-outline"
-          badge="OCR AI"
-          color={COLORS.royalBlue}
-          onPress={onOpenScan}
-        />
-        <ActionTile
-          title="Urdu Voice"
-          urduSubtitle="آواز سے خرچہ درج"
-          icon="mic-outline"
-          badge="Live NLP"
-          color={COLORS.deepNavy}
-          onPress={onOpenVoice}
-        />
-      </View>
+      <CategoryPills
+        selectedCategory={selectedCategory}
+        onSelectCategory={setSelectedCategory}
+      />
 
-      <View style={[styles.actionsGrid, { marginTop: SPACING.sm }]}>
-        <ActionTile
-          title="Smart Grocery"
-          urduSubtitle="راشن کا بجٹ پلانر"
-          icon="cart-outline"
-          badge="Budget AI"
-          color={COLORS.royalBlue}
-          onPress={onOpenGrocery}
-        />
-        <ActionTile
-          title="Log Expense"
-          urduSubtitle="نیا خرچہ درج کریں"
-          icon="add-circle-outline"
-          color={COLORS.deepNavy}
-          onPress={onOpenAddExpense}
-        />
-      </View>
-
-      {/* 3. AI Proactive Alert Banner (Muted Gold & Ice Blue accent) */}
+      {/* 3. AI Proactive Alert Banner (Minimal & Clean) */}
       {topInsight && (
         <TouchableOpacity
-          style={[styles.insightBanner, SHADOWS.subtle]}
+          style={[styles.insightCard, SHADOWS.subtle]}
           onPress={onOpenInsights}
           activeOpacity={0.8}
         >
           <View style={styles.insightIconBox}>
-            <Ionicons name="sparkles" size={17} color={COLORS.mutedGold} />
+            <Ionicons name="sparkles" size={18} color={COLORS.royalBlue} />
           </View>
           <View style={styles.insightContent}>
-            <View style={styles.insightHeaderRow}>
-              <Text style={styles.insightKicker}>AI ADVISORY</Text>
-              <Text style={styles.insightUrduLabel}>اہم اطلاع</Text>
-            </View>
             <Text style={styles.insightTitle}>{topInsight.title}</Text>
-            <Text style={styles.insightSnippet} numberOfLines={2}>
+            <Text style={styles.insightDescription} numberOfLines={2}>
               {topInsight.description}
             </Text>
           </View>
-          <Ionicons name="chevron-forward" size={15} color={COLORS.charcoalLight} />
+          <Ionicons name="chevron-forward" size={16} color={COLORS.charcoalLight} />
         </TouchableOpacity>
       )}
 
-      {/* 4. Recent Transactions / Statement Feed */}
+      {/* 4. Recent Transactions Section */}
       <View style={styles.sectionHeaderBetween}>
-        <View>
-          <Text style={styles.sectionTitle}>Recent Statement</Text>
-          <Text style={styles.sectionUrdu}>حالیہ اخراجات</Text>
-        </View>
+        <Text style={styles.sectionTitle}>Recent Transactions</Text>
         <TouchableOpacity onPress={onOpenTransactions} activeOpacity={0.7}>
-          <Text style={styles.seeAllText}>Full Statement ({transactions.length})</Text>
+          <Text style={styles.seeAllText}>View All ({transactions.length})</Text>
         </TouchableOpacity>
       </View>
 
       <View style={styles.transactionsList}>
-        {transactions.slice(0, 5).map((tx) => (
+        {filteredTransactions.slice(0, 5).map((tx) => (
           <TransactionRow key={tx.id} transaction={tx} />
         ))}
       </View>
@@ -138,21 +113,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 const styles = StyleSheet.create({
   scrollContent: {
     paddingBottom: ANDROID_SAFE_INSETS.contentPaddingBottom,
-  },
-  sectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    paddingHorizontal: SPACING.base,
-    marginTop: SPACING.base,
-    marginBottom: SPACING.sm,
-    gap: SPACING.xs,
+    backgroundColor: COLORS.background,
   },
   sectionHeaderBetween: {
     flexDirection: 'row',
-    alignItems: 'baseline',
+    alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: SPACING.base,
-    marginTop: SPACING.base,
+    marginTop: SPACING.lg,
     marginBottom: SPACING.sm,
   },
   sectionTitle: {
@@ -160,21 +128,12 @@ const styles = StyleSheet.create({
     fontWeight: TYPOGRAPHY.fontWeights.bold,
     color: COLORS.charcoal,
   },
-  sectionUrdu: {
-    fontSize: 12,
-    color: COLORS.charcoalMuted,
-  },
   seeAllText: {
     fontSize: TYPOGRAPHY.fontSizes.callout,
     fontWeight: TYPOGRAPHY.fontWeights.semibold,
     color: COLORS.royalBlue,
   },
-  actionsGrid: {
-    flexDirection: 'row',
-    paddingHorizontal: SPACING.base,
-    gap: SPACING.sm,
-  },
-  insightBanner: {
+  insightCard: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: COLORS.surfaceCard,
@@ -185,13 +144,13 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: COLORS.surfaceBorder,
     borderLeftWidth: 4,
-    borderLeftColor: COLORS.mutedGold,
+    borderLeftColor: COLORS.royalBlue,
   },
   insightIconBox: {
     width: 36,
     height: 36,
-    borderRadius: RADIUS.sm,
-    backgroundColor: COLORS.mutedGoldLight,
+    borderRadius: 18,
+    backgroundColor: COLORS.iceBlue,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: SPACING.sm,
@@ -200,29 +159,13 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingRight: SPACING.xs,
   },
-  insightHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  insightKicker: {
-    fontSize: 9.5,
-    fontWeight: TYPOGRAPHY.fontWeights.bold,
-    color: COLORS.mutedGold,
-    letterSpacing: 0.6,
-  },
-  insightUrduLabel: {
-    fontSize: 9.5,
-    color: COLORS.charcoalMuted,
-  },
   insightTitle: {
     fontSize: TYPOGRAPHY.fontSizes.callout,
     fontWeight: TYPOGRAPHY.fontWeights.bold,
     color: COLORS.charcoal,
-    marginTop: 2,
   },
-  insightSnippet: {
-    fontSize: TYPOGRAPHY.fontSizes.micro + 1,
+  insightDescription: {
+    fontSize: 12,
     color: COLORS.charcoalMuted,
     marginTop: 2,
     lineHeight: 16,

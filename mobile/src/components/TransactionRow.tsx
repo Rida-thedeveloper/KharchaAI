@@ -34,28 +34,34 @@ export const TransactionRow: React.FC<TransactionRowProps> = ({
     }
   };
 
-  const getSourceBadge = (source: string) => {
-    switch (source) {
-      case 'receipt':
-        return { label: 'Receipt OCR', color: COLORS.royalBlue, bg: COLORS.iceBlue };
-      case 'voice':
-        return { label: 'Urdu Voice', color: COLORS.deepNavy, bg: COLORS.iceBlueSubtle };
-      case 'bill':
-        return { label: 'Utility Bill', color: '#1E3A8A', bg: '#EFF6FF' };
+  const getCategoryName = (category: string): string => {
+    switch (category) {
+      case 'groceries':
+        return 'Groceries';
+      case 'electricity':
+        return 'Electricity';
+      case 'gas':
+        return 'Sui Gas';
+      case 'water':
+        return 'Water Bill';
+      case 'transport':
+        return 'Fuel & Transport';
+      case 'healthcare':
+        return 'Healthcare';
+      case 'education':
+        return 'Education';
       default:
-        return { label: 'Manual', color: COLORS.charcoalMuted, bg: COLORS.surfaceSubtle };
+        return 'Expense';
     }
   };
 
-  const sourceInfo = getSourceBadge(transaction.source);
-
   return (
     <TouchableOpacity
-      style={[styles.rowContainer, SHADOWS.subtle]}
+      style={[styles.rowCard, SHADOWS.subtle]}
       onPress={() => onPress && onPress(transaction)}
       activeOpacity={0.75}
     >
-      <View style={styles.iconBox}>
+      <View style={styles.iconCircle}>
         <Ionicons
           name={getCategoryIcon(transaction.category)}
           size={18}
@@ -63,123 +69,89 @@ export const TransactionRow: React.FC<TransactionRowProps> = ({
         />
       </View>
 
-      <View style={styles.infoCol}>
-        <View style={styles.titleRow}>
+      <View style={styles.contentCol}>
+        <View style={styles.topRow}>
           <Text style={styles.titleText} numberOfLines={1}>
             {transaction.title}
           </Text>
           {transaction.isUnusual && (
-            <View style={styles.spikeBadge}>
-              <Text style={styles.spikeText}>+18% Spike</Text>
+            <View style={styles.alertPill}>
+              <Text style={styles.alertPillText}>+18% Spike</Text>
             </View>
           )}
         </View>
 
-        <Text style={styles.metaText} numberOfLines={1}>
-          {transaction.merchant || transaction.notes || transaction.category}
+        <Text style={styles.subText} numberOfLines={1}>
+          {getCategoryName(transaction.category)} • {transaction.date}
         </Text>
-
-        <View style={styles.metaRow}>
-          <Text style={styles.dateText}>{transaction.date}</Text>
-          <View style={[styles.sourceBadge, { backgroundColor: sourceInfo.bg }]}>
-            <Text style={[styles.sourceText, { color: sourceInfo.color }]}>
-              {sourceInfo.label}
-            </Text>
-          </View>
-        </View>
       </View>
 
       <View style={styles.amountCol}>
-        <Text style={styles.amountText}>- Rs. {transaction.amount.toLocaleString()}</Text>
-        <Text style={styles.pkrSub}>DEBITED (PKR)</Text>
+        <Text style={styles.amountText}>
+          - Rs. {transaction.amount.toLocaleString()}
+        </Text>
       </View>
     </TouchableOpacity>
   );
 };
 
 const styles = StyleSheet.create({
-  rowContainer: {
+  rowCard: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: COLORS.surfaceCard,
-    padding: SPACING.md,
     borderRadius: RADIUS.md,
+    padding: SPACING.md,
     marginBottom: SPACING.sm,
     borderWidth: 1,
     borderColor: COLORS.surfaceBorder,
   },
-  iconBox: {
-    width: 40,
-    height: 40,
-    borderRadius: RADIUS.sm,
+  iconCircle: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
     backgroundColor: COLORS.iceBlue,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: SPACING.md,
   },
-  infoCol: {
+  contentCol: {
     flex: 1,
-    paddingRight: SPACING.sm,
+    marginRight: SPACING.sm,
   },
-  titleRow: {
+  topRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
   },
   titleText: {
     fontSize: TYPOGRAPHY.fontSizes.body,
-    fontWeight: TYPOGRAPHY.fontWeights.bold,
+    fontWeight: TYPOGRAPHY.fontWeights.semibold,
     color: COLORS.charcoal,
     flexShrink: 1,
   },
-  spikeBadge: {
+  alertPill: {
     backgroundColor: COLORS.dangerLight,
-    paddingHorizontal: 5,
-    paddingVertical: 1.5,
-    borderRadius: RADIUS.xs,
-  },
-  spikeText: {
-    fontSize: 9.5,
-    color: COLORS.danger,
-    fontWeight: TYPOGRAPHY.fontWeights.bold,
-  },
-  metaText: {
-    fontSize: TYPOGRAPHY.fontSizes.caption,
-    color: COLORS.charcoalMuted,
-    marginTop: 2,
-  },
-  metaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.sm,
-    marginTop: 4,
-  },
-  dateText: {
-    fontSize: TYPOGRAPHY.fontSizes.nano + 0.5,
-    color: COLORS.charcoalLight,
-  },
-  sourceBadge: {
     paddingHorizontal: 6,
     paddingVertical: 1.5,
     borderRadius: RADIUS.xs,
   },
-  sourceText: {
-    fontSize: 9.5,
+  alertPillText: {
+    fontSize: 10,
     fontWeight: TYPOGRAPHY.fontWeights.bold,
+    color: COLORS.danger,
+  },
+  subText: {
+    fontSize: TYPOGRAPHY.fontSizes.caption,
+    color: COLORS.charcoalLight,
+    marginTop: 2,
   },
   amountCol: {
     alignItems: 'flex-end',
   },
   amountText: {
-    fontSize: TYPOGRAPHY.fontSizes.body + 1,
-    fontWeight: TYPOGRAPHY.fontWeights.heavy,
+    fontSize: TYPOGRAPHY.fontSizes.callout + 1,
+    fontWeight: TYPOGRAPHY.fontWeights.bold,
     color: COLORS.charcoal,
-  },
-  pkrSub: {
-    fontSize: 9,
-    color: COLORS.charcoalLight,
-    fontWeight: TYPOGRAPHY.fontWeights.semibold,
-    marginTop: 1,
-    letterSpacing: 0.3,
   },
 });

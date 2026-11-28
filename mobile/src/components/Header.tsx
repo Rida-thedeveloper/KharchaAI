@@ -8,52 +8,48 @@ interface HeaderProps {
   onOpenProfile?: () => void;
   title?: string;
   subtitle?: string;
+  showDetails?: boolean;
 }
 
 export const Header: React.FC<HeaderProps> = ({
   onOpenNotifications,
   onOpenProfile,
   title = 'KharchaAI',
-  subtitle = 'Har Kharchay Ka Smart Hisaab',
+  subtitle = 'Your AI-Powered Household Financial Agent',
+  showDetails = true,
 }) => {
   return (
-    <View style={styles.navyHeader}>
+    <View style={styles.headerContainer}>
       <View style={styles.headerRow}>
-        <View style={styles.brandContainer}>
-          <View style={styles.badgeRow}>
-            <View style={styles.aiBadge}>
-              <View style={styles.aiDot} />
-              <Text style={styles.aiBadgeText}>FINANCIAL AGENT</Text>
-            </View>
-            <View style={styles.bankTag}>
-              <Text style={styles.bankTagText}>PKR ACTIVE</Text>
-            </View>
+        {/* Left: Avatar & Title */}
+        <TouchableOpacity
+          style={styles.profileSection}
+          onPress={onOpenProfile}
+          activeOpacity={0.8}
+        >
+          <View style={styles.avatar}>
+            <Text style={styles.avatarText}>KA</Text>
           </View>
+          <View style={styles.titleContainer}>
+            <Text style={styles.titleText}>{title}</Text>
+            {showDetails && subtitle ? (
+              <Text style={styles.subtitleText} numberOfLines={1}>
+                {subtitle}
+              </Text>
+            ) : null}
+          </View>
+        </TouchableOpacity>
 
-          <Text style={styles.brandTitle}>{title}</Text>
-          <Text style={styles.brandSubtitle}>
-            {subtitle} <Text style={styles.urduSub}>• ہر خرچے کا اسمارٹ حساب</Text>
-          </Text>
-        </View>
-
-        <View style={styles.actionsContainer}>
+        {/* Right: Actions */}
+        <View style={styles.actionsRow}>
           <TouchableOpacity
-            style={styles.actionBtn}
+            style={styles.iconButton}
             onPress={onOpenNotifications}
             activeOpacity={0.75}
             accessibilityLabel="Notifications"
           >
-            <Ionicons name="notifications-outline" size={19} color={COLORS.textInverse} />
-            <View style={styles.notifDot} />
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.avatarBtn}
-            onPress={onOpenProfile}
-            activeOpacity={0.75}
-            accessibilityLabel="Profile settings"
-          >
-            <Text style={styles.avatarText}>PK</Text>
+            <Ionicons name="notifications-outline" size={20} color="#FFFFFF" />
+            <View style={styles.badgeDot} />
           </TouchableOpacity>
         </View>
       </View>
@@ -62,119 +58,80 @@ export const Header: React.FC<HeaderProps> = ({
 };
 
 const styles = StyleSheet.create({
-  navyHeader: {
+  headerContainer: {
     backgroundColor: COLORS.deepNavy,
     paddingTop: ANDROID_SAFE_INSETS.statusBarHeight + SPACING.sm,
     paddingHorizontal: SPACING.base,
-    paddingBottom: SPACING.base,
-    borderBottomLeftRadius: RADIUS.lg,
-    borderBottomRightRadius: RADIUS.lg,
+    paddingBottom: SPACING.sm,
   },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  brandContainer: {
+  profileSection: {
+    flexDirection: 'row',
+    alignItems: 'center',
     flex: 1,
     paddingRight: SPACING.sm,
   },
-  badgeRow: {
-    flexDirection: 'row',
+  avatar: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: 'rgba(255, 255, 255, 0.16)',
+    borderWidth: 1.5,
+    borderColor: 'rgba(220, 230, 245, 0.3)',
     alignItems: 'center',
-    gap: 6,
-    marginBottom: 4,
+    justifyContent: 'center',
+    marginRight: SPACING.md,
   },
-  aiBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: 'rgba(220, 230, 245, 0.12)',
-    paddingHorizontal: 7,
-    paddingVertical: 2.5,
-    borderRadius: RADIUS.xs,
-    gap: 4,
-  },
-  aiDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: COLORS.mutedGold,
-  },
-  aiBadgeText: {
-    fontSize: TYPOGRAPHY.fontSizes.nano,
-    color: COLORS.iceBlue,
+  avatarText: {
+    color: '#FFFFFF',
+    fontSize: 15,
     fontWeight: TYPOGRAPHY.fontWeights.bold,
-    letterSpacing: 0.6,
+    letterSpacing: 0.5,
   },
-  bankTag: {
-    backgroundColor: 'rgba(36, 87, 167, 0.35)',
-    paddingHorizontal: 6,
-    paddingVertical: 2.5,
-    borderRadius: RADIUS.xs,
+  titleContainer: {
+    flex: 1,
   },
-  bankTagText: {
-    fontSize: TYPOGRAPHY.fontSizes.nano,
-    color: '#CBD5E1',
-    fontWeight: TYPOGRAPHY.fontWeights.semibold,
+  titleText: {
+    fontSize: 18,
+    fontWeight: TYPOGRAPHY.fontWeights.bold,
+    color: '#FFFFFF',
+    letterSpacing: -0.2,
   },
-  brandTitle: {
-    fontSize: TYPOGRAPHY.fontSizes.title2,
-    fontWeight: TYPOGRAPHY.fontWeights.heavy,
-    color: COLORS.textInverse,
-    letterSpacing: -0.4,
-  },
-  brandSubtitle: {
-    fontSize: TYPOGRAPHY.fontSizes.caption,
-    color: COLORS.iceBlue,
+  subtitleText: {
+    fontSize: 12,
+    color: 'rgba(255, 255, 255, 0.72)',
     fontWeight: TYPOGRAPHY.fontWeights.regular,
     marginTop: 2,
-    opacity: 0.88,
   },
-  urduSub: {
-    color: '#DCE6F5',
-    fontSize: 11,
-    opacity: 0.9,
-  },
-  actionsContainer: {
+  actionsRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: SPACING.sm,
   },
-  actionBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+  iconButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     backgroundColor: 'rgba(255, 255, 255, 0.12)',
+    borderWidth: 1,
+    borderColor: 'rgba(220, 230, 245, 0.2)',
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.15)',
     position: 'relative',
   },
-  notifDot: {
+  badgeDot: {
+    position: 'absolute',
+    top: 9,
+    right: 10,
     width: 7,
     height: 7,
     borderRadius: 3.5,
-    backgroundColor: COLORS.mutedGold,
-    position: 'absolute',
-    top: 8,
-    right: 8,
+    backgroundColor: COLORS.royalBlue,
     borderWidth: 1.5,
     borderColor: COLORS.deepNavy,
-  },
-  avatarBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: COLORS.royalBlue,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1.5,
-    borderColor: 'rgba(255, 255, 255, 0.3)',
-  },
-  avatarText: {
-    color: COLORS.textInverse,
-    fontSize: TYPOGRAPHY.fontSizes.callout,
-    fontWeight: TYPOGRAPHY.fontWeights.bold,
   },
 });

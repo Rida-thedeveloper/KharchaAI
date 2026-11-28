@@ -21,9 +21,8 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   onUpdateBudget,
 }) => {
   const [budgetInput, setBudgetInput] = useState(monthlyBudget.toString());
-  const [urduSubtitles, setUrduSubtitles] = useState(true);
-  const [autoSlabAlerts, setAutoSlabAlerts] = useState(true);
-  const [offlineSync, setOfflineSync] = useState(true);
+  const [autoAlerts, setAutoAlerts] = useState(true);
+  const [offlineMode, setOfflineMode] = useState(true);
 
   const handleSaveBudget = () => {
     const val = parseFloat(budgetInput.replace(/[^0-9]/g, ''));
@@ -37,23 +36,22 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
       showsVerticalScrollIndicator={false}
       contentContainerStyle={styles.scrollContent}
     >
-      {/* Profile Card in Deep Navy */}
+      {/* Profile Card */}
       <View style={[styles.profileCard, SHADOWS.card]}>
         <View style={styles.avatarCircle}>
-          <Text style={styles.avatarInitials}>PK</Text>
+          <Text style={styles.avatarInitials}>KA</Text>
         </View>
         <View style={styles.profileInfo}>
-          <Text style={styles.profileName}>Pakistani Family Account</Text>
-          <Text style={styles.profileUrdu}>گھریلو بجٹ کھاتہ</Text>
-          <Text style={styles.profileSub}>Karachi, Sindh • DevFest Buildathon</Text>
+          <Text style={styles.profileName}>KharchaAI Account</Text>
+          <Text style={styles.profileSub}>Household Financial Agent</Text>
         </View>
       </View>
 
-      {/* Household Monthly Budget Configuration */}
+      {/* Monthly Budget Setting */}
       <View style={[styles.settingsSection, SHADOWS.subtle]}>
-        <Text style={styles.sectionHeading}>Household Monthly Budget Ceiling</Text>
+        <Text style={styles.sectionHeading}>Monthly Total Budget</Text>
         <Text style={styles.sectionSubtitle}>
-          Set your total household ceiling in PKR. KharchaAI alerts you when electricity slabs or grocery caps are approached.
+          Set your total household spending ceiling in PKR.
         </Text>
 
         <View style={styles.budgetInputRow}>
@@ -73,18 +71,18 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
 
       {/* Preferences Switches */}
       <View style={[styles.settingsSection, SHADOWS.subtle]}>
-        <Text style={styles.sectionHeading}>AI & Language Preferences</Text>
+        <Text style={styles.sectionHeading}>Preferences</Text>
 
         <View style={styles.switchRow}>
           <View style={styles.switchLabelCol}>
-            <Text style={styles.switchTitle}>Urdu & Roman Urdu Prompts</Text>
-            <Text style={styles.switchSub}>Display dual Urdu labels across all receipts & voice</Text>
+            <Text style={styles.switchTitle}>Smart Price Alerts</Text>
+            <Text style={styles.switchDesc}>Get alerted when utility slabs or prices spike</Text>
           </View>
           <Switch
-            value={urduSubtitles}
-            onValueChange={setUrduSubtitles}
-            thumbColor={urduSubtitles ? COLORS.royalBlue : '#94A3B8'}
-            trackColor={{ false: '#CBD5E1', true: COLORS.iceBlue }}
+            value={autoAlerts}
+            onValueChange={setAutoAlerts}
+            trackColor={{ false: COLORS.surfaceBorder, true: COLORS.royalBlue }}
+            thumbColor="#FFFFFF"
           />
         </View>
 
@@ -92,43 +90,23 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
 
         <View style={styles.switchRow}>
           <View style={styles.switchLabelCol}>
-            <Text style={styles.switchTitle}>300+ Unit Electricity Slab Alert</Text>
-            <Text style={styles.switchSub}>Proactively warn before exceeding protected tariff</Text>
+            <Text style={styles.switchTitle}>Offline Receipt Cache</Text>
+            <Text style={styles.switchDesc}>Store offline expenses locally</Text>
           </View>
           <Switch
-            value={autoSlabAlerts}
-            onValueChange={setAutoSlabAlerts}
-            thumbColor={autoSlabAlerts ? COLORS.royalBlue : '#94A3B8'}
-            trackColor={{ false: '#CBD5E1', true: COLORS.iceBlue }}
-          />
-        </View>
-
-        <View style={styles.divider} />
-
-        <View style={styles.switchRow}>
-          <View style={styles.switchLabelCol}>
-            <Text style={styles.switchTitle}>Offline Voice Caching</Text>
-            <Text style={styles.switchSub}>Cache recordings during load shedding/offline</Text>
-          </View>
-          <Switch
-            value={offlineSync}
-            onValueChange={setOfflineSync}
-            thumbColor={offlineSync ? COLORS.royalBlue : '#94A3B8'}
-            trackColor={{ false: '#CBD5E1', true: COLORS.iceBlue }}
+            value={offlineMode}
+            onValueChange={setOfflineMode}
+            trackColor={{ false: COLORS.surfaceBorder, true: COLORS.royalBlue }}
+            thumbColor="#FFFFFF"
           />
         </View>
       </View>
 
-      {/* Cloud & Buildathon Technical Specs */}
-      <View style={[styles.cloudInfoCard, SHADOWS.subtle]}>
-        <View style={styles.cloudHeader}>
-          <Ionicons name="cloud-done-outline" size={17} color={COLORS.royalBlue} />
-          <Text style={styles.cloudTitle}>DevFest Pakistan 2026 Buildathon</Text>
-        </View>
-        <Text style={styles.cloudDetail}>• Active GCP Project: gen-lang-client-0154702453</Text>
-        <Text style={styles.cloudDetail}>• Billing Account: Linked & Active</Text>
-        <Text style={styles.cloudDetail}>• AI Engine: Vertex AI Gemini 1.5 Flash</Text>
-        <Text style={styles.cloudDetail}>• Architecture: React Native + Expo + FastAPI Cloud Run</Text>
+      {/* About Box */}
+      <View style={[styles.aboutCard, SHADOWS.subtle]}>
+        <Text style={styles.aboutTitle}>KharchaAI Mobile</Text>
+        <Text style={styles.aboutVersion}>Version 1.1.0 • DevFest Pakistan 2026</Text>
+        <Text style={styles.aboutTagline}>Har Kharchay Ka Smart Hisaab</Text>
       </View>
     </ScrollView>
   );
@@ -137,106 +115,98 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
 const styles = StyleSheet.create({
   scrollContent: {
     paddingBottom: ANDROID_SAFE_INSETS.contentPaddingBottom,
-    paddingHorizontal: SPACING.base,
-    paddingTop: SPACING.xs,
+    backgroundColor: COLORS.background,
   },
   profileCard: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: COLORS.deepNavy,
-    padding: SPACING.base,
     borderRadius: RADIUS.lg,
-    borderWidth: 1,
-    borderColor: 'rgba(220, 230, 245, 0.18)',
-    marginBottom: SPACING.md,
+    padding: SPACING.base,
+    marginHorizontal: SPACING.base,
+    marginTop: SPACING.base,
   },
   avatarCircle: {
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: COLORS.royalBlue,
+    backgroundColor: 'rgba(255, 255, 255, 0.16)',
+    borderWidth: 1.5,
+    borderColor: 'rgba(220, 230, 245, 0.3)',
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: SPACING.md,
-    borderWidth: 1.5,
-    borderColor: 'rgba(255, 255, 255, 0.25)',
   },
   avatarInitials: {
-    color: COLORS.textInverse,
-    fontSize: TYPOGRAPHY.fontSizes.title3,
-    fontWeight: TYPOGRAPHY.fontWeights.heavy,
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: TYPOGRAPHY.fontWeights.bold,
   },
   profileInfo: {
     flex: 1,
   },
   profileName: {
-    fontSize: TYPOGRAPHY.fontSizes.headline,
+    fontSize: 16,
     fontWeight: TYPOGRAPHY.fontWeights.bold,
-    color: COLORS.textInverse,
-  },
-  profileUrdu: {
-    fontSize: 11,
-    color: COLORS.iceBlue,
-    marginTop: 1,
+    color: '#FFFFFF',
   },
   profileSub: {
-    fontSize: TYPOGRAPHY.fontSizes.micro + 1,
-    color: COLORS.iceBlue,
+    fontSize: 12,
+    color: 'rgba(255, 255, 255, 0.72)',
     marginTop: 2,
-    opacity: 0.8,
   },
   settingsSection: {
     backgroundColor: COLORS.surfaceCard,
+    borderRadius: RADIUS.md,
     padding: SPACING.base,
-    borderRadius: RADIUS.lg,
+    marginHorizontal: SPACING.base,
+    marginTop: SPACING.base,
     borderWidth: 1,
     borderColor: COLORS.surfaceBorder,
-    marginBottom: SPACING.md,
   },
   sectionHeading: {
-    fontSize: TYPOGRAPHY.fontSizes.callout,
+    fontSize: 15,
     fontWeight: TYPOGRAPHY.fontWeights.bold,
     color: COLORS.charcoal,
+    marginBottom: 4,
   },
   sectionSubtitle: {
-    fontSize: TYPOGRAPHY.fontSizes.micro + 1,
+    fontSize: 12,
     color: COLORS.charcoalMuted,
-    marginTop: 2,
-    marginBottom: SPACING.sm,
+    marginBottom: SPACING.md,
     lineHeight: 16,
   },
   budgetInputRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.surfaceSubtle,
-    borderRadius: RADIUS.md,
-    borderWidth: 1,
-    borderColor: COLORS.surfaceBorder,
-    paddingHorizontal: SPACING.md,
-    marginTop: SPACING.xs,
+    gap: SPACING.sm,
   },
   pkrBadge: {
-    fontSize: TYPOGRAPHY.fontSizes.headline,
+    fontSize: 15,
     fontWeight: TYPOGRAPHY.fontWeights.bold,
-    color: COLORS.deepNavy,
-    marginRight: SPACING.xs,
+    color: COLORS.charcoal,
   },
   budgetTextInput: {
     flex: 1,
-    fontSize: TYPOGRAPHY.fontSizes.headline,
+    backgroundColor: COLORS.surfaceSubtle,
+    borderRadius: RADIUS.sm,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: 9,
+    fontSize: 16,
     fontWeight: TYPOGRAPHY.fontWeights.bold,
     color: COLORS.charcoal,
-    paddingVertical: 8,
+    borderWidth: 1,
+    borderColor: COLORS.surfaceBorder,
   },
   saveBudgetBtn: {
     backgroundColor: COLORS.royalBlue,
-    paddingHorizontal: SPACING.md,
-    paddingVertical: 6,
+    paddingHorizontal: SPACING.lg,
+    paddingVertical: 10,
     borderRadius: RADIUS.sm,
   },
   saveBudgetBtnText: {
-    color: COLORS.textInverse,
-    fontSize: TYPOGRAPHY.fontSizes.caption,
+    color: '#FFFFFF',
+    fontSize: 13,
     fontWeight: TYPOGRAPHY.fontWeights.bold,
   },
   switchRow: {
@@ -250,42 +220,44 @@ const styles = StyleSheet.create({
     paddingRight: SPACING.md,
   },
   switchTitle: {
-    fontSize: TYPOGRAPHY.fontSizes.body,
-    fontWeight: TYPOGRAPHY.fontWeights.semibold,
+    fontSize: 14,
+    fontWeight: TYPOGRAPHY.fontWeights.medium,
     color: COLORS.charcoal,
   },
-  switchSub: {
-    fontSize: TYPOGRAPHY.fontSizes.micro,
-    color: COLORS.charcoalMuted,
+  switchDesc: {
+    fontSize: 11.5,
+    color: COLORS.charcoalLight,
     marginTop: 2,
   },
   divider: {
     height: 1,
     backgroundColor: COLORS.surfaceBorder,
-    marginVertical: SPACING.xs,
+    marginVertical: SPACING.sm,
   },
-  cloudInfoCard: {
-    backgroundColor: COLORS.iceBlueSubtle,
-    padding: SPACING.md,
+  aboutCard: {
+    backgroundColor: COLORS.surfaceCard,
     borderRadius: RADIUS.md,
-    borderWidth: 1,
-    borderColor: COLORS.iceBlue,
-    marginBottom: SPACING.base,
-  },
-  cloudHeader: {
-    flexDirection: 'row',
+    padding: SPACING.base,
+    marginHorizontal: SPACING.base,
+    marginTop: SPACING.base,
     alignItems: 'center',
-    gap: 6,
-    marginBottom: SPACING.xs,
+    borderWidth: 1,
+    borderColor: COLORS.surfaceBorder,
   },
-  cloudTitle: {
-    fontSize: TYPOGRAPHY.fontSizes.callout,
+  aboutTitle: {
+    fontSize: 14,
     fontWeight: TYPOGRAPHY.fontWeights.bold,
-    color: COLORS.deepNavy,
+    color: COLORS.charcoal,
   },
-  cloudDetail: {
-    fontSize: 11,
-    color: COLORS.charcoalMuted,
+  aboutVersion: {
+    fontSize: 12,
+    color: COLORS.charcoalLight,
     marginTop: 2,
+  },
+  aboutTagline: {
+    fontSize: 12,
+    fontWeight: TYPOGRAPHY.fontWeights.medium,
+    color: COLORS.royalBlue,
+    marginTop: 4,
   },
 });
