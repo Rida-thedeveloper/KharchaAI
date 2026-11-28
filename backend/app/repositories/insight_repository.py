@@ -2,7 +2,7 @@
 
 import logging
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Optional, List, Dict, Any
 
 from google.cloud.firestore_v1.base_query import FieldFilter
@@ -32,7 +32,7 @@ class InsightRepository:
         insight_id = str(uuid.uuid4())
         doc_ref = self.collection.document(insight_id)
 
-        now = datetime.utcnow()
+        now = datetime.now(timezone.utc)
         data = insight_in.model_dump()
         data["insight_id"] = insight_id
         data["insight_type"] = insight_in.insight_type.value
@@ -44,13 +44,13 @@ class InsightRepository:
         return Insight(**data)
 
     def get_insight(self, insight_id: str, user_id: Optional[str] = None) -> Optional[Insight]:
-        """Retrieve insight by ID."""
+        """Retrieve insight by ID, checking user ownership if user_id is provided."""
         doc = self.collection.document(insight_id).get()
         if not doc.exists:
             return None
         data = doc.to_dict()
-        if user_id and data.get("user_id") != user_id:
-            logger.warning(f"Unauthorized access to insight '{insight_id}' by user '{user_id}'")
+        if user_id is not None and data.get("user_id") != user_id:
+            logger.warning(f"Unauthorized access to insight '{insight_id}' by user '{user_id}' (owner: '{data.get('user_id')}')")
             return None
         return Insight(**data)
 
@@ -73,7 +73,7 @@ class InsightRepository:
     def update_insight_status(
         self, insight_id: str, status: InsightStatus, user_id: str
     ) -> Optional[Insight]:
-        """Update status of an insight (e.g. read, dismissed, actioned)."""
+        """Update status of an insight owned strictly by user_id."""
         doc_ref = self.collection.document(insight_id)
         doc = doc_ref.get()
         if not doc.exists:
@@ -81,15 +81,16 @@ class InsightRepository:
 
         current = doc.to_dict()
         if current.get("user_id") != user_id:
-            logger.warning(f"Unauthorized update to insight '{insight_id}' by user '{user_id}'")
+            logger.warning(f"Unauthorized update to insight '{insight_id}' by user '{user_id}' (owner: '{current.get('user_id')}')")
             return None
 
         doc_ref.update({"status": status.value})
         updated = doc_ref.get()
+        logger.info(f"Updated insight '{insight_id}' status to '{status.value}' for user '{user_id}'")
         return Insight(**updated.to_dict())
 
     def delete_insight(self, insight_id: str, user_id: str) -> bool:
-        """Delete an insight owned by user_id."""
+        """Delete an insight owned strictly by user_id."""
         doc_ref = self.collection.document(insight_id)
         doc = doc_ref.get()
         if not doc.exists:
@@ -97,7 +98,7 @@ class InsightRepository:
 
         current = doc.to_dict()
         if current.get("user_id") != user_id:
-            logger.warning(f"Unauthorized delete of insight '{insight_id}' by user '{user_id}'")
+            logger.warning(f"Unauthorized delete of insight '{insight_id}' by user '{user_id}' (owner: '{current.get('user_id')}')")
             return False
 
         doc_ref.delete()

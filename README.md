@@ -11,16 +11,16 @@ KharchaAI is an Android-first mobile financial assistant designed specifically f
 - **Mobile Application:** React Native, Expo, TypeScript (Android-First, Expo Go & EAS Build ready)
 - **Backend:** Python 3.12, FastAPI, Pydantic
 - **AI Agent Engine:** Google Cloud Vertex AI (Gemini 1.5 Pro & Flash) with tool calling
-- **Database:** Google Cloud Firestore (Native mode)
+- **Database:** Google Cloud Firestore (Native mode, DB `ai-studio-b37eb05d-2f45-4588-b1e1-2f8cc6ffd363`)
 - **File Storage:** Google Cloud Storage
 - **Deployment:** Google Cloud Run (Containerized via Docker)
-- **Currency & Localization:** Pakistani Rupee (PKR), Urdu & Roman Urdu support
+- **Currency & Localization:** Pakistani Rupee (PKR), integer Paisa precision, Urdu & Roman Urdu support
 
 ## 3. Project Structure
 ```
 KharchaAI/
 ├── mobile/          # React Native + Expo Android Application
-├── backend/         # FastAPI Backend with Vertex AI Agents
+├── backend/         # FastAPI Backend with Vertex AI Agents & Repositories
 └── docs/            # Architecture diagrams & buildathon assets
 ```
 
@@ -30,7 +30,22 @@ KharchaAI/
 - **Gemini API:** Enabled (`generativelanguage.googleapis.com` with `gemini-flash-latest`)
 - **Firestore Database ID:** `ai-studio-b37eb05d-2f45-4588-b1e1-2f8cc6ffd363` (Native mode, us-central1)
 
-## 5. Firestore Database Schema & Repositories
+## 5. Financial Precision & Integer Paisa Storage
+
+To prevent floating-point calculation drift and rounding corruption in household financial audits:
+- **1 PKR = 100 Paisa (Integer Minor Unit)**.
+- Firestore strictly stores monetary amounts as 64-bit integers:
+  - `amount_paisa` (in `expenses`)
+  - `price_paisa` (in `expenses.items` and `grocery_items`)
+  - `monthly_limit_paisa` (in `budgets`)
+- **Precision Validation (`app.core.currency`):**
+  - Uses Python `decimal.Decimal` with `ROUND_HALF_UP`.
+  - Rejects fractional paisa (e.g., `10.555` or `10.001`) with explicit `ValueError`.
+  - Rejects negative amounts and zero values where invalid.
+  - Zero float arithmetic used for internal accounting and balances.
+  - API boundary presents both PKR decimal values and integer Paisa for transparent serialization.
+
+## 6. Firestore Database Schema & Repositories
 
 ### Collections & Field Descriptions
 - **`users`**: User profile information
@@ -44,21 +59,23 @@ KharchaAI/
   - `expense_id` (string, PK): UUID
   - `user_id` (string): Foreign key to user
   - `title` (string): Expense name / description
-  - `amount` (float, strictly rounded to 2 decimal places): Monetary amount in PKR
+  - `amount` (float): PKR value for UI display
+  - `amount_paisa` (integer): Integer minor units stored in Firestore
   - `currency` (string): Default `PKR`
   - `category` (string enum): `Groceries`, `Electricity`, `Gas`, `Water`, `Fuel & Transport`, `Education`, `Healthcare`, `Home Maintenance`, `Entertainment`, `Other`
   - `merchant` (optional string): Vendor / store name
   - `payment_method` (string enum): `Cash`, `JazzCash`, `Easypaisa`, `Bank Transfer`, `Card`, `Other`
   - `expense_date` (timestamp): Date of purchase
   - `source` (string enum): `manual`, `receipt`, `voice`
-  - `items` (array of objects): Line items with `name`, `quantity`, `unit`, `price`
+  - `items` (array of objects): Line items with `name`, `quantity`, `unit`, `price`, `price_paisa`
   - `notes` (optional string)
   - `created_at`, `updated_at` (timestamps)
 - **`budgets`**: Monthly category budgets
   - `budget_id` (string, PK): Deterministic `{user_id}_{category}_{year}_{month}`
   - `user_id` (string): Foreign key to user
   - `category` (string): Budget category
-  - `monthly_limit` (float, 2 decimals): Budget spending ceiling in PKR
+  - `monthly_limit` (float): Monthly limit in PKR
+  - `monthly_limit_paisa` (integer): Integer minor units in Firestore
   - `currency` (string): Default `PKR`
   - `month` (integer): 1-12
   - `year` (integer): Calendar year
@@ -69,7 +86,8 @@ KharchaAI/
   - `name` (string): Item name (e.g. Atta, Basmati Rice, Cooking Oil)
   - `quantity` (float): Quantity count or weight
   - `unit` (string): `kg`, `g`, `litre`, `packet`, `can`, `dozen`
-  - `price` (float, 2 decimals): Price in PKR
+  - `price` (float): Price in PKR
+  - `price_paisa` (integer): Integer minor units in Firestore
   - `currency` (string): Default `PKR`
   - `purchase_date` (timestamp)
   - `created_at`, `updated_at` (timestamps)
@@ -83,24 +101,20 @@ KharchaAI/
   - `status` (string enum): `new`, `read`, `dismissed`, `actioned`
   - `created_at` (timestamp)
 
-### Monetary Convention
-Monetary amounts are validated using Pydantic validators that guarantee positive values strictly rounded to 2 decimal places (paisa precision). In Firestore, amounts are stored as numerical values with 2-decimal precision to prevent floating-point calculation drift.
-
-### Repository Architecture (`backend/app/repositories/`)
+### Repository Architecture & Security
 - `user_repository.py` (`UserRepository` / `user_repo`)
 - `expense_repository.py` (`ExpenseRepository` / `expense_repo`)
 - `budget_repository.py` (`BudgetRepository` / `budget_repo`)
 - `grocery_repository.py` (`GroceryRepository` / `grocery_repo`)
 - `insight_repository.py` (`InsightRepository` / `insight_repo`)
 
-All repositories scope queries by `user_id` to guarantee tenant isolation.
+**Multi-Tenant Isolation Guarantees:**
+- All document reads are scoped by `user_id`.
+- Updates and deletes strictly verify document ownership (`doc.user_id == user_id`) and immediately reject unauthorized cross-user modifications.
 
-### Authentication Limitation Note
-The repository layer requires an explicit `user_id` parameter on all operations. For production and public deployment, an authentication and authorization middleware (e.g., Firebase Authentication verifying JWT tokens) must be attached to the FastAPI dependency injection pipeline to extract and enforce the authenticated user's UID.
-
-### Running Repository Integration Tests
+## 7. Running Tests
 ```bash
 cd backend
 venv\Scripts\python.exe test_repositories.py
 ```
-The test suite performs safe end-to-end CRUD on all 5 collections using a temporary test user and cleans up all generated documents in a `finally` block.
+Validates mathematical conversions, precision rules, multi-user isolation, and integer Firestore document persistence with 100% automated cleanup.

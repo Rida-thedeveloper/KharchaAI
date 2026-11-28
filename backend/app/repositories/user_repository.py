@@ -2,7 +2,7 @@
 
 import logging
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Optional, Dict, Any
 
 from app.models.user import User, UserCreate, UserUpdate
@@ -36,7 +36,7 @@ class UserRepository:
         if existing.exists:
             raise ValueError(f"User with ID '{user_id}' already exists")
 
-        now = datetime.utcnow()
+        now = datetime.now(timezone.utc)
         user_data = user_in.model_dump()
         user_data["user_id"] = user_id
         user_data["created_at"] = now
@@ -67,7 +67,7 @@ class UserRepository:
         if not update_dict:
             return User(**doc.to_dict())
 
-        update_dict["updated_at"] = datetime.utcnow()
+        update_dict["updated_at"] = datetime.now(timezone.utc)
         doc_ref.update(update_dict)
 
         updated_doc = doc_ref.get()

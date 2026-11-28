@@ -43,22 +43,46 @@
 
 ---
 
-## 3. Technology Stack & Infrastructure
+## 3. Financial Precision & Monetary Architecture
 
-### 3.1 Mobile Frontend (`mobile/`)
+### 3.1 Integer Paisa Storage Convention
+To prevent floating-point calculation drift and rounding corruption in financial audits:
+- **1 Pakistani Rupee (PKR) = 100 Paisa (Integer Minor Unit)**.
+- **Storage Rule:** All monetary amounts are persisted in Cloud Firestore as strictly typed 64-bit integers representing paisa:
+  - `amount_paisa` (in `expenses`)
+  - `price_paisa` (in `expenses.items` and `grocery_items`)
+  - `monthly_limit_paisa` (in `budgets`)
+- **Conversion Verification Examples:**
+  - PKR `100.00` $\rightarrow$ `10000` Paisa
+  - PKR `1250.50` $\rightarrow$ `125050` Paisa
+  - PKR `14850.75` $\rightarrow$ `1485075` Paisa
+  - PKR `1,000,000,000.00` (1 Billion) $\rightarrow$ `100000000000` Paisa
+- **Validation Rules (`app.core.currency`):**
+  - **No Float Arithmetic:** All conversions utilize Python `decimal.Decimal` with `ROUND_HALF_UP`.
+  - **Excessive Precision Rejection:** Values with fractional paisa (e.g. `10.555` or `10.001`) raise an immediate `ValueError` rather than silently losing money.
+  - **Negative Amount Rejection:** Negative expenses or budgets are strictly rejected at the validation layer.
+  - **Zero Values:** Zero is rejected for total expenses and budgets; allowed only where explicitly optional (e.g. promotional 0-cost line items).
+- **API Boundary:**
+  - The API accepts and returns standard decimal PKR values (`amount`, `price`, `monthly_limit`) for mobile UI convenience, while exposing `amount_paisa` to guarantee complete mathematical transparency.
+
+---
+
+## 4. Technology Stack & Infrastructure
+
+### 4.1 Mobile Frontend (`mobile/`)
 - **Framework:** React Native (Expo SDK 52/53) with TypeScript
 - **Icons:** `lucide-react-native`
 - **Safe Area:** `react-native-safe-area-context`
 - **Navigation:** Custom Tab Bar + Stack (`@react-navigation/native` ready)
 - **Formatting:** Pakistani Number Formatting (`PKR 243,320` / Urdu lakh/crore standard)
 
-### 3.2 Backend API (`backend/`)
+### 4.2 Backend API (`backend/`)
 - **Runtime:** Python 3.12 (managed via virtualenv `backend/venv`)
 - **Framework:** FastAPI with Uvicorn
 - **Configuration:** `pydantic-settings` (loading `.env` and environment variables)
 - **SDKs:** `google-cloud-firestore`, `google-genai`, `google-cloud-storage`
 
-### 3.3 Google Cloud Services
+### 4.3 Google Cloud Services
 - **Google Cloud Project ID:** `gen-lang-client-0154702453`
 - **Google Account:** `ridathedeveloper@gmail.com`
 - **Billing Account:** DevFest GDP Credit Account (`01CE19-D9E4E7-69CE19`)
@@ -71,7 +95,7 @@
 
 ---
 
-## 4. Directory Structure
+## 5. Directory Structure
 
 ```
 KharchaAI/
@@ -91,20 +115,21 @@ KharchaAI/
     ├── .gitignore               # Backend gitignore
     ├── requirements.txt         # Python dependencies
     ├── main.py                  # FastAPI application entry point
-    ├── test_repositories.py     # Safe CRUD integration test suite
+    ├── test_repositories.py     # Safe CRUD integration & precision test suite
     └── app/
         ├── core/
-        │   └── config.py        # Pydantic Settings (PROJECT_ID, FIRESTORE_DATABASE, etc.)
+        │   ├── config.py        # Pydantic Settings (PROJECT_ID, FIRESTORE_DATABASE, etc.)
+        │   └── currency.py      # Strict Decimal <-> integer Paisa conversion module
         ├── services/
         │   └── db_service.py    # Singleton Firestore client with ADC + gcloud fallback
-        ├── models/              # Validated Pydantic models (User, Expense, Budget, GroceryItem, Insight)
+        ├── models/              # Validated Pydantic models with Paisa validation
         │   ├── user.py
         │   ├── expense.py
         │   ├── budget.py
         │   ├── grocery.py
         │   ├── insight.py
         │   └── __init__.py
-        ├── repositories/        # Firestore Repository Layer (Scoped by user_id)
+        ├── repositories/        # Firestore Repository Layer (Strict tenant isolation)
         │   ├── user_repository.py
         │   ├── expense_repository.py
         │   ├── budget_repository.py
@@ -117,7 +142,7 @@ KharchaAI/
 
 ---
 
-## 5. Environment Configuration
+## 6. Environment Configuration
 
 ### `backend/.env` File Content:
 ```env
@@ -131,9 +156,9 @@ PORT=8080
 
 ---
 
-## 6. How to Run & Develop
+## 7. How to Run & Develop
 
-### 6.1 Running the Mobile App (Expo)
+### 7.1 Running the Mobile App (Expo)
 ```bash
 cd mobile
 npm install
@@ -142,7 +167,7 @@ npx expo start --lan
 - Open **Expo Go** on an Android phone on the same Wi-Fi network and scan the terminal QR code.
 - Or press `a` in the terminal to launch on a connected Android device or emulator.
 
-### 6.2 Running the Backend API (FastAPI)
+### 7.2 Running the Backend API (FastAPI)
 ```bash
 cd backend
 
@@ -158,28 +183,21 @@ uvicorn main:app --host 0.0.0.0 --port 8080 --reload
 ```
 - Interactive Swagger API Documentation: `http://localhost:8080/docs`
 
-### 6.3 Running Repository Integration Tests
+### 7.3 Running Repository Integration & Precision Tests
 ```bash
 cd backend
 venv\Scripts\python.exe test_repositories.py
 ```
-Performs safe, live end-to-end CRUD across `users`, `expenses`, `budgets`, `grocery_items`, and `insights` on Firestore database `ai-studio-b37eb05d-2f45-4588-b1e1-2f8cc6ffd363` using a temporary user and deletes all test records upon completion.
-
-### 6.4 Google Cloud Authentication for Developers
-1. Log in with the project account:
-   ```bash
-   gcloud auth login ridathedeveloper@gmail.com
-   gcloud config set project gen-lang-client-0154702453
-   ```
-2. Enable Application Default Credentials (ADC):
-   ```bash
-   gcloud auth application-default login
-   ```
-   *(Note: `backend/app/services/db_service.py` has an automated fallback to the active `gcloud` CLI access token if ADC is missing during local development).*
+Performs safe live multi-user tests:
+1. Validates exact mathematical precision for PKR <-> Paisa conversions.
+2. Asserts immediate rejection of negative values, zero, and fractional paisa (>2 decimal places).
+3. Verifies that User B cannot read, update, or delete User A's expenses, budgets, grocery items, or insights.
+4. Verifies raw Firestore documents contain integer `amount_paisa`, `price_paisa`, and `monthly_limit_paisa`.
+5. Cleans up 100% of test records in `finally` block.
 
 ---
 
-## 7. Current Project Progress & Phase Roadmap
+## 8. Current Project Progress & Phase Roadmap
 
 | Phase | Description | Status |
 |---|---|---|
@@ -187,55 +205,39 @@ Performs safe, live end-to-end CRUD across `users`, `expenses`, `budgets`, `groc
 | **Phase 1** | Mobile UI setup, Taste-skill design polish, Blue Fintech theme application | **COMPLETED** |
 | **Phase 2** | Google Cloud Auth, Firestore verified connection, Gemini model diagnostics | **COMPLETED** |
 | **Phase 3** | Firestore Schema & Repository Layer (Users, Expenses, Budgets, Grocery, Insights) | **COMPLETED & VERIFIED** |
+| **Phase 3.1** | Financial Precision Audit (Integer Paisa conversion, Decimal rules & Multi-user isolation) | **COMPLETED & VERIFIED** |
 | **Phase 4** | Multimodal Gemini AI Agents (Urdu voice note parsing & receipt image auditor) | **READY TO START** |
 | **Phase 5** | FastAPI Backend Endpoints & Mobile-to-Backend HTTP Client Integration | PENDING |
 | **Phase 6** | End-to-End Testing, Cloud Run Deployment, DevFest Demo Prep | PENDING |
 
 ---
 
-## 8. Firestore Collections & Repository Usage
+## 9. Firestore Collections & Repository Layer
 
-### 8.1 Collections
+### 9.1 Collections & Schema
 - **`users`**: `{ user_id, name, preferred_language, currency: 'PKR', household_size, created_at, updated_at }`
-- **`expenses`**: `{ expense_id, user_id, title, amount (float rounded to 2 decimals), currency: 'PKR', category, merchant, payment_method, expense_date, source, items, notes, created_at, updated_at }`
-- **`budgets`**: `{ budget_id: '{user_id}_{cat}_{year}_{month}', user_id, category, monthly_limit, currency: 'PKR', month, year, created_at, updated_at }`
-- **`grocery_items`**: `{ item_id, user_id, name, quantity, unit, price, currency: 'PKR', purchase_date, created_at, updated_at }`
+- **`expenses`**: `{ expense_id, user_id, title, amount, amount_paisa: int, currency: 'PKR', category, merchant, payment_method, expense_date, source, items: [{name, quantity, unit, price, price_paisa: int}], notes, created_at, updated_at }`
+- **`budgets`**: `{ budget_id: '{user_id}_{cat}_{year}_{month}', user_id, category, monthly_limit, monthly_limit_paisa: int, currency: 'PKR', month, year, created_at, updated_at }`
+- **`grocery_items`**: `{ item_id, user_id, name, quantity, unit, price, price_paisa: int, currency: 'PKR', purchase_date, created_at, updated_at }`
 - **`insights`**: `{ insight_id, user_id, title, description, insight_type, related_category, status: 'new'|'read'|'dismissed'|'actioned', created_at }`
 
-### 8.2 Repository Code Snippet
-```python
-from app.models.expense import ExpenseCreate, ExpenseCategory, PaymentMethod, ExpenseSource
-from app.repositories import expense_repo
-
-new_expense = expense_repo.create_expense(
-    ExpenseCreate(
-        user_id="user_123",
-        title="Grocery Store Rashan",
-        amount=8450.50,
-        category=ExpenseCategory.GROCERIES,
-        merchant="Imtiaz Super Market",
-        payment_method=PaymentMethod.CARD,
-        source=ExpenseSource.MANUAL,
-    )
-)
-print("Created expense ID:", new_expense.expense_id)
-```
+### 9.2 Repository Safety Guarantees
+- Every read query is scoped by `user_id` using `FieldFilter("user_id", "==", user_id)`.
+- Updates and deletes perform strict ownership checks against `current_data.get("user_id")` before modifying documents.
+- Any attempt by User B to read, update, or delete User A's data logs a warning and returns `None` or `False`.
 
 ---
 
-## 9. Verified Gemini AI Model Invocation Snippet
-
-When querying Gemini via Google Cloud services:
+## 10. Verified Gemini AI Model Invocation Snippet
 
 ```python
 import os
 from google import genai
 
-# Using API key or ADC
 client = genai.Client()
 response = client.models.generate_content(
     model="gemini-flash-latest",
-    contents="Extract the total amount and store name from this receipt: [Receipt text/image]"
+    contents="Extract total amount and store name from this Pakistani receipt: [Receipt text/image]"
 )
 print(response.text)
 ```
