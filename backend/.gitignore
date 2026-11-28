@@ -1,0 +1,10 @@
+# Backend local env
+.env
+.env.*
+!.env.example
+__pycache__/
+*.pyc
+venv/
+.venv/
+service-account*.json
+credentials.json

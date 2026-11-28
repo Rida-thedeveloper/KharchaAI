@@ -1,4 +1,5 @@
 from pydantic_settings import BaseSettings
+from pydantic import Field
 from typing import Optional
 
 class Settings(BaseSettings):
@@ -7,11 +8,14 @@ class Settings(BaseSettings):
     API_PREFIX: str = "/api"
     
     # Google Cloud Settings
-    PROJECT_ID: str = "gen-lang-client-0154702453"
-    LOCATION: str = "us-central1"
-    GCS_BUCKET_NAME: str = "kharcha-ai-assets-0154702453"
-    FIRESTORE_DATABASE: str = "(default)"
-    GEMINI_MODEL: str = "gemini-1.5-flash"
+    PROJECT_ID: str = Field(default="gen-lang-client-0154702453", validation_alias="PROJECT_ID")
+    LOCATION: str = Field(default="us-central1", validation_alias="LOCATION")
+    GCS_BUCKET_NAME: str = Field(default="kharcha-ai-assets-0154702453", validation_alias="GCS_BUCKET_NAME")
+    FIRESTORE_DATABASE: str = Field(
+        default="ai-studio-b37eb05d-2f45-4588-b1e1-2f8cc6ffd363", 
+        validation_alias="FIRESTORE_DATABASE"
+    )
+    GEMINI_MODEL: str = Field(default="gemini-flash-latest", validation_alias="GEMINI_MODEL")
     
     # Server Settings
     PORT: int = 8080
