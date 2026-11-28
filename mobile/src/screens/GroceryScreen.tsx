@@ -58,17 +58,17 @@ export const GroceryScreen: React.FC<GroceryScreenProps> = ({
       showsVerticalScrollIndicator={false}
       contentContainerStyle={styles.scrollContent}
     >
-      {/* Top Banner: Smart Grocery Agent */}
+      {/* Top Banner: Smart Grocery Agent in Deep Navy */}
       <View style={[styles.plannerHeaderCard, SHADOWS.card]}>
         <View style={styles.agentTagRow}>
           <View style={styles.agentBadge}>
-            <Ionicons name="sparkles" size={13} color={COLORS.brandAccentGold} />
-            <Text style={styles.agentBadgeText}>Gemini Smart Planner</Text>
+            <Ionicons name="sparkles" size={12} color={COLORS.mutedGold} />
+            <Text style={styles.agentBadgeText}>AI BUDGET PLANNER</Text>
           </View>
           <Text style={styles.urduHeaderTitle}>راشن کا اسمارٹ پلانر</Text>
         </View>
 
-        <Text style={styles.plannerHeading}>Household Grocery Budget</Text>
+        <Text style={styles.plannerHeading}>Household Grocery Allocation</Text>
         <Text style={styles.plannerSub}>
           Optimized for local Pakistani retail stores (Imtiaz, Chase Up, Local Kiryana)
         </Text>
@@ -81,27 +81,29 @@ export const GroceryScreen: React.FC<GroceryScreenProps> = ({
           <View style={styles.verticalDivider} />
           <View style={styles.budgetCol}>
             <Text style={styles.bLabel}>Purchased</Text>
-            <Text style={[styles.bValue, { color: COLORS.brandPrimaryLight }]}>
+            <Text style={[styles.bValue, { color: COLORS.iceBlue }]}>
               Rs. {totalPurchased.toLocaleString()}
             </Text>
           </View>
           <View style={styles.verticalDivider} />
           <View style={styles.budgetCol}>
             <Text style={styles.bLabel}>Budget Left</Text>
-            <Text style={[styles.bValue, { color: COLORS.brandAccentGoldLight }]}>
+            <Text style={[styles.bValue, { color: '#FFFFFF' }]}>
               Rs. {remainingInBudget.toLocaleString()}
             </Text>
           </View>
         </View>
       </View>
 
-      {/* AI Bulk Buy Recommendation */}
+      {/* AI Bulk Buy Recommendation Card */}
       <View style={styles.savingTipCard}>
-        <Ionicons name="bulb-outline" size={20} color={COLORS.brandAccentGold} />
+        <View style={styles.tipIconWrap}>
+          <Ionicons name="bulb-outline" size={18} color={COLORS.royalBlue} />
+        </View>
         <View style={styles.tipTextCol}>
-          <Text style={styles.tipTitle}>Bulk Buying Optimization</Text>
+          <Text style={styles.tipTitle}>Bulk Optimization Insight</Text>
           <Text style={styles.tipBody}>
-            Buying 10kg Atta + 5L Habib Oil together saves Rs. 420 compared to weekly small purchases.
+            Purchasing 10kg Atta + 5L Habib Cooking Oil together saves approx. Rs. 420 compared to weekly purchases.
           </Text>
         </View>
       </View>
@@ -144,20 +146,20 @@ export const GroceryScreen: React.FC<GroceryScreenProps> = ({
         <TextInput
           style={styles.addNameInput}
           placeholder="Add item (e.g. Chai, Daal Masoor, Eggs)"
-          placeholderTextColor={COLORS.textTertiary}
+          placeholderTextColor={COLORS.charcoalLight}
           value={newItemName}
           onChangeText={setNewItemName}
         />
         <TextInput
           style={styles.addPriceInput}
           placeholder="Rs."
-          placeholderTextColor={COLORS.textTertiary}
+          placeholderTextColor={COLORS.charcoalLight}
           keyboardType="numeric"
           value={newItemPrice}
           onChangeText={setNewItemPrice}
         />
         <TouchableOpacity style={styles.addItemBtn} onPress={handleAddNew} activeOpacity={0.8}>
-          <Ionicons name="add" size={20} color={COLORS.textInverse} />
+          <Ionicons name="add" size={19} color={COLORS.textInverse} />
         </TouchableOpacity>
       </View>
 
@@ -176,7 +178,7 @@ export const GroceryScreen: React.FC<GroceryScreenProps> = ({
                 item.checked ? styles.checkboxChecked : styles.checkboxUnchecked,
               ]}
             >
-              {item.checked && <Ionicons name="checkmark" size={14} color={COLORS.textInverse} />}
+              {item.checked && <Ionicons name="checkmark" size={13} color={COLORS.textInverse} />}
             </View>
 
             <View style={styles.itemDetailCol}>
@@ -220,13 +222,14 @@ const styles = StyleSheet.create({
   scrollContent: {
     paddingBottom: ANDROID_SAFE_INSETS.contentPaddingBottom,
     paddingHorizontal: SPACING.base,
+    paddingTop: SPACING.xs,
   },
   plannerHeaderCard: {
-    backgroundColor: COLORS.brandPrimaryDark,
+    backgroundColor: COLORS.deepNavy,
     borderRadius: RADIUS.lg,
     padding: SPACING.base,
     borderWidth: 1,
-    borderColor: '#065F46',
+    borderColor: 'rgba(220, 230, 245, 0.18)',
   },
   agentTagRow: {
     flexDirection: 'row',
@@ -237,20 +240,21 @@ const styles = StyleSheet.create({
   agentBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(217, 119, 6, 0.2)',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: RADIUS.sm,
+    backgroundColor: 'rgba(213, 180, 91, 0.18)',
+    paddingHorizontal: 7,
+    paddingVertical: 2.5,
+    borderRadius: RADIUS.xs,
     gap: 4,
   },
   agentBadgeText: {
-    fontSize: 10,
+    fontSize: 9.5,
     fontWeight: TYPOGRAPHY.fontWeights.bold,
-    color: COLORS.brandAccentGoldLight,
+    color: COLORS.mutedGold,
+    letterSpacing: 0.5,
   },
   urduHeaderTitle: {
     fontSize: 12,
-    color: '#A7F3D0',
+    color: COLORS.iceBlue,
   },
   plannerHeading: {
     fontSize: TYPOGRAPHY.fontSizes.title2,
@@ -260,9 +264,10 @@ const styles = StyleSheet.create({
   },
   plannerSub: {
     fontSize: TYPOGRAPHY.fontSizes.micro + 1,
-    color: '#D1FAE5',
+    color: COLORS.iceBlue,
     marginTop: 2,
     marginBottom: SPACING.md,
+    opacity: 0.85,
   },
   budgetRow: {
     flexDirection: 'row',
@@ -276,8 +281,8 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   bLabel: {
-    fontSize: 10,
-    color: '#9CA3AF',
+    fontSize: 9.5,
+    color: 'rgba(255, 255, 255, 0.65)',
     fontWeight: TYPOGRAPHY.fontWeights.medium,
   },
   bValue: {
@@ -295,12 +300,22 @@ const styles = StyleSheet.create({
   savingTipCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FEF3C7',
+    backgroundColor: COLORS.surfaceCard,
     padding: SPACING.md,
     borderRadius: RADIUS.md,
     marginTop: SPACING.md,
     borderWidth: 1,
-    borderColor: '#FDE68A',
+    borderColor: COLORS.surfaceBorder,
+    borderLeftWidth: 3.5,
+    borderLeftColor: COLORS.royalBlue,
+  },
+  tipIconWrap: {
+    width: 32,
+    height: 32,
+    borderRadius: RADIUS.xs,
+    backgroundColor: COLORS.iceBlue,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   tipTextCol: {
     flex: 1,
@@ -309,12 +324,13 @@ const styles = StyleSheet.create({
   tipTitle: {
     fontSize: TYPOGRAPHY.fontSizes.callout,
     fontWeight: TYPOGRAPHY.fontWeights.bold,
-    color: '#92400E',
+    color: COLORS.charcoal,
   },
   tipBody: {
     fontSize: 11,
-    color: '#B45309',
+    color: COLORS.charcoalMuted,
     marginTop: 1,
+    lineHeight: 15,
   },
   tabsRow: {
     flexDirection: 'row',
@@ -331,13 +347,13 @@ const styles = StyleSheet.create({
     borderColor: COLORS.surfaceBorder,
   },
   tabBtnActive: {
-    backgroundColor: COLORS.brandPrimary,
-    borderColor: COLORS.brandPrimary,
+    backgroundColor: COLORS.deepNavy,
+    borderColor: COLORS.deepNavy,
   },
   tabText: {
     fontSize: TYPOGRAPHY.fontSizes.caption,
     fontWeight: TYPOGRAPHY.fontWeights.semibold,
-    color: COLORS.textSecondary,
+    color: COLORS.charcoalMuted,
   },
   tabTextActive: {
     color: COLORS.textInverse,
@@ -358,14 +374,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING.sm,
     paddingVertical: 6,
     fontSize: TYPOGRAPHY.fontSizes.body,
-    color: COLORS.textPrimary,
+    color: COLORS.charcoal,
   },
   addPriceInput: {
     width: 65,
     paddingHorizontal: SPACING.xs,
     paddingVertical: 6,
     fontSize: TYPOGRAPHY.fontSizes.body,
-    color: COLORS.textPrimary,
+    color: COLORS.charcoal,
     borderLeftWidth: 1,
     borderLeftColor: COLORS.surfaceBorder,
     textAlign: 'center',
@@ -374,7 +390,7 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: RADIUS.sm,
-    backgroundColor: COLORS.brandPrimary,
+    backgroundColor: COLORS.royalBlue,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -391,8 +407,8 @@ const styles = StyleSheet.create({
     borderColor: COLORS.surfaceBorder,
   },
   groceryRowChecked: {
-    backgroundColor: '#F9FAFB',
-    opacity: 0.7,
+    backgroundColor: '#F8FAFC',
+    opacity: 0.65,
   },
   checkboxBox: {
     width: 22,
@@ -403,11 +419,11 @@ const styles = StyleSheet.create({
     marginRight: SPACING.md,
   },
   checkboxChecked: {
-    backgroundColor: COLORS.brandPrimary,
+    backgroundColor: COLORS.royalBlue,
   },
   checkboxUnchecked: {
-    borderWidth: 2,
-    borderColor: COLORS.textTertiary,
+    borderWidth: 1.5,
+    borderColor: COLORS.charcoalLight,
   },
   itemDetailCol: {
     flex: 1,
@@ -421,15 +437,15 @@ const styles = StyleSheet.create({
   itemNameText: {
     fontSize: TYPOGRAPHY.fontSizes.body,
     fontWeight: TYPOGRAPHY.fontWeights.bold,
-    color: COLORS.textPrimary,
+    color: COLORS.charcoal,
     flexShrink: 1,
   },
   itemNameChecked: {
     textDecorationLine: 'line-through',
-    color: COLORS.textTertiary,
+    color: COLORS.charcoalLight,
   },
   essentialPill: {
-    backgroundColor: '#DCFCE7',
+    backgroundColor: COLORS.iceBlue,
     paddingHorizontal: 5,
     paddingVertical: 1,
     borderRadius: RADIUS.xs,
@@ -437,16 +453,16 @@ const styles = StyleSheet.create({
   essentialText: {
     fontSize: 9,
     fontWeight: TYPOGRAPHY.fontWeights.bold,
-    color: '#15803D',
+    color: COLORS.royalBlue,
   },
   urduItemName: {
     fontSize: 11,
-    color: COLORS.brandPrimaryMedium,
+    color: COLORS.charcoalMuted,
     marginTop: 1,
   },
   qtyText: {
-    fontSize: TYPOGRAPHY.fontSizes.micro,
-    color: COLORS.textTertiary,
+    fontSize: TYPOGRAPHY.fontSizes.nano + 0.5,
+    color: COLORS.charcoalLight,
     marginTop: 2,
   },
   priceCol: {
@@ -455,6 +471,6 @@ const styles = StyleSheet.create({
   itemEstPrice: {
     fontSize: TYPOGRAPHY.fontSizes.callout,
     fontWeight: TYPOGRAPHY.fontWeights.bold,
-    color: COLORS.textPrimary,
+    color: COLORS.charcoal,
   },
 });

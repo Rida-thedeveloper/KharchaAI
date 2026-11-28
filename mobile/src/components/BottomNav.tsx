@@ -26,9 +26,9 @@ export const BottomNav: React.FC<BottomNavProps> = ({
           activeOpacity={0.7}
         >
           <Ionicons
-            name={currentTab === 'home' ? 'home' : 'home-outline'}
-            size={22}
-            color={currentTab === 'home' ? COLORS.brandPrimary : COLORS.textTertiary}
+            name={currentTab === 'home' ? 'grid' : 'grid-outline'}
+            size={20}
+            color={currentTab === 'home' ? COLORS.royalBlue : COLORS.charcoalLight}
           />
           <Text
             style={[
@@ -36,7 +36,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
               currentTab === 'home' && styles.navLabelActive,
             ]}
           >
-            Home
+            Accounts
           </Text>
         </TouchableOpacity>
 
@@ -48,8 +48,8 @@ export const BottomNav: React.FC<BottomNavProps> = ({
         >
           <Ionicons
             name={currentTab === 'transactions' ? 'receipt' : 'receipt-outline'}
-            size={22}
-            color={currentTab === 'transactions' ? COLORS.brandPrimary : COLORS.textTertiary}
+            size={20}
+            color={currentTab === 'transactions' ? COLORS.royalBlue : COLORS.charcoalLight}
           />
           <Text
             style={[
@@ -57,7 +57,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
               currentTab === 'transactions' && styles.navLabelActive,
             ]}
           >
-            Kharchay
+            Statement
           </Text>
         </TouchableOpacity>
 
@@ -70,7 +70,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
             accessibilityLabel="Urdu Voice Expense Entry"
           >
             <View style={styles.fabInnerRing}>
-              <Ionicons name="mic" size={24} color={COLORS.textInverse} />
+              <Ionicons name="mic" size={22} color={COLORS.textInverse} />
             </View>
           </TouchableOpacity>
           <Text style={styles.fabSubLabel}>Urdu Voice</Text>
@@ -84,8 +84,8 @@ export const BottomNav: React.FC<BottomNavProps> = ({
         >
           <Ionicons
             name={currentTab === 'grocery' ? 'cart' : 'cart-outline'}
-            size={22}
-            color={currentTab === 'grocery' ? COLORS.brandPrimary : COLORS.textTertiary}
+            size={20}
+            color={currentTab === 'grocery' ? COLORS.royalBlue : COLORS.charcoalLight}
           />
           <Text
             style={[
@@ -104,9 +104,9 @@ export const BottomNav: React.FC<BottomNavProps> = ({
           activeOpacity={0.7}
         >
           <Ionicons
-            name={currentTab === 'insights' ? 'bulb' : 'bulb-outline'}
-            size={22}
-            color={currentTab === 'insights' ? COLORS.brandPrimary : COLORS.textTertiary}
+            name={currentTab === 'insights' ? 'analytics' : 'analytics-outline'}
+            size={20}
+            color={currentTab === 'insights' ? COLORS.royalBlue : COLORS.charcoalLight}
           />
           <Text
             style={[
@@ -114,7 +114,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
               currentTab === 'insights' && styles.navLabelActive,
             ]}
           >
-            Insights
+            Analytics
           </Text>
         </TouchableOpacity>
       </View>
@@ -129,7 +129,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     paddingHorizontal: SPACING.md,
-    paddingBottom: Platform.OS === 'android' ? SPACING.sm : SPACING.base,
+    paddingBottom: Platform.OS === 'android' ? SPACING.xs + 2 : SPACING.base,
     backgroundColor: 'transparent',
   },
   navContainer: {
@@ -138,7 +138,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     backgroundColor: COLORS.surfaceCard,
     borderRadius: RADIUS.xl,
-    paddingVertical: 8,
+    paddingVertical: 7,
     paddingHorizontal: SPACING.sm,
     borderWidth: 1,
     borderColor: COLORS.surfaceBorder,
@@ -151,13 +151,13 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
   },
   navLabel: {
-    fontSize: 11,
+    fontSize: 10.5,
     fontWeight: TYPOGRAPHY.fontWeights.medium,
-    color: COLORS.textTertiary,
+    color: COLORS.charcoalLight,
     marginTop: 3,
   },
   navLabelActive: {
-    color: COLORS.brandPrimary,
+    color: COLORS.royalBlue,
     fontWeight: TYPOGRAPHY.fontWeights.bold,
   },
   fabAnchor: {
@@ -167,19 +167,19 @@ const styles = StyleSheet.create({
     width: 64,
   },
   centerFab: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    backgroundColor: COLORS.brandPrimary,
+    width: 50,
+    height: 50,
+    borderRadius: 25,
+    backgroundColor: COLORS.deepNavy,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 3,
     borderColor: COLORS.surfaceCard,
     ...Platform.select({
       ios: {
-        shadowColor: COLORS.brandPrimary,
+        shadowColor: COLORS.deepNavy,
         shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.35,
+        shadowOpacity: 0.28,
         shadowRadius: 6,
       },
       android: {
@@ -193,9 +193,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   fabSubLabel: {
-    fontSize: 10,
+    fontSize: 9.5,
     fontWeight: TYPOGRAPHY.fontWeights.bold,
-    color: COLORS.brandPrimaryMedium,
+    color: COLORS.royalBlue,
     marginTop: 2,
   },
 });

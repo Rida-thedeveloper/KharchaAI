@@ -89,7 +89,7 @@ export const ScanScreen: React.FC<ScanScreenProps> = ({
         category: scanResult.category as any,
         merchant: scanResult.merchant,
         source: scanResult.type === 'receipt' ? 'receipt' : 'bill',
-        notes: `Parsed via Gemini Vertex AI OCR • ${scanResult.items.length} items verified`,
+        notes: `Parsed via Vertex AI OCR • ${scanResult.items.length} items verified`,
         date: 'Today',
       });
       setScanResult(null);
@@ -101,7 +101,7 @@ export const ScanScreen: React.FC<ScanScreenProps> = ({
       showsVerticalScrollIndicator={false}
       contentContainerStyle={styles.scrollContent}
     >
-      {/* Top Selector: Grocery Receipt vs Utility Bill */}
+      {/* Top Segmented Selector */}
       <View style={styles.segmentContainer}>
         <TouchableOpacity
           style={[styles.segmentBtn, activeTab === 'receipt' && styles.segmentBtnActive]}
@@ -114,7 +114,7 @@ export const ScanScreen: React.FC<ScanScreenProps> = ({
           <Ionicons
             name="receipt-outline"
             size={16}
-            color={activeTab === 'receipt' ? COLORS.brandPrimary : COLORS.textSecondary}
+            color={activeTab === 'receipt' ? COLORS.deepNavy : COLORS.charcoalMuted}
           />
           <Text
             style={[
@@ -137,7 +137,7 @@ export const ScanScreen: React.FC<ScanScreenProps> = ({
           <Ionicons
             name="flash-outline"
             size={16}
-            color={activeTab === 'bill' ? COLORS.brandPrimary : COLORS.textSecondary}
+            color={activeTab === 'bill' ? COLORS.deepNavy : COLORS.charcoalMuted}
           />
           <Text
             style={[
@@ -150,7 +150,7 @@ export const ScanScreen: React.FC<ScanScreenProps> = ({
         </TouchableOpacity>
       </View>
 
-      {/* Camera / Document Viewfinder Frame */}
+      {/* Viewfinder Frame with Deep Navy accents */}
       <View style={[styles.viewfinderBox, SHADOWS.card]}>
         <View style={styles.cornerTL} />
         <View style={styles.cornerTR} />
@@ -159,8 +159,8 @@ export const ScanScreen: React.FC<ScanScreenProps> = ({
 
         {isProcessing ? (
           <View style={styles.processingCenter}>
-            <ActivityIndicator size="large" color={COLORS.brandPrimary} />
-            <Text style={styles.processingText}>Vertex AI Gemini 1.5 Flash Parsing...</Text>
+            <ActivityIndicator size="large" color={COLORS.royalBlue} />
+            <Text style={styles.processingText}>Vertex AI Gemini 1.5 Flash Extracting...</Text>
             <Text style={styles.processingUrdu}>رسید کا ڈیٹا نکالا جا رہا ہے</Text>
           </View>
         ) : (
@@ -168,19 +168,19 @@ export const ScanScreen: React.FC<ScanScreenProps> = ({
             <View style={styles.scannerIconCircle}>
               <Ionicons
                 name={activeTab === 'receipt' ? 'document-text-outline' : 'flash'}
-                size={34}
-                color={COLORS.brandPrimary}
+                size={30}
+                color={COLORS.royalBlue}
               />
             </View>
             <Text style={styles.viewfinderTitle}>
               {activeTab === 'receipt'
-                ? 'Align Grocery Receipt / Bill'
+                ? 'Align Grocery Receipt / Slip'
                 : 'Upload or Snap K-Electric / Sui Gas Bill'}
             </Text>
             <Text style={styles.viewfinderSubtitle}>
               {activeTab === 'receipt'
-                ? 'Our AI agent reads store names, itemized prices, GST & handwritten slips'
-                : 'Reads Consumer No, billing units, due date & unpaid charges'}
+                ? 'Extracts merchant, items, quantities, GST, and totals via Vertex AI OCR'
+                : 'Extracts Consumer No, units billed, due date, and taxes'}
             </Text>
 
             <TouchableOpacity
@@ -188,22 +188,22 @@ export const ScanScreen: React.FC<ScanScreenProps> = ({
               onPress={activeTab === 'receipt' ? simulateReceiptScan : simulateBillScan}
               activeOpacity={0.85}
             >
-              <Ionicons name="camera" size={18} color={COLORS.textInverse} />
+              <Ionicons name="camera" size={17} color={COLORS.textInverse} />
               <Text style={styles.scanActionText}>
-                {activeTab === 'receipt' ? 'Scan Receipt Sample' : 'Parse Bill Sample'}
+                {activeTab === 'receipt' ? 'Scan Sample Receipt' : 'Parse Sample Bill'}
               </Text>
             </TouchableOpacity>
           </View>
         )}
       </View>
 
-      {/* Parsed Breakdown Card */}
+      {/* Parsed Result Invoice Card */}
       {scanResult && (
         <View style={[styles.resultCard, SHADOWS.card]}>
           <View style={styles.resultHeader}>
             <View style={styles.verifiedTag}>
-              <Ionicons name="checkmark-circle" size={14} color={COLORS.success} />
-              <Text style={styles.verifiedText}>Gemini AI Verified</Text>
+              <Ionicons name="checkmark-circle" size={13} color={COLORS.royalBlue} />
+              <Text style={styles.verifiedText}>Vertex AI Verified</Text>
             </View>
             <Text style={styles.resultDate}>{scanResult.date}</Text>
           </View>
@@ -215,7 +215,7 @@ export const ScanScreen: React.FC<ScanScreenProps> = ({
 
           <View style={styles.itemsDivider} />
 
-          <Text style={styles.itemsHeader}>ITEMIZED BREAKDOWN</Text>
+          <Text style={styles.itemsHeader}>PARSED BREAKDOWN</Text>
           {scanResult.items.map((item, idx) => (
             <View key={idx} style={styles.itemRow}>
               <View style={styles.itemLeft}>
@@ -229,7 +229,7 @@ export const ScanScreen: React.FC<ScanScreenProps> = ({
           <View style={styles.itemsDivider} />
 
           <View style={styles.totalRow}>
-            <Text style={styles.totalLabel}>Total Detected Amount</Text>
+            <Text style={styles.totalLabel}>Total Detected Debit</Text>
             <Text style={styles.totalAmount}>Rs. {scanResult.totalAmount.toLocaleString()}</Text>
           </View>
 
@@ -238,19 +238,19 @@ export const ScanScreen: React.FC<ScanScreenProps> = ({
             onPress={handleSaveToTransactions}
             activeOpacity={0.8}
           >
-            <Ionicons name="save-outline" size={18} color={COLORS.textInverse} />
-            <Text style={styles.saveExpenseText}>Save to Kharchay History</Text>
+            <Ionicons name="save-outline" size={17} color={COLORS.textInverse} />
+            <Text style={styles.saveExpenseText}>Authorize & Add to Statement</Text>
           </TouchableOpacity>
         </View>
       )}
 
       {/* Voice alternative prompt */}
       <View style={styles.voiceAlternativeBox}>
-        <Ionicons name="mic-outline" size={20} color={COLORS.brandPrimary} />
+        <Ionicons name="mic-outline" size={19} color={COLORS.deepNavy} />
         <View style={styles.voiceAltTextCol}>
           <Text style={styles.voiceAltTitle}>No printed receipt available?</Text>
           <Text style={styles.voiceAltSub}>
-            Speak in Urdu/Roman Urdu: "500 ka doodh liya" to record instantly.
+            Speak naturally: "500 ka doodh liya" to record in Urdu or Roman Urdu.
           </Text>
         </View>
         <TouchableOpacity style={styles.voiceAltBtn} onPress={onOpenVoice} activeOpacity={0.7}>
@@ -265,12 +265,13 @@ const styles = StyleSheet.create({
   scrollContent: {
     paddingBottom: ANDROID_SAFE_INSETS.contentPaddingBottom,
     paddingHorizontal: SPACING.base,
+    paddingTop: SPACING.xs,
   },
   segmentContainer: {
     flexDirection: 'row',
     backgroundColor: COLORS.surfaceSubtle,
     borderRadius: RADIUS.md,
-    padding: 4,
+    padding: 3,
     marginBottom: SPACING.md,
   },
   segmentBtn: {
@@ -289,10 +290,10 @@ const styles = StyleSheet.create({
   segmentText: {
     fontSize: TYPOGRAPHY.fontSizes.callout,
     fontWeight: TYPOGRAPHY.fontWeights.medium,
-    color: COLORS.textSecondary,
+    color: COLORS.charcoalMuted,
   },
   segmentTextActive: {
-    color: COLORS.brandPrimary,
+    color: COLORS.deepNavy,
     fontWeight: TYPOGRAPHY.fontWeights.bold,
   },
   viewfinderBox: {
@@ -301,7 +302,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: COLORS.surfaceBorder,
     padding: SPACING.lg,
-    minHeight: 230,
+    minHeight: 220,
     justifyContent: 'center',
     position: 'relative',
     overflow: 'hidden',
@@ -314,7 +315,7 @@ const styles = StyleSheet.create({
     height: 20,
     borderTopWidth: 3,
     borderLeftWidth: 3,
-    borderColor: COLORS.brandPrimary,
+    borderColor: COLORS.deepNavy,
     borderTopLeftRadius: 6,
   },
   cornerTR: {
@@ -325,7 +326,7 @@ const styles = StyleSheet.create({
     height: 20,
     borderTopWidth: 3,
     borderRightWidth: 3,
-    borderColor: COLORS.brandPrimary,
+    borderColor: COLORS.deepNavy,
     borderTopRightRadius: 6,
   },
   cornerBL: {
@@ -336,7 +337,7 @@ const styles = StyleSheet.create({
     height: 20,
     borderBottomWidth: 3,
     borderLeftWidth: 3,
-    borderColor: COLORS.brandPrimary,
+    borderColor: COLORS.deepNavy,
     borderBottomLeftRadius: 6,
   },
   cornerBR: {
@@ -347,18 +348,18 @@ const styles = StyleSheet.create({
     height: 20,
     borderBottomWidth: 3,
     borderRightWidth: 3,
-    borderColor: COLORS.brandPrimary,
+    borderColor: COLORS.deepNavy,
     borderBottomRightRadius: 6,
   },
   viewfinderInner: {
     alignItems: 'center',
-    paddingVertical: SPACING.sm,
+    paddingVertical: SPACING.xs,
   },
   scannerIconCircle: {
-    width: 58,
-    height: 58,
-    borderRadius: 29,
-    backgroundColor: '#ECFDF5',
+    width: 54,
+    height: 54,
+    borderRadius: 27,
+    backgroundColor: COLORS.iceBlue,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: SPACING.sm,
@@ -366,12 +367,12 @@ const styles = StyleSheet.create({
   viewfinderTitle: {
     fontSize: TYPOGRAPHY.fontSizes.headline,
     fontWeight: TYPOGRAPHY.fontWeights.bold,
-    color: COLORS.textPrimary,
+    color: COLORS.charcoal,
     textAlign: 'center',
   },
   viewfinderSubtitle: {
     fontSize: TYPOGRAPHY.fontSizes.micro + 1,
-    color: COLORS.textSecondary,
+    color: COLORS.charcoalMuted,
     textAlign: 'center',
     marginTop: 4,
     marginBottom: SPACING.md,
@@ -380,7 +381,7 @@ const styles = StyleSheet.create({
   scanActionBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.brandPrimary,
+    backgroundColor: COLORS.royalBlue,
     paddingHorizontal: SPACING.lg,
     paddingVertical: 10,
     borderRadius: RADIUS.md,
@@ -399,12 +400,12 @@ const styles = StyleSheet.create({
   processingText: {
     fontSize: TYPOGRAPHY.fontSizes.body,
     fontWeight: TYPOGRAPHY.fontWeights.bold,
-    color: COLORS.brandPrimary,
+    color: COLORS.deepNavy,
     marginTop: SPACING.md,
   },
   processingUrdu: {
     fontSize: 12,
-    color: COLORS.textSecondary,
+    color: COLORS.charcoalMuted,
     marginTop: 2,
   },
   resultCard: {
@@ -424,7 +425,7 @@ const styles = StyleSheet.create({
   verifiedTag: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.successLight,
+    backgroundColor: COLORS.iceBlue,
     paddingHorizontal: 7,
     paddingVertical: 2,
     borderRadius: RADIUS.xs,
@@ -433,21 +434,21 @@ const styles = StyleSheet.create({
   verifiedText: {
     fontSize: 10,
     fontWeight: TYPOGRAPHY.fontWeights.bold,
-    color: COLORS.success,
+    color: COLORS.deepNavy,
   },
   resultDate: {
     fontSize: TYPOGRAPHY.fontSizes.micro,
-    color: COLORS.textTertiary,
+    color: COLORS.charcoalLight,
   },
   merchantName: {
     fontSize: TYPOGRAPHY.fontSizes.title3,
     fontWeight: TYPOGRAPHY.fontWeights.bold,
-    color: COLORS.textPrimary,
+    color: COLORS.charcoal,
     marginTop: 4,
   },
   consumerNumber: {
     fontSize: TYPOGRAPHY.fontSizes.micro + 1,
-    color: COLORS.textSecondary,
+    color: COLORS.charcoalMuted,
     marginTop: 2,
   },
   itemsDivider: {
@@ -456,9 +457,9 @@ const styles = StyleSheet.create({
     marginVertical: SPACING.sm,
   },
   itemsHeader: {
-    fontSize: 10,
+    fontSize: 9.5,
     fontWeight: TYPOGRAPHY.fontWeights.bold,
-    color: COLORS.textTertiary,
+    color: COLORS.charcoalLight,
     letterSpacing: 0.5,
     marginBottom: 6,
   },
@@ -475,16 +476,16 @@ const styles = StyleSheet.create({
   itemName: {
     fontSize: TYPOGRAPHY.fontSizes.body,
     fontWeight: TYPOGRAPHY.fontWeights.medium,
-    color: COLORS.textPrimary,
+    color: COLORS.charcoal,
   },
   itemQty: {
     fontSize: 11,
-    color: COLORS.textSecondary,
+    color: COLORS.charcoalMuted,
   },
   itemPrice: {
     fontSize: TYPOGRAPHY.fontSizes.body,
     fontWeight: TYPOGRAPHY.fontWeights.bold,
-    color: COLORS.textPrimary,
+    color: COLORS.charcoal,
   },
   totalRow: {
     flexDirection: 'row',
@@ -495,18 +496,18 @@ const styles = StyleSheet.create({
   totalLabel: {
     fontSize: TYPOGRAPHY.fontSizes.body,
     fontWeight: TYPOGRAPHY.fontWeights.bold,
-    color: COLORS.textPrimary,
+    color: COLORS.charcoal,
   },
   totalAmount: {
     fontSize: TYPOGRAPHY.fontSizes.title2,
     fontWeight: TYPOGRAPHY.fontWeights.heavy,
-    color: COLORS.brandPrimary,
+    color: COLORS.deepNavy,
   },
   saveExpenseBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: COLORS.brandPrimary,
+    backgroundColor: COLORS.royalBlue,
     paddingVertical: 12,
     borderRadius: RADIUS.md,
     marginTop: SPACING.md,
@@ -520,11 +521,11 @@ const styles = StyleSheet.create({
   voiceAlternativeBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F5F3FF',
+    backgroundColor: COLORS.surfaceCard,
     padding: SPACING.md,
     borderRadius: RADIUS.md,
     borderWidth: 1,
-    borderColor: '#E0E7FF',
+    borderColor: COLORS.surfaceBorder,
     marginTop: SPACING.base,
   },
   voiceAltTextCol: {
@@ -534,15 +535,15 @@ const styles = StyleSheet.create({
   voiceAltTitle: {
     fontSize: TYPOGRAPHY.fontSizes.callout,
     fontWeight: TYPOGRAPHY.fontWeights.bold,
-    color: '#4338CA',
+    color: COLORS.deepNavy,
   },
   voiceAltSub: {
     fontSize: 11,
-    color: '#6366F1',
+    color: COLORS.charcoalMuted,
     marginTop: 1,
   },
   voiceAltBtn: {
-    backgroundColor: '#4F46E5',
+    backgroundColor: COLORS.deepNavy,
     paddingHorizontal: SPACING.sm + 2,
     paddingVertical: 6,
     borderRadius: RADIUS.sm,

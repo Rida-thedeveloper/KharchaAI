@@ -25,7 +25,6 @@ export const TransactionsScreen: React.FC<TransactionsScreenProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
 
-  // Filter transactions
   const filtered = transactions.filter((tx) => {
     const matchesCategory =
       selectedCategory === 'all' || tx.category === selectedCategory;
@@ -38,7 +37,6 @@ export const TransactionsScreen: React.FC<TransactionsScreenProps> = ({
 
   const totalFilteredAmount = filtered.reduce((sum, tx) => sum + tx.amount, 0);
 
-  // Compute category totals
   const categoryTotals: { [key: string]: number } = {};
   transactions.forEach((tx) => {
     categoryTotals[tx.category] = (categoryTotals[tx.category] || 0) + tx.amount;
@@ -49,12 +47,12 @@ export const TransactionsScreen: React.FC<TransactionsScreenProps> = ({
       showsVerticalScrollIndicator={false}
       contentContainerStyle={styles.scrollContent}
     >
-      {/* Title & Add Button */}
+      {/* Top Header & New Entry */}
       <View style={styles.topHeader}>
         <View>
-          <Text style={styles.screenTitle}>Kharchay (تمام اخراجات)</Text>
+          <Text style={styles.screenTitle}>Account Statement (کھاتہ)</Text>
           <Text style={styles.screenSubtitle}>
-            {filtered.length} transactions • Total: Rs. {totalFilteredAmount.toLocaleString()}
+            {filtered.length} entries • Debited: Rs. {totalFilteredAmount.toLocaleString()} PKR
           </Text>
         </View>
         <TouchableOpacity
@@ -62,24 +60,24 @@ export const TransactionsScreen: React.FC<TransactionsScreenProps> = ({
           onPress={onOpenAddExpense}
           activeOpacity={0.8}
         >
-          <Ionicons name="add" size={18} color={COLORS.textInverse} />
-          <Text style={styles.addButtonText}>Add</Text>
+          <Ionicons name="add" size={17} color={COLORS.textInverse} />
+          <Text style={styles.addButtonText}>Record</Text>
         </TouchableOpacity>
       </View>
 
       {/* Search Bar */}
       <View style={styles.searchBox}>
-        <Ionicons name="search-outline" size={18} color={COLORS.textTertiary} />
+        <Ionicons name="search-outline" size={17} color={COLORS.charcoalLight} />
         <TextInput
           style={styles.searchInput}
-          placeholder="Search by store, item, or bill (e.g. Imtiaz, K-Electric)"
-          placeholderTextColor={COLORS.textTertiary}
+          placeholder="Filter by store, utility, or keyword (e.g. Imtiaz, K-Electric)"
+          placeholderTextColor={COLORS.charcoalLight}
           value={searchQuery}
           onChangeText={setSearchQuery}
         />
         {searchQuery.length > 0 && (
           <TouchableOpacity onPress={() => setSearchQuery('')}>
-            <Ionicons name="close-circle" size={16} color={COLORS.textTertiary} />
+            <Ionicons name="close-circle" size={16} color={COLORS.charcoalLight} />
           </TouchableOpacity>
         )}
       </View>
@@ -97,10 +95,10 @@ export const TransactionsScreen: React.FC<TransactionsScreenProps> = ({
       <View style={styles.listContainer}>
         {filtered.length === 0 ? (
           <View style={styles.emptyState}>
-            <Ionicons name="receipt-outline" size={48} color={COLORS.textTertiary} />
-            <Text style={styles.emptyTitle}>No transactions found</Text>
+            <Ionicons name="receipt-outline" size={44} color={COLORS.charcoalLight} />
+            <Text style={styles.emptyTitle}>No matching transactions</Text>
             <Text style={styles.emptyText}>
-              Try changing your category filter or search query.
+              Adjust your category filter or search keywords.
             </Text>
           </View>
         ) : (
@@ -120,23 +118,23 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: SPACING.base,
-    paddingTop: SPACING.xs,
-    paddingBottom: SPACING.sm,
+    paddingTop: SPACING.sm,
+    paddingBottom: SPACING.xs,
   },
   screenTitle: {
     fontSize: TYPOGRAPHY.fontSizes.title2,
     fontWeight: TYPOGRAPHY.fontWeights.bold,
-    color: COLORS.textPrimary,
+    color: COLORS.deepNavy,
   },
   screenSubtitle: {
     fontSize: TYPOGRAPHY.fontSizes.caption,
-    color: COLORS.textSecondary,
+    color: COLORS.charcoalMuted,
     marginTop: 2,
   },
   addButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.brandPrimary,
+    backgroundColor: COLORS.royalBlue,
     paddingHorizontal: SPACING.md,
     paddingVertical: 7,
     borderRadius: RADIUS.full,
@@ -163,11 +161,11 @@ const styles = StyleSheet.create({
   searchInput: {
     flex: 1,
     fontSize: TYPOGRAPHY.fontSizes.body,
-    color: COLORS.textPrimary,
+    color: COLORS.charcoal,
     padding: 0,
   },
   categoryPillsWrapper: {
-    marginBottom: SPACING.sm,
+    marginBottom: SPACING.xs,
   },
   listContainer: {
     paddingHorizontal: SPACING.base,
@@ -181,12 +179,12 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: TYPOGRAPHY.fontSizes.title3,
     fontWeight: TYPOGRAPHY.fontWeights.bold,
-    color: COLORS.textPrimary,
+    color: COLORS.charcoal,
     marginTop: SPACING.md,
   },
   emptyText: {
     fontSize: TYPOGRAPHY.fontSizes.caption,
-    color: COLORS.textSecondary,
+    color: COLORS.charcoalMuted,
     marginTop: 4,
     textAlign: 'center',
   },

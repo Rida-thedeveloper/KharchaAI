@@ -20,24 +20,25 @@ export const StatCard: React.FC<StatCardProps> = ({
 
   return (
     <View style={[styles.cardContainer, SHADOWS.card]}>
-      {/* Top row: Label & Month Badge */}
+      {/* Top row: Account identification & Month */}
       <View style={styles.topRow}>
-        <View style={styles.labelGroup}>
-          <Text style={styles.kicker}>MONTHLY EXPENSE SUMMARY</Text>
-          <Text style={styles.periodText}>{monthName}</Text>
+        <View style={styles.accountInfo}>
+          <Text style={styles.kicker}>HOUSEHOLD FINANCIAL POSITION</Text>
+          <Text style={styles.accountPeriod}>{monthName} • Operating Account</Text>
         </View>
         <View style={styles.currencyBadge}>
           <Text style={styles.currencyBadgeText}>PKR (روپے)</Text>
         </View>
       </View>
 
-      {/* Main Metric */}
+      {/* Main Account Metric */}
       <View style={styles.amountContainer}>
-        <Text style={styles.currencySymbol}>Rs.</Text>
+        <Text style={styles.currencyPrefix}>Rs.</Text>
         <Text style={styles.heroAmount}>{totalSpent.toLocaleString()}</Text>
+        <Text style={styles.currencySuffix}>PKR</Text>
       </View>
 
-      {/* Budget Progress Bar */}
+      {/* Refined Banking Progress Meter */}
       <View style={styles.progressSection}>
         <View style={styles.progressBarTrack}>
           <View
@@ -49,18 +50,20 @@ export const StatCard: React.FC<StatCardProps> = ({
           />
         </View>
         <View style={styles.progressMetrics}>
-          <Text style={styles.progressPercentText}>{spentPercent}% of budget spent</Text>
+          <Text style={styles.progressPercentText}>{spentPercent}% of monthly budget spent</Text>
           <Text style={styles.budgetStatusText}>
-            {isBudgetWarning ? 'Slab warning: High' : 'Within normal limits'}
+            {isBudgetWarning ? 'Slab warning: High usage' : 'Slab protected: Normal'}
           </Text>
         </View>
       </View>
 
+      {/* Divider */}
+      <View style={styles.divider} />
+
       {/* Financial Breakdown Grid */}
-      <View style={styles.statsDivider} />
       <View style={styles.gridRow}>
         <View style={styles.gridCol}>
-          <Text style={styles.gridLabel}>Total Budget</Text>
+          <Text style={styles.gridLabel}>Total Budget Ceiling</Text>
           <Text style={styles.gridValue}>Rs. {monthlyBudget.toLocaleString()}</Text>
         </View>
 
@@ -68,19 +71,14 @@ export const StatCard: React.FC<StatCardProps> = ({
 
         <View style={styles.gridCol}>
           <View style={styles.remainingHeader}>
-            <Text style={styles.gridLabel}>Remaining</Text>
+            <Text style={styles.gridLabel}>Available Balance</Text>
             <Ionicons
               name={remainingBudget > 0 ? 'checkmark-circle' : 'alert-circle'}
-              size={13}
-              color={remainingBudget > 0 ? COLORS.success : COLORS.danger}
+              size={12}
+              color={remainingBudget > 0 ? COLORS.iceBlue : COLORS.danger}
             />
           </View>
-          <Text
-            style={[
-              styles.gridValue,
-              { color: remainingBudget > 0 ? COLORS.success : COLORS.danger },
-            ]}
-          >
+          <Text style={[styles.gridValue, { color: remainingBudget > 0 ? '#FFFFFF' : '#FDA4AF' }]}>
             Rs. {remainingBudget.toLocaleString()}
           </Text>
         </View>
@@ -91,43 +89,44 @@ export const StatCard: React.FC<StatCardProps> = ({
 
 const styles = StyleSheet.create({
   cardContainer: {
-    backgroundColor: COLORS.brandPrimaryDark,
+    backgroundColor: COLORS.deepNavy,
     borderRadius: RADIUS.lg,
     padding: SPACING.base,
     marginHorizontal: SPACING.base,
+    marginTop: -SPACING.sm, // Seamless bridge with navy header
     borderWidth: 1,
-    borderColor: '#065F46',
+    borderColor: 'rgba(220, 230, 245, 0.18)',
   },
   topRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
-    marginBottom: SPACING.sm,
+    marginBottom: SPACING.xs,
   },
-  labelGroup: {
+  accountInfo: {
     flex: 1,
   },
   kicker: {
-    fontSize: TYPOGRAPHY.fontSizes.micro,
-    color: '#A7F3D0',
+    fontSize: TYPOGRAPHY.fontSizes.nano,
+    color: COLORS.iceBlue,
     fontWeight: TYPOGRAPHY.fontWeights.bold,
     letterSpacing: 0.8,
   },
-  periodText: {
-    fontSize: TYPOGRAPHY.fontSizes.callout,
-    color: COLORS.textInverse,
-    fontWeight: TYPOGRAPHY.fontWeights.semibold,
+  accountPeriod: {
+    fontSize: TYPOGRAPHY.fontSizes.caption,
+    color: 'rgba(255, 255, 255, 0.75)',
+    fontWeight: TYPOGRAPHY.fontWeights.medium,
     marginTop: 2,
   },
   currencyBadge: {
     backgroundColor: 'rgba(255, 255, 255, 0.12)',
     paddingHorizontal: SPACING.sm,
-    paddingVertical: 4,
-    borderRadius: RADIUS.sm,
+    paddingVertical: 3,
+    borderRadius: RADIUS.xs,
   },
   currencyBadgeText: {
-    color: COLORS.brandAccentGoldLight,
-    fontSize: TYPOGRAPHY.fontSizes.micro,
+    color: COLORS.iceBlue,
+    fontSize: TYPOGRAPHY.fontSizes.nano,
     fontWeight: TYPOGRAPHY.fontWeights.bold,
   },
   amountContainer: {
@@ -135,9 +134,9 @@ const styles = StyleSheet.create({
     alignItems: 'baseline',
     marginVertical: SPACING.xs,
   },
-  currencySymbol: {
+  currencyPrefix: {
     fontSize: TYPOGRAPHY.fontSizes.title2,
-    color: '#6EE7B7',
+    color: COLORS.iceBlue,
     fontWeight: TYPOGRAPHY.fontWeights.semibold,
     marginRight: SPACING.xs,
   },
@@ -147,41 +146,48 @@ const styles = StyleSheet.create({
     fontWeight: TYPOGRAPHY.fontWeights.heavy,
     letterSpacing: -0.5,
   },
+  currencySuffix: {
+    fontSize: TYPOGRAPHY.fontSizes.caption,
+    color: COLORS.iceBlue,
+    fontWeight: TYPOGRAPHY.fontWeights.semibold,
+    marginLeft: 6,
+    opacity: 0.7,
+  },
   progressSection: {
-    marginTop: SPACING.sm,
+    marginTop: SPACING.xs,
   },
   progressBarTrack: {
-    height: 7,
-    backgroundColor: 'rgba(255, 255, 255, 0.15)',
-    borderRadius: 4,
+    height: 6,
+    backgroundColor: 'rgba(255, 255, 255, 0.14)',
+    borderRadius: 3,
     overflow: 'hidden',
   },
   progressBarFill: {
     height: '100%',
-    borderRadius: 4,
+    borderRadius: 3,
   },
   progressNormalFill: {
-    backgroundColor: '#34D399',
+    backgroundColor: COLORS.royalBlue,
   },
   progressWarningFill: {
-    backgroundColor: COLORS.brandAccentGold,
+    backgroundColor: COLORS.mutedGold,
   },
   progressMetrics: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginTop: 6,
+    marginTop: 5,
   },
   progressPercentText: {
-    fontSize: TYPOGRAPHY.fontSizes.micro,
-    color: '#D1FAE5',
+    fontSize: TYPOGRAPHY.fontSizes.nano + 0.5,
+    color: COLORS.iceBlue,
     fontWeight: TYPOGRAPHY.fontWeights.medium,
   },
   budgetStatusText: {
-    fontSize: TYPOGRAPHY.fontSizes.micro,
-    color: '#FCD34D',
+    fontSize: TYPOGRAPHY.fontSizes.nano + 0.5,
+    color: COLORS.mutedGold,
     fontWeight: TYPOGRAPHY.fontWeights.semibold,
   },
-  statsDivider: {
+  divider: {
     height: 1,
     backgroundColor: 'rgba(255, 255, 255, 0.12)',
     marginVertical: SPACING.md,
@@ -195,8 +201,8 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   gridLabel: {
-    fontSize: TYPOGRAPHY.fontSizes.micro,
-    color: '#9CA3AF',
+    fontSize: TYPOGRAPHY.fontSizes.nano + 0.5,
+    color: 'rgba(255, 255, 255, 0.65)',
     fontWeight: TYPOGRAPHY.fontWeights.medium,
     marginBottom: 2,
   },
@@ -212,7 +218,7 @@ const styles = StyleSheet.create({
   },
   verticalBorder: {
     width: 1,
-    height: 32,
+    height: 28,
     backgroundColor: 'rgba(255, 255, 255, 0.12)',
     marginHorizontal: SPACING.md,
   },

@@ -20,10 +20,10 @@ interface AddExpenseModalProps {
 }
 
 const CATEGORY_OPTIONS: { id: ExpenseCategory; label: string; icon: keyof typeof Ionicons.glyphMap }[] = [
-  { id: 'groceries', label: 'Groceries', icon: 'basket-outline' },
+  { id: 'groceries', label: 'Groceries', icon: 'cart-outline' },
   { id: 'electricity', label: 'Electricity', icon: 'flash-outline' },
   { id: 'gas', label: 'Sui Gas', icon: 'flame-outline' },
-  { id: 'transport', label: 'Fuel/Petrol', icon: 'car-outline' },
+  { id: 'transport', label: 'Fuel', icon: 'car-outline' },
   { id: 'healthcare', label: 'Medical', icon: 'medkit-outline' },
   { id: 'education', label: 'School', icon: 'school-outline' },
   { id: 'other', label: 'Other', icon: 'ellipsis-horizontal-outline' },
@@ -70,11 +70,11 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
           {/* Header */}
           <View style={styles.headerRow}>
             <View>
-              <Text style={styles.title}>Naya Kharcha (نیا خرچہ)</Text>
-              <Text style={styles.subtitle}>Log manual household transaction</Text>
+              <Text style={styles.title}>Record Household Expense</Text>
+              <Text style={styles.subtitle}>Log manual debit transaction (نیا خرچہ)</Text>
             </View>
             <TouchableOpacity onPress={onClose} style={styles.closeBtn} activeOpacity={0.7}>
-              <Ionicons name="close" size={20} color={COLORS.textSecondary} />
+              <Ionicons name="close" size={18} color={COLORS.charcoal} />
             </TouchableOpacity>
           </View>
 
@@ -87,7 +87,7 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
                 <TextInput
                   style={styles.amountInput}
                   placeholder="0"
-                  placeholderTextColor={COLORS.textTertiary}
+                  placeholderTextColor={COLORS.charcoalLight}
                   keyboardType="numeric"
                   value={amount}
                   onChangeText={setAmount}
@@ -100,8 +100,8 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
               <Text style={styles.inputLabel}>Expense Title / Item</Text>
               <TextInput
                 style={styles.textInput}
-                placeholder="e.g. Atta 10kg, Naan, Vegetable market"
-                placeholderTextColor={COLORS.textTertiary}
+                placeholder="e.g. Atta 10kg, Naan, Grocery store"
+                placeholderTextColor={COLORS.charcoalLight}
                 value={title}
                 onChangeText={setTitle}
               />
@@ -109,7 +109,7 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
 
             {/* Category Select */}
             <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>Category</Text>
+              <Text style={styles.inputLabel}>Financial Category</Text>
               <View style={styles.categoryWrap}>
                 {CATEGORY_OPTIONS.map((cat) => {
                   const isSelected = category === cat.id;
@@ -125,8 +125,8 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
                     >
                       <Ionicons
                         name={cat.icon}
-                        size={15}
-                        color={isSelected ? COLORS.textInverse : COLORS.textSecondary}
+                        size={14}
+                        color={isSelected ? COLORS.textInverse : COLORS.charcoalMuted}
                       />
                       <Text
                         style={[
@@ -144,11 +144,11 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
 
             {/* Merchant Input */}
             <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>Merchant / Store Name (Optional)</Text>
+              <Text style={styles.inputLabel}>Merchant / Store / Utility Provider (Optional)</Text>
               <TextInput
                 style={styles.textInput}
-                placeholder="e.g. Madina Store, Shell, K-Electric"
-                placeholderTextColor={COLORS.textTertiary}
+                placeholder="e.g. Imtiaz Super Market, Shell, K-Electric"
+                placeholderTextColor={COLORS.charcoalLight}
                 value={merchant}
                 onChangeText={setMerchant}
               />
@@ -160,7 +160,7 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
               <TextInput
                 style={[styles.textInput, styles.notesInput]}
                 placeholder="Any special remarks or receipt details..."
-                placeholderTextColor={COLORS.textTertiary}
+                placeholderTextColor={COLORS.charcoalLight}
                 value={notes}
                 onChangeText={setNotes}
                 multiline
@@ -178,8 +178,8 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
               activeOpacity={0.8}
               disabled={!title.trim() || !amount.trim()}
             >
-              <Ionicons name="checkmark" size={18} color={COLORS.textInverse} />
-              <Text style={styles.saveButtonText}>Record Expense (خرچہ درج کریں)</Text>
+              <Ionicons name="checkmark" size={17} color={COLORS.textInverse} />
+              <Text style={styles.saveButtonText}>Confirm & Log Expense</Text>
             </TouchableOpacity>
           </ScrollView>
         </View>
@@ -191,7 +191,7 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.65)',
+    backgroundColor: 'rgba(16, 43, 92, 0.55)',
     justifyContent: 'flex-end',
   },
   modalCard: {
@@ -211,11 +211,11 @@ const styles = StyleSheet.create({
   title: {
     fontSize: TYPOGRAPHY.fontSizes.title3,
     fontWeight: TYPOGRAPHY.fontWeights.bold,
-    color: COLORS.textPrimary,
+    color: COLORS.deepNavy,
   },
   subtitle: {
     fontSize: TYPOGRAPHY.fontSizes.caption,
-    color: COLORS.textSecondary,
+    color: COLORS.charcoalMuted,
     marginTop: 2,
   },
   closeBtn: {
@@ -232,7 +232,7 @@ const styles = StyleSheet.create({
   inputLabel: {
     fontSize: TYPOGRAPHY.fontSizes.callout,
     fontWeight: TYPOGRAPHY.fontWeights.semibold,
-    color: COLORS.textSecondary,
+    color: COLORS.charcoalMuted,
     marginBottom: 6,
   },
   amountInputWrapper: {
@@ -247,14 +247,14 @@ const styles = StyleSheet.create({
   pkrPrefix: {
     fontSize: TYPOGRAPHY.fontSizes.title2,
     fontWeight: TYPOGRAPHY.fontWeights.heavy,
-    color: COLORS.brandPrimary,
+    color: COLORS.deepNavy,
     marginRight: SPACING.xs,
   },
   amountInput: {
     flex: 1,
     fontSize: TYPOGRAPHY.fontSizes.title1,
     fontWeight: TYPOGRAPHY.fontWeights.bold,
-    color: COLORS.textPrimary,
+    color: COLORS.charcoal,
     paddingVertical: Platform.OS === 'android' ? 8 : 12,
   },
   textInput: {
@@ -265,7 +265,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING.md,
     paddingVertical: Platform.OS === 'android' ? 10 : 12,
     fontSize: TYPOGRAPHY.fontSizes.body,
-    color: COLORS.textPrimary,
+    color: COLORS.charcoal,
   },
   notesInput: {
     height: 64,
@@ -286,8 +286,8 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   catOptionActive: {
-    backgroundColor: COLORS.brandPrimary,
-    borderColor: COLORS.brandPrimary,
+    backgroundColor: COLORS.deepNavy,
+    borderColor: COLORS.deepNavy,
   },
   catOptionInactive: {
     backgroundColor: COLORS.surfaceCard,
@@ -301,13 +301,13 @@ const styles = StyleSheet.create({
     color: COLORS.textInverse,
   },
   catTextInactive: {
-    color: COLORS.textSecondary,
+    color: COLORS.charcoalMuted,
   },
   saveButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: COLORS.brandPrimary,
+    backgroundColor: COLORS.royalBlue,
     paddingVertical: 14,
     borderRadius: RADIUS.md,
     marginTop: SPACING.sm,
@@ -315,7 +315,7 @@ const styles = StyleSheet.create({
     gap: SPACING.xs,
   },
   saveButtonDisabled: {
-    backgroundColor: COLORS.textTertiary,
+    backgroundColor: COLORS.charcoalLight,
   },
   saveButtonText: {
     color: COLORS.textInverse,

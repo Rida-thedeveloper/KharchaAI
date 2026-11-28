@@ -1,7 +1,7 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Platform, StatusBar } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { COLORS, SPACING, TYPOGRAPHY, ANDROID_SAFE_INSETS } from '../theme/tokens';
+import { COLORS, SPACING, RADIUS, TYPOGRAPHY, ANDROID_SAFE_INSETS } from '../theme/tokens';
 
 interface HeaderProps {
   onOpenNotifications?: () => void;
@@ -17,16 +17,20 @@ export const Header: React.FC<HeaderProps> = ({
   subtitle = 'Har Kharchay Ka Smart Hisaab',
 }) => {
   return (
-    <View style={styles.safeContainer}>
+    <View style={styles.navyHeader}>
       <View style={styles.headerRow}>
         <View style={styles.brandContainer}>
-          <View style={styles.titleWithBadge}>
-            <View style={styles.logoPill}>
-              <Ionicons name="sparkles" size={14} color={COLORS.brandAccentGold} />
-              <Text style={styles.logoPillText}>AI Agent</Text>
+          <View style={styles.badgeRow}>
+            <View style={styles.aiBadge}>
+              <View style={styles.aiDot} />
+              <Text style={styles.aiBadgeText}>FINANCIAL AGENT</Text>
             </View>
-            <Text style={styles.brandTitle}>{title}</Text>
+            <View style={styles.bankTag}>
+              <Text style={styles.bankTagText}>PKR ACTIVE</Text>
+            </View>
           </View>
+
+          <Text style={styles.brandTitle}>{title}</Text>
           <Text style={styles.brandSubtitle}>
             {subtitle} <Text style={styles.urduSub}>• ہر خرچے کا اسمارٹ حساب</Text>
           </Text>
@@ -34,22 +38,22 @@ export const Header: React.FC<HeaderProps> = ({
 
         <View style={styles.actionsContainer}>
           <TouchableOpacity
-            style={styles.iconButton}
+            style={styles.actionBtn}
             onPress={onOpenNotifications}
-            activeOpacity={0.7}
+            activeOpacity={0.75}
             accessibilityLabel="Notifications"
           >
-            <Ionicons name="notifications-outline" size={20} color={COLORS.textPrimary} />
-            <View style={styles.notificationDot} />
+            <Ionicons name="notifications-outline" size={19} color={COLORS.textInverse} />
+            <View style={styles.notifDot} />
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={styles.profileButton}
+            style={styles.avatarBtn}
             onPress={onOpenProfile}
-            activeOpacity={0.7}
-            accessibilityLabel="Profile and settings"
+            activeOpacity={0.75}
+            accessibilityLabel="Profile settings"
           >
-            <Text style={styles.profileInitials}>PK</Text>
+            <Text style={styles.avatarText}>PK</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -58,11 +62,13 @@ export const Header: React.FC<HeaderProps> = ({
 };
 
 const styles = StyleSheet.create({
-  safeContainer: {
+  navyHeader: {
+    backgroundColor: COLORS.deepNavy,
     paddingTop: ANDROID_SAFE_INSETS.statusBarHeight + SPACING.sm,
     paddingHorizontal: SPACING.base,
-    paddingBottom: SPACING.md,
-    backgroundColor: COLORS.background,
+    paddingBottom: SPACING.base,
+    borderBottomLeftRadius: RADIUS.lg,
+    borderBottomRightRadius: RADIUS.lg,
   },
   headerRow: {
     flexDirection: 'row',
@@ -73,79 +79,100 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingRight: SPACING.sm,
   },
-  titleWithBadge: {
+  badgeRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: SPACING.xs,
+    gap: 6,
+    marginBottom: 4,
   },
-  logoPill: {
+  aiBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.brandPrimaryDark,
-    paddingHorizontal: SPACING.sm,
-    paddingVertical: 3,
-    borderRadius: 12,
-    marginRight: SPACING.xs,
-    gap: 3,
+    backgroundColor: 'rgba(220, 230, 245, 0.12)',
+    paddingHorizontal: 7,
+    paddingVertical: 2.5,
+    borderRadius: RADIUS.xs,
+    gap: 4,
   },
-  logoPillText: {
-    fontSize: TYPOGRAPHY.fontSizes.micro,
-    color: COLORS.brandAccentGold,
+  aiDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: COLORS.mutedGold,
+  },
+  aiBadgeText: {
+    fontSize: TYPOGRAPHY.fontSizes.nano,
+    color: COLORS.iceBlue,
     fontWeight: TYPOGRAPHY.fontWeights.bold,
-    letterSpacing: 0.5,
+    letterSpacing: 0.6,
+  },
+  bankTag: {
+    backgroundColor: 'rgba(36, 87, 167, 0.35)',
+    paddingHorizontal: 6,
+    paddingVertical: 2.5,
+    borderRadius: RADIUS.xs,
+  },
+  bankTagText: {
+    fontSize: TYPOGRAPHY.fontSizes.nano,
+    color: '#CBD5E1',
+    fontWeight: TYPOGRAPHY.fontWeights.semibold,
   },
   brandTitle: {
     fontSize: TYPOGRAPHY.fontSizes.title2,
     fontWeight: TYPOGRAPHY.fontWeights.heavy,
-    color: COLORS.brandPrimary,
-    letterSpacing: -0.3,
+    color: COLORS.textInverse,
+    letterSpacing: -0.4,
   },
   brandSubtitle: {
     fontSize: TYPOGRAPHY.fontSizes.caption,
-    color: COLORS.textSecondary,
-    fontWeight: TYPOGRAPHY.fontWeights.medium,
+    color: COLORS.iceBlue,
+    fontWeight: TYPOGRAPHY.fontWeights.regular,
     marginTop: 2,
+    opacity: 0.88,
   },
   urduSub: {
-    color: COLORS.brandPrimaryMedium,
+    color: '#DCE6F5',
     fontSize: 11,
+    opacity: 0.9,
   },
   actionsContainer: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: SPACING.sm,
   },
-  iconButton: {
+  actionBtn: {
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: COLORS.surfaceCard,
-    borderWidth: 1,
-    borderColor: COLORS.surfaceBorder,
+    backgroundColor: 'rgba(255, 255, 255, 0.12)',
     alignItems: 'center',
     justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.15)',
     position: 'relative',
   },
-  notificationDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: COLORS.brandAccentGold,
+  notifDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 3.5,
+    backgroundColor: COLORS.mutedGold,
     position: 'absolute',
     top: 8,
     right: 8,
     borderWidth: 1.5,
-    borderColor: COLORS.surfaceCard,
+    borderColor: COLORS.deepNavy,
   },
-  profileButton: {
+  avatarBtn: {
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: COLORS.brandPrimary,
+    backgroundColor: COLORS.royalBlue,
     alignItems: 'center',
     justifyContent: 'center',
+    borderWidth: 1.5,
+    borderColor: 'rgba(255, 255, 255, 0.3)',
   },
-  profileInitials: {
+  avatarText: {
     color: COLORS.textInverse,
     fontSize: TYPOGRAPHY.fontSizes.callout,
     fontWeight: TYPOGRAPHY.fontWeights.bold,

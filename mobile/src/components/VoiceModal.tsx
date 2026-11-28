@@ -105,7 +105,7 @@ export const VoiceModal: React.FC<VoiceModalProps> = ({
               <Text style={styles.modalUrduSub}>بولیے اور خرچہ خودکار ریکارڈ کروائیں</Text>
             </View>
             <TouchableOpacity onPress={onClose} style={styles.closeBtn} activeOpacity={0.7}>
-              <Ionicons name="close" size={20} color={COLORS.textSecondary} />
+              <Ionicons name="close" size={18} color={COLORS.charcoal} />
             </TouchableOpacity>
           </View>
 
@@ -116,7 +116,7 @@ export const VoiceModal: React.FC<VoiceModalProps> = ({
                 styles.pulseRing,
                 {
                   transform: [{ scale: pulseAnim }],
-                  opacity: isRecording ? 0.35 : 0.1,
+                  opacity: isRecording ? 0.35 : 0.08,
                 },
               ]}
             />
@@ -130,13 +130,13 @@ export const VoiceModal: React.FC<VoiceModalProps> = ({
             >
               <Ionicons
                 name={isRecording ? 'mic' : 'mic-outline'}
-                size={38}
+                size={34}
                 color={COLORS.textInverse}
               />
             </TouchableOpacity>
 
             <Text style={styles.statusLabel}>
-              {isRecording ? 'Gemini Live Listening...' : 'Speech Processed'}
+              {isRecording ? 'Vertex AI Live Listening...' : 'Speech Processed'}
             </Text>
           </View>
 
@@ -150,7 +150,7 @@ export const VoiceModal: React.FC<VoiceModalProps> = ({
           {parsedResult && (
             <View style={styles.resultBox}>
               <View style={styles.resultHeader}>
-                <Ionicons name="sparkles" size={14} color={COLORS.brandPrimary} />
+                <Ionicons name="sparkles" size={14} color={COLORS.royalBlue} />
                 <Text style={styles.resultAgentTitle}>KharchaAI Agent Extraction</Text>
                 <Text style={styles.confidenceText}>{parsedResult.confidence}</Text>
               </View>
@@ -171,8 +171,8 @@ export const VoiceModal: React.FC<VoiceModalProps> = ({
                 onPress={handleConfirm}
                 activeOpacity={0.8}
               >
-                <Ionicons name="checkmark-sharp" size={18} color={COLORS.textInverse} />
-                <Text style={styles.confirmButtonText}>Save to Kharchay (خرچہ محفوظ کریں)</Text>
+                <Ionicons name="checkmark-sharp" size={17} color={COLORS.textInverse} />
+                <Text style={styles.confirmButtonText}>Authorize & Save (خرچہ محفوظ کریں)</Text>
               </TouchableOpacity>
             </View>
           )}
@@ -195,7 +195,7 @@ export const VoiceModal: React.FC<VoiceModalProps> = ({
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.65)',
+    backgroundColor: 'rgba(16, 43, 92, 0.55)',
     justifyContent: 'flex-end',
   },
   modalCard: {
@@ -214,11 +214,11 @@ const styles = StyleSheet.create({
   modalTitle: {
     fontSize: TYPOGRAPHY.fontSizes.title3,
     fontWeight: TYPOGRAPHY.fontWeights.bold,
-    color: COLORS.textPrimary,
+    color: COLORS.deepNavy,
   },
   modalUrduSub: {
     fontSize: TYPOGRAPHY.fontSizes.caption,
-    color: COLORS.brandPrimaryMedium,
+    color: COLORS.charcoalMuted,
     marginTop: 2,
   },
   closeBtn: {
@@ -233,34 +233,34 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginVertical: SPACING.md,
-    height: 120,
+    height: 110,
   },
   pulseRing: {
     position: 'absolute',
-    width: 100,
-    height: 100,
-    borderRadius: 50,
-    backgroundColor: COLORS.brandPrimaryLight,
+    width: 96,
+    height: 96,
+    borderRadius: 48,
+    backgroundColor: COLORS.iceBlue,
   },
   micCircle: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
+    width: 68,
+    height: 68,
+    borderRadius: 34,
     alignItems: 'center',
     justifyContent: 'center',
     ...SHADOWS.card,
   },
   micRecording: {
-    backgroundColor: COLORS.brandPrimary,
+    backgroundColor: COLORS.deepNavy,
   },
   micIdle: {
-    backgroundColor: COLORS.brandPrimaryMedium,
+    backgroundColor: COLORS.royalBlue,
   },
   statusLabel: {
     marginTop: SPACING.sm,
     fontSize: TYPOGRAPHY.fontSizes.callout,
     fontWeight: TYPOGRAPHY.fontWeights.semibold,
-    color: COLORS.brandPrimary,
+    color: COLORS.deepNavy,
   },
   speechBox: {
     backgroundColor: COLORS.surfaceSubtle,
@@ -271,22 +271,22 @@ const styles = StyleSheet.create({
     marginBottom: SPACING.sm,
   },
   speechKicker: {
-    fontSize: 10,
+    fontSize: 9.5,
     fontWeight: TYPOGRAPHY.fontWeights.bold,
-    color: COLORS.textTertiary,
+    color: COLORS.charcoalLight,
     letterSpacing: 0.5,
     marginBottom: 4,
   },
   speechText: {
     fontSize: TYPOGRAPHY.fontSizes.body,
     fontWeight: TYPOGRAPHY.fontWeights.medium,
-    color: COLORS.textPrimary,
+    color: COLORS.charcoal,
     lineHeight: 22,
   },
   resultBox: {
-    backgroundColor: '#F0FDF4',
+    backgroundColor: COLORS.iceBlueSubtle,
     borderWidth: 1,
-    borderColor: '#BBF7D0',
+    borderColor: COLORS.iceBlue,
     padding: SPACING.md,
     borderRadius: RADIUS.md,
     marginVertical: SPACING.xs,
@@ -300,13 +300,13 @@ const styles = StyleSheet.create({
   resultAgentTitle: {
     fontSize: TYPOGRAPHY.fontSizes.micro + 1,
     fontWeight: TYPOGRAPHY.fontWeights.bold,
-    color: COLORS.brandPrimary,
+    color: COLORS.deepNavy,
     flex: 1,
   },
   confidenceText: {
     fontSize: 10,
     fontWeight: TYPOGRAPHY.fontWeights.semibold,
-    color: COLORS.success,
+    color: COLORS.royalBlue,
   },
   resultGrid: {
     flexDirection: 'row',
@@ -318,25 +318,25 @@ const styles = StyleSheet.create({
   },
   resLabel: {
     fontSize: 11,
-    color: COLORS.textSecondary,
+    color: COLORS.charcoalMuted,
   },
   resValue: {
     fontSize: TYPOGRAPHY.fontSizes.body,
     fontWeight: TYPOGRAPHY.fontWeights.bold,
-    color: COLORS.textPrimary,
+    color: COLORS.charcoal,
     marginTop: 2,
   },
   resAmount: {
     fontSize: TYPOGRAPHY.fontSizes.headline,
     fontWeight: TYPOGRAPHY.fontWeights.heavy,
-    color: COLORS.brandPrimary,
+    color: COLORS.deepNavy,
     marginTop: 2,
   },
   confirmButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: COLORS.brandPrimary,
+    backgroundColor: COLORS.royalBlue,
     paddingVertical: 12,
     borderRadius: RADIUS.md,
     gap: SPACING.xs,
@@ -355,12 +355,12 @@ const styles = StyleSheet.create({
   tipsTitle: {
     fontSize: 11,
     fontWeight: TYPOGRAPHY.fontWeights.semibold,
-    color: COLORS.textSecondary,
+    color: COLORS.charcoalMuted,
     marginBottom: 4,
   },
   tipPhrase: {
     fontSize: 11,
-    color: COLORS.textTertiary,
+    color: COLORS.charcoalLight,
     marginVertical: 1,
   },
 });

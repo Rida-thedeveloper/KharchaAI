@@ -1,50 +1,62 @@
-// KharchaAI Premium Design Tokens
-// Adheres to Taste Skill guidelines: high typographic craft, intentional spacing,
-// anti-slop neutral surfaces, rich Pakistani Emerald/Forest Green anchor, and warm accents.
+// KharchaAI Premium Banking & Fintech Design Tokens
+// Strict Color System:
+// - Deep Navy: #102B5C
+// - Royal Blue: #2457A7
+// - Soft White: #F5F7FA
+// - Ice Blue: #DCE6F5
+// - Charcoal: #252D3A
+// - Muted Gold: #D5B45B (rare accent use)
 
 import { Platform, StatusBar } from 'react-native';
 
 export const COLORS = {
-  // Brand Anchors
-  brandPrimary: '#064E3B',    // Deep Forest Green / Emerald 900
-  brandPrimaryDark: '#022C22',// Midnight Green 950
-  brandPrimaryMedium: '#047857', // Emerald 700
-  brandPrimaryLight: '#10B981',  // Emerald 500
-  brandAccentGold: '#D97706', // Warm Amber/Gold for AI accents & highlights
-  brandAccentGoldLight: '#FEF3C7', // Amber 100
+  // Brand Primary & Navy Foundation
+  deepNavy: '#102B5C',         // Primary hero, headers, dominant dark anchor
+  deepNavyDark: '#0A1C3E',     // Ultra deep background / card contrast
+  royalBlue: '#2457A7',        // Primary action color, active tabs, buttons
+  royalBlueHover: '#1D4687',   // Button active state
+  iceBlue: '#DCE6F5',          // Soft badge, chip, and highlight backgrounds
+  iceBlueSubtle: '#EDF3FC',    // Very soft tinted surfaces
+  charcoal: '#252D3A',         // High-contrast primary text
+  charcoalMuted: '#525F75',    // Secondary label / supporting text
+  charcoalLight: '#8C9BAE',    // Subtle timestamps & placeholder text
+  mutedGold: '#D5B45B',        // High-value AI accent & badge (limited use)
+  mutedGoldLight: '#FAF4E1',   // Warm subtle gold tint
 
   // Semantic surfaces
-  background: '#F8FAF8',      // Soft tinted off-white / eggshell
-  surfaceCard: '#FFFFFF',     // Clean white card surface
+  background: '#F5F7FA',       // Premium soft white / cool grey background
+  surfaceCard: '#FFFFFF',      // Crisp card background
   surfaceElevated: '#FFFFFF',
-  surfaceSubtle: '#F1F5F2',   // Muted card / chip background
-  surfaceBorder: '#E5E9E5',   // Gentle hairline border
+  surfaceSubtle: '#EDF2F8',    // Inactive chips & inner input backgrounds
+  surfaceBorder: '#E1E8F2',    // Hairline border
+  surfaceBorderLight: '#EDF2F7',
 
   // Text hierarchy
-  textPrimary: '#0F172A',     // Slate 900
-  textSecondary: '#475569',   // Slate 600
-  textTertiary: '#94A3B8',    // Slate 400
+  textPrimary: '#252D3A',      // Charcoal
+  textSecondary: '#525F75',    // Slate/Charcoal Muted
+  textTertiary: '#8C9BAE',     // Neutral grey
   textInverse: '#FFFFFF',
-  textBrand: '#064E3B',
+  textBrand: '#102B5C',
+  textLink: '#2457A7',
 
-  // Status & Feedback
-  success: '#059669',
-  successLight: '#DCFCE7',
-  warning: '#D97706',
-  warningLight: '#FEF3C7',
-  danger: '#DC2626',
-  dangerLight: '#FEE2E2',
-  info: '#0284C7',
-  infoLight: '#E0F2FE',
+  // Status & Financial Indicators
+  success: '#1D8A58',          // Refined banking green (only for +credits)
+  successLight: '#E8F6EF',
+  warning: '#D5B45B',          // Muted Gold
+  warningLight: '#FAF4E1',
+  danger: '#D9383A',           // Clean banking red (expenses / alerts)
+  dangerLight: '#FDECEC',
+  info: '#2457A7',             // Royal Blue
+  infoLight: '#DCE6F5',
 
-  // Categories
-  categoryGrocery: '#059669',
-  categoryElectricity: '#D97706',
-  categoryGas: '#EA580C',
-  categoryWater: '#0284C7',
-  categoryTransport: '#6366F1',
-  categoryHealth: '#E11D48',
-  categoryEducation: '#7C3AED',
+  // Banking category tags (curated palette)
+  categoryGrocery: '#2457A7',
+  categoryElectricity: '#3A6BB7',
+  categoryGas: '#D5B45B',
+  categoryWater: '#4B7CC4',
+  categoryTransport: '#102B5C',
+  categoryHealth: '#9A4A62',
+  categoryEducation: '#324773',
   categoryOther: '#64748B',
 };
 
@@ -63,13 +75,13 @@ export const RADIUS = {
   sm: 10,
   md: 14,
   lg: 18,
-  xl: 24,
+  xl: 22,
   full: 9999,
 };
 
 export const TYPOGRAPHY = {
   fontSizes: {
-    hero: 30,
+    hero: 32,
     title1: 24,
     title2: 20,
     title3: 17,
@@ -78,9 +90,10 @@ export const TYPOGRAPHY = {
     callout: 13,
     caption: 12,
     micro: 11,
+    nano: 10,
   },
   lineHeights: {
-    hero: 36,
+    hero: 38,
     title1: 30,
     title2: 26,
     title3: 22,
@@ -89,6 +102,7 @@ export const TYPOGRAPHY = {
     callout: 18,
     caption: 16,
     micro: 14,
+    nano: 12,
   },
   fontWeights: {
     regular: '400' as const,
@@ -102,9 +116,9 @@ export const TYPOGRAPHY = {
 export const SHADOWS = {
   subtle: Platform.select({
     ios: {
-      shadowColor: '#0F172A',
+      shadowColor: '#102B5C',
       shadowOffset: { width: 0, height: 1 },
-      shadowOpacity: 0.05,
+      shadowOpacity: 0.04,
       shadowRadius: 3,
     },
     android: {
@@ -114,22 +128,22 @@ export const SHADOWS = {
   }),
   card: Platform.select({
     ios: {
-      shadowColor: '#0F172A',
-      shadowOffset: { width: 0, height: 3 },
-      shadowOpacity: 0.07,
-      shadowRadius: 8,
+      shadowColor: '#102B5C',
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 0.06,
+      shadowRadius: 10,
     },
     android: {
-      elevation: 3,
+      elevation: 2,
     },
     default: {},
   }),
   floating: Platform.select({
     ios: {
-      shadowColor: '#064E3B',
-      shadowOffset: { width: 0, height: 6 },
-      shadowOpacity: 0.16,
-      shadowRadius: 14,
+      shadowColor: '#102B5C',
+      shadowOffset: { width: 0, height: 8 },
+      shadowOpacity: 0.14,
+      shadowRadius: 16,
     },
     android: {
       elevation: 8,
@@ -140,6 +154,6 @@ export const SHADOWS = {
 
 export const ANDROID_SAFE_INSETS = {
   statusBarHeight: Platform.OS === 'android' ? (StatusBar.currentHeight || 24) : 0,
-  bottomNavHeight: 72,
-  contentPaddingBottom: 100, // Guarantees scrollable content never collides with fixed bottom nav
+  bottomNavHeight: 68,
+  contentPaddingBottom: 96,
 };

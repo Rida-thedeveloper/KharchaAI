@@ -24,22 +24,22 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
       showsVerticalScrollIndicator={false}
       contentContainerStyle={styles.scrollContent}
     >
-      {/* Top Banner: AI Financial Report */}
+      {/* Top Banner: Financial Intelligence in Deep Navy */}
       <View style={[styles.headerBanner, SHADOWS.card]}>
         <View style={styles.agentTag}>
-          <Ionicons name="sparkles" size={13} color={COLORS.brandAccentGold} />
-          <Text style={styles.agentTagText}>Vertex AI Agent Insights</Text>
+          <Ionicons name="sparkles" size={12} color={COLORS.mutedGold} />
+          <Text style={styles.agentTagText}>AI FINANCIAL AUDIT</Text>
         </View>
-        <Text style={styles.bannerTitle}>Household Spending Intelligence</Text>
+        <Text style={styles.bannerTitle}>Spending Intelligence & Auditing</Text>
         <Text style={styles.bannerUrdu}>گھریلو اخراجات کی تفصیلی رپورٹ اور بچت کے مشورے</Text>
         <Text style={styles.bannerSubtitle}>
           Real-time pattern analysis across your receipts, utility bills, and voice records.
         </Text>
       </View>
 
-      {/* Monthly Comparison Summary */}
+      {/* Month-over-Month Comparison Grid */}
       <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>Month-over-Month Comparison</Text>
+        <Text style={styles.sectionTitle}>Month-over-Month Variance</Text>
         <Text style={styles.sectionUrdu}>ماہانہ تقابل (اکتوبر بمقابلہ نومبر)</Text>
       </View>
 
@@ -66,7 +66,7 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
                     name={isIncrease ? 'trending-up' : isFlat ? 'remove' : 'trending-down'}
                     size={12}
                     color={
-                      isIncrease ? COLORS.danger : isFlat ? COLORS.textSecondary : COLORS.success
+                      isIncrease ? COLORS.danger : isFlat ? COLORS.charcoalMuted : COLORS.royalBlue
                     }
                   />
                   <Text
@@ -76,8 +76,8 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
                         color: isIncrease
                           ? COLORS.danger
                           : isFlat
-                          ? COLORS.textSecondary
-                          : COLORS.success,
+                          ? COLORS.charcoalMuted
+                          : COLORS.royalBlue,
                       },
                     ]}
                   >
@@ -104,21 +104,20 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
 
       {/* AI Proactive Alerts & Savings */}
       <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>Agent Alerts & Saving Tips</Text>
+        <Text style={styles.sectionTitle}>Auditing Alerts & Savings</Text>
         <Text style={styles.sectionUrdu}>بچت اور اہم انتباہ</Text>
       </View>
 
       <View style={styles.insightsList}>
         {insights.map((ins) => {
           const isAlert = ins.type === 'alert';
-          const isSaving = ins.type === 'saving';
 
           return (
             <View
               key={ins.id}
               style={[
                 styles.insightCard,
-                isAlert ? styles.insightAlertCard : styles.insightSavingCard,
+                isAlert ? styles.insightAlertCard : styles.insightNormalCard,
                 SHADOWS.card,
               ]}
             >
@@ -126,13 +125,13 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
                 <View
                   style={[
                     styles.insIconWrap,
-                    isAlert ? styles.insAlertIcon : styles.insSavingIcon,
+                    isAlert ? styles.insAlertIcon : styles.insNormalIcon,
                   ]}
                 >
                   <Ionicons
-                    name={isAlert ? 'warning-outline' : isSaving ? 'leaf-outline' : 'stats-chart'}
-                    size={18}
-                    color={isAlert ? COLORS.danger : COLORS.brandPrimary}
+                    name={isAlert ? 'warning-outline' : 'sparkles-outline'}
+                    size={17}
+                    color={isAlert ? COLORS.danger : COLORS.royalBlue}
                   />
                 </View>
                 <View style={styles.insTitleCol}>
@@ -159,7 +158,7 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
               {ins.actionText && (
                 <TouchableOpacity style={styles.insActionBtn} activeOpacity={0.8}>
                   <Text style={styles.insActionText}>{ins.actionText}</Text>
-                  <Ionicons name="arrow-forward" size={14} color={COLORS.brandPrimary} />
+                  <Ionicons name="arrow-forward" size={13} color={COLORS.royalBlue} />
                 </TouchableOpacity>
               )}
             </View>
@@ -174,29 +173,31 @@ const styles = StyleSheet.create({
   scrollContent: {
     paddingBottom: ANDROID_SAFE_INSETS.contentPaddingBottom,
     paddingHorizontal: SPACING.base,
+    paddingTop: SPACING.xs,
   },
   headerBanner: {
-    backgroundColor: COLORS.brandPrimaryDark,
+    backgroundColor: COLORS.deepNavy,
     borderRadius: RADIUS.lg,
     padding: SPACING.base,
     borderWidth: 1,
-    borderColor: '#065F46',
+    borderColor: 'rgba(220, 230, 245, 0.18)',
   },
   agentTag: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(217, 119, 6, 0.2)',
+    backgroundColor: 'rgba(213, 180, 91, 0.18)',
     alignSelf: 'flex-start',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: RADIUS.sm,
+    paddingHorizontal: 7,
+    paddingVertical: 2.5,
+    borderRadius: RADIUS.xs,
     gap: 4,
     marginBottom: SPACING.xs,
   },
   agentTagText: {
-    fontSize: 10,
+    fontSize: 9.5,
     fontWeight: TYPOGRAPHY.fontWeights.bold,
-    color: COLORS.brandAccentGoldLight,
+    color: COLORS.mutedGold,
+    letterSpacing: 0.5,
   },
   bannerTitle: {
     fontSize: TYPOGRAPHY.fontSizes.title2,
@@ -206,30 +207,31 @@ const styles = StyleSheet.create({
   },
   bannerUrdu: {
     fontSize: 12,
-    color: '#A7F3D0',
+    color: COLORS.iceBlue,
     marginTop: 2,
   },
   bannerSubtitle: {
     fontSize: TYPOGRAPHY.fontSizes.micro + 1,
-    color: '#D1FAE5',
+    color: COLORS.iceBlue,
     marginTop: SPACING.xs,
     lineHeight: 16,
+    opacity: 0.85,
   },
   sectionHeader: {
     flexDirection: 'row',
     alignItems: 'baseline',
-    marginTop: SPACING.lg,
+    marginTop: SPACING.base,
     marginBottom: SPACING.sm,
     gap: SPACING.xs,
   },
   sectionTitle: {
     fontSize: TYPOGRAPHY.fontSizes.headline,
     fontWeight: TYPOGRAPHY.fontWeights.bold,
-    color: COLORS.textPrimary,
+    color: COLORS.charcoal,
   },
   sectionUrdu: {
     fontSize: 12,
-    color: COLORS.textSecondary,
+    color: COLORS.charcoalMuted,
   },
   comparisonGrid: {
     gap: SPACING.sm,
@@ -250,7 +252,7 @@ const styles = StyleSheet.create({
   compCategory: {
     fontSize: TYPOGRAPHY.fontSizes.body,
     fontWeight: TYPOGRAPHY.fontWeights.bold,
-    color: COLORS.textPrimary,
+    color: COLORS.charcoal,
   },
   changePill: {
     flexDirection: 'row',
@@ -261,16 +263,16 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   changeIncrease: {
-    backgroundColor: '#FEE2E2',
+    backgroundColor: COLORS.dangerLight,
   },
   changeDecrease: {
-    backgroundColor: '#DCFCE7',
+    backgroundColor: COLORS.iceBlue,
   },
   changeFlat: {
     backgroundColor: COLORS.surfaceSubtle,
   },
   changeText: {
-    fontSize: 11,
+    fontSize: 10.5,
     fontWeight: TYPOGRAPHY.fontWeights.bold,
   },
   compNumbersRow: {
@@ -281,12 +283,12 @@ const styles = StyleSheet.create({
   },
   monthLabel: {
     fontSize: 10,
-    color: COLORS.textTertiary,
+    color: COLORS.charcoalLight,
   },
   currAmount: {
     fontSize: TYPOGRAPHY.fontSizes.callout,
     fontWeight: TYPOGRAPHY.fontWeights.heavy,
-    color: COLORS.textPrimary,
+    color: COLORS.charcoal,
     marginTop: 1,
   },
   prevCol: {
@@ -295,7 +297,7 @@ const styles = StyleSheet.create({
   prevAmount: {
     fontSize: TYPOGRAPHY.fontSizes.callout,
     fontWeight: TYPOGRAPHY.fontWeights.semibold,
-    color: COLORS.textSecondary,
+    color: COLORS.charcoalMuted,
     marginTop: 1,
   },
   insightsList: {
@@ -311,9 +313,9 @@ const styles = StyleSheet.create({
     borderColor: '#FECACA',
     backgroundColor: '#FFFDFD',
   },
-  insightSavingCard: {
-    borderColor: '#A7F3D0',
-    backgroundColor: '#FBFFFC',
+  insightNormalCard: {
+    borderColor: COLORS.surfaceBorder,
+    backgroundColor: COLORS.surfaceCard,
   },
   insHeaderRow: {
     flexDirection: 'row',
@@ -321,18 +323,18 @@ const styles = StyleSheet.create({
     marginBottom: SPACING.xs,
   },
   insIconWrap: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+    width: 32,
+    height: 32,
+    borderRadius: RADIUS.xs,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: SPACING.sm,
   },
   insAlertIcon: {
-    backgroundColor: '#FEE2E2',
+    backgroundColor: COLORS.dangerLight,
   },
-  insSavingIcon: {
-    backgroundColor: '#DCFCE7',
+  insNormalIcon: {
+    backgroundColor: COLORS.iceBlue,
   },
   insTitleCol: {
     flex: 1,
@@ -340,26 +342,26 @@ const styles = StyleSheet.create({
   insTitle: {
     fontSize: TYPOGRAPHY.fontSizes.body,
     fontWeight: TYPOGRAPHY.fontWeights.bold,
-    color: COLORS.textPrimary,
+    color: COLORS.charcoal,
   },
   insDate: {
     fontSize: 10,
-    color: COLORS.textTertiary,
+    color: COLORS.charcoalLight,
   },
   impactBadge: {
-    backgroundColor: '#FEF3C7',
+    backgroundColor: COLORS.iceBlue,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: RADIUS.xs,
   },
   impactText: {
-    fontSize: 11,
+    fontSize: 10.5,
     fontWeight: TYPOGRAPHY.fontWeights.bold,
-    color: '#92400E',
+    color: COLORS.royalBlue,
   },
   insDesc: {
     fontSize: TYPOGRAPHY.fontSizes.caption,
-    color: COLORS.textSecondary,
+    color: COLORS.charcoalMuted,
     lineHeight: 18,
     marginVertical: SPACING.xs,
   },
@@ -371,7 +373,7 @@ const styles = StyleSheet.create({
   },
   urduCardText: {
     fontSize: 12,
-    color: COLORS.brandPrimary,
+    color: COLORS.deepNavy,
     lineHeight: 18,
   },
   insActionBtn: {
@@ -384,6 +386,6 @@ const styles = StyleSheet.create({
   insActionText: {
     fontSize: TYPOGRAPHY.fontSizes.caption,
     fontWeight: TYPOGRAPHY.fontWeights.bold,
-    color: COLORS.brandPrimary,
+    color: COLORS.royalBlue,
   },
 });

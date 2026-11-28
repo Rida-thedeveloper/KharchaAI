@@ -45,12 +45,12 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       showsVerticalScrollIndicator={false}
       contentContainerStyle={styles.scrollContent}
     >
-      {/* 1. Monthly Spending & Budget Card */}
+      {/* 1. Monthly Financial Position Card (Navy Banking Hero) */}
       <StatCard totalSpent={totalSpent} monthlyBudget={monthlyBudget} />
 
-      {/* 2. Quick AI Action Tiles */}
+      {/* 2. Quick Banking AI Actions */}
       <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>Smart Financial Actions</Text>
+        <Text style={styles.sectionTitle}>Financial Quick Actions</Text>
         <Text style={styles.sectionUrdu}>فوری اقدامات</Text>
       </View>
 
@@ -60,7 +60,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           urduSubtitle="رسید اسکین کریں"
           icon="camera-outline"
           badge="OCR AI"
-          color={COLORS.brandPrimary}
+          color={COLORS.royalBlue}
           onPress={onOpenScan}
         />
         <ActionTile
@@ -68,7 +68,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           urduSubtitle="آواز سے خرچہ درج"
           icon="mic-outline"
           badge="Live NLP"
-          color="#7C3AED"
+          color={COLORS.deepNavy}
           onPress={onOpenVoice}
         />
       </View>
@@ -79,19 +79,19 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           urduSubtitle="راشن کا بجٹ پلانر"
           icon="cart-outline"
           badge="Budget AI"
-          color="#059669"
+          color={COLORS.royalBlue}
           onPress={onOpenGrocery}
         />
         <ActionTile
-          title="Add Kharcha"
+          title="Log Expense"
           urduSubtitle="نیا خرچہ درج کریں"
           icon="add-circle-outline"
-          color={COLORS.brandPrimaryDark}
+          color={COLORS.deepNavy}
           onPress={onOpenAddExpense}
         />
       </View>
 
-      {/* 3. AI Proactive Alert Banner */}
+      {/* 3. AI Proactive Alert Banner (Muted Gold & Ice Blue accent) */}
       {topInsight && (
         <TouchableOpacity
           style={[styles.insightBanner, SHADOWS.subtle]}
@@ -99,11 +99,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           activeOpacity={0.8}
         >
           <View style={styles.insightIconBox}>
-            <Ionicons name="sparkles" size={18} color={COLORS.brandAccentGold} />
+            <Ionicons name="sparkles" size={17} color={COLORS.mutedGold} />
           </View>
           <View style={styles.insightContent}>
             <View style={styles.insightHeaderRow}>
-              <Text style={styles.insightKicker}>AI AGENT NOTICE</Text>
+              <Text style={styles.insightKicker}>AI ADVISORY</Text>
               <Text style={styles.insightUrduLabel}>اہم اطلاع</Text>
             </View>
             <Text style={styles.insightTitle}>{topInsight.title}</Text>
@@ -111,18 +111,18 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               {topInsight.description}
             </Text>
           </View>
-          <Ionicons name="chevron-forward" size={16} color={COLORS.textTertiary} />
+          <Ionicons name="chevron-forward" size={15} color={COLORS.charcoalLight} />
         </TouchableOpacity>
       )}
 
-      {/* 4. Recent Transactions Section */}
+      {/* 4. Recent Transactions / Statement Feed */}
       <View style={styles.sectionHeaderBetween}>
         <View>
-          <Text style={styles.sectionTitle}>Recent Transactions</Text>
+          <Text style={styles.sectionTitle}>Recent Statement</Text>
           <Text style={styles.sectionUrdu}>حالیہ اخراجات</Text>
         </View>
         <TouchableOpacity onPress={onOpenTransactions} activeOpacity={0.7}>
-          <Text style={styles.seeAllText}>View All ({transactions.length})</Text>
+          <Text style={styles.seeAllText}>Full Statement ({transactions.length})</Text>
         </TouchableOpacity>
       </View>
 
@@ -143,7 +143,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'baseline',
     paddingHorizontal: SPACING.base,
-    marginTop: SPACING.lg,
+    marginTop: SPACING.base,
     marginBottom: SPACING.sm,
     gap: SPACING.xs,
   },
@@ -152,22 +152,22 @@ const styles = StyleSheet.create({
     alignItems: 'baseline',
     justifyContent: 'space-between',
     paddingHorizontal: SPACING.base,
-    marginTop: SPACING.lg,
+    marginTop: SPACING.base,
     marginBottom: SPACING.sm,
   },
   sectionTitle: {
     fontSize: TYPOGRAPHY.fontSizes.headline,
     fontWeight: TYPOGRAPHY.fontWeights.bold,
-    color: COLORS.textPrimary,
+    color: COLORS.charcoal,
   },
   sectionUrdu: {
     fontSize: 12,
-    color: COLORS.textSecondary,
+    color: COLORS.charcoalMuted,
   },
   seeAllText: {
     fontSize: TYPOGRAPHY.fontSizes.callout,
     fontWeight: TYPOGRAPHY.fontWeights.semibold,
-    color: COLORS.brandPrimary,
+    color: COLORS.royalBlue,
   },
   actionsGrid: {
     flexDirection: 'row',
@@ -177,19 +177,21 @@ const styles = StyleSheet.create({
   insightBanner: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FFFBEB',
+    backgroundColor: COLORS.surfaceCard,
     marginHorizontal: SPACING.base,
     marginTop: SPACING.md,
     padding: SPACING.md,
     borderRadius: RADIUS.md,
     borderWidth: 1,
-    borderColor: '#FDE68A',
+    borderColor: COLORS.surfaceBorder,
+    borderLeftWidth: 4,
+    borderLeftColor: COLORS.mutedGold,
   },
   insightIconBox: {
     width: 36,
     height: 36,
-    borderRadius: 18,
-    backgroundColor: '#FEF3C7',
+    borderRadius: RADIUS.sm,
+    backgroundColor: COLORS.mutedGoldLight,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: SPACING.sm,
@@ -204,25 +206,26 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   insightKicker: {
-    fontSize: 10,
+    fontSize: 9.5,
     fontWeight: TYPOGRAPHY.fontWeights.bold,
-    color: COLORS.brandAccentGold,
-    letterSpacing: 0.5,
+    color: COLORS.mutedGold,
+    letterSpacing: 0.6,
   },
   insightUrduLabel: {
-    fontSize: 10,
-    color: COLORS.brandAccentGold,
+    fontSize: 9.5,
+    color: COLORS.charcoalMuted,
   },
   insightTitle: {
     fontSize: TYPOGRAPHY.fontSizes.callout,
     fontWeight: TYPOGRAPHY.fontWeights.bold,
-    color: COLORS.textPrimary,
+    color: COLORS.charcoal,
     marginTop: 2,
   },
   insightSnippet: {
     fontSize: TYPOGRAPHY.fontSizes.micro + 1,
-    color: COLORS.textSecondary,
+    color: COLORS.charcoalMuted,
     marginTop: 2,
+    lineHeight: 16,
   },
   transactionsList: {
     paddingHorizontal: SPACING.base,

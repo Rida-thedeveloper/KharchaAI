@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { StyleSheet, View, SafeAreaView, Platform, Alert } from 'react-native';
+import { StyleSheet, View, SafeAreaView, Alert } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 
 // Design System & Tokens
@@ -48,7 +48,7 @@ export default function App() {
   const handleAddTransaction = (newTx: Partial<Transaction>) => {
     const created: Transaction = {
       id: `tx-${Date.now()}`,
-      title: newTx.title || 'General Expense',
+      title: newTx.title || 'General Debit',
       category: newTx.category || 'other',
       amount: newTx.amount || 0,
       date: newTx.date || 'Today',
@@ -61,9 +61,9 @@ export default function App() {
 
     setTransactions((prev) => [created, ...prev]);
     Alert.alert(
-      'Kharcha Recorded (خرچہ محفوظ ہو گیا)',
-      `Rs. ${created.amount.toLocaleString()} added under ${created.title}.`,
-      [{ text: 'Theek Hai (OK)' }]
+      'Expense Logged (خرچہ درج ہو گیا)',
+      `Rs. ${created.amount.toLocaleString()} debited under ${created.title}.`,
+      [{ text: 'Acknowledged (ٹھیک ہے)' }]
     );
   };
 
@@ -93,11 +93,11 @@ export default function App() {
     if (isScanActive) return 'Receipt & Bill OCR';
     switch (currentTab) {
       case 'transactions':
-        return 'Kharchay Record';
+        return 'Account Statement';
       case 'grocery':
         return 'Smart Grocery';
       case 'insights':
-        return 'Financial AI Insights';
+        return 'Spending Intelligence';
       case 'settings':
         return 'Profile & Settings';
       default:
@@ -107,17 +107,18 @@ export default function App() {
 
   return (
     <SafeAreaView style={styles.safeContainer}>
-      <StatusBar style="dark" />
+      {/* Light status bar against Deep Navy header */}
+      <StatusBar style="light" />
 
-      {/* Persistent Safe Header */}
+      {/* Persistent Deep Navy Header */}
       <Header
         title={getHeaderTitle()}
         subtitle="Har Kharchay Ka Smart Hisaab"
         onOpenNotifications={() => {
           Alert.alert(
             'KharchaAI Proactive Alerts',
-            '• Habib Cooking oil rose +18% across city retail stores.\n• Electricity usage is 342 units (exceeded 300 slab limit).\n• Daily doodh/naan expenses reached Rs. 8,450 this month.',
-            [{ text: 'Samajh Aa Gaya (Got it)' }]
+            '• Habib Cooking oil rose +18% across city retail stores.\n• Electricity usage reached 342 units (exceeded 300 slab limit).\n• Daily doodh/naan expenses reached Rs. 8,450 this month.',
+            [{ text: 'Understood' }]
           );
         }}
         onOpenProfile={() => {
@@ -181,7 +182,7 @@ export default function App() {
                 monthlyBudget={monthlyBudget}
                 onUpdateBudget={(b) => {
                   setMonthlyBudget(b);
-                  Alert.alert('Budget Updated', `Monthly ceiling set to Rs. ${b.toLocaleString()}`);
+                  Alert.alert('Ceiling Updated', `Monthly budget ceiling set to Rs. ${b.toLocaleString()} PKR`);
                 }}
               />
             )}
@@ -219,9 +220,10 @@ export default function App() {
 const styles = StyleSheet.create({
   safeContainer: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: COLORS.deepNavy, // Smooth status bar integration on top
   },
   contentContainer: {
     flex: 1,
+    backgroundColor: COLORS.background, // Clean soft white background
   },
 });

@@ -16,7 +16,7 @@ export const TransactionRow: React.FC<TransactionRowProps> = ({
   const getCategoryIcon = (category: string): keyof typeof Ionicons.glyphMap => {
     switch (category) {
       case 'groceries':
-        return 'basket-outline';
+        return 'cart-outline';
       case 'electricity':
         return 'flash-outline';
       case 'gas':
@@ -34,41 +34,19 @@ export const TransactionRow: React.FC<TransactionRowProps> = ({
     }
   };
 
-  const getCategoryColor = (category: string): string => {
-    switch (category) {
-      case 'groceries':
-        return COLORS.categoryGrocery;
-      case 'electricity':
-        return COLORS.categoryElectricity;
-      case 'gas':
-        return COLORS.categoryGas;
-      case 'water':
-        return COLORS.categoryWater;
-      case 'transport':
-        return COLORS.categoryTransport;
-      case 'healthcare':
-        return COLORS.categoryHealth;
-      case 'education':
-        return COLORS.categoryEducation;
-      default:
-        return COLORS.categoryOther;
-    }
-  };
-
   const getSourceBadge = (source: string) => {
     switch (source) {
       case 'receipt':
-        return { label: 'Receipt OCR', color: '#047857', bg: '#D1FAE5' };
+        return { label: 'Receipt OCR', color: COLORS.royalBlue, bg: COLORS.iceBlue };
       case 'voice':
-        return { label: 'Urdu Voice', color: '#7C3AED', bg: '#EDE9FE' };
+        return { label: 'Urdu Voice', color: COLORS.deepNavy, bg: COLORS.iceBlueSubtle };
       case 'bill':
-        return { label: 'Utility Bill', color: '#B45309', bg: '#FEF3C7' };
+        return { label: 'Utility Bill', color: '#1E3A8A', bg: '#EFF6FF' };
       default:
-        return { label: 'Manual', color: '#475569', bg: '#F1F5F9' };
+        return { label: 'Manual', color: COLORS.charcoalMuted, bg: COLORS.surfaceSubtle };
     }
   };
 
-  const catColor = getCategoryColor(transaction.category);
   const sourceInfo = getSourceBadge(transaction.source);
 
   return (
@@ -77,8 +55,12 @@ export const TransactionRow: React.FC<TransactionRowProps> = ({
       onPress={() => onPress && onPress(transaction)}
       activeOpacity={0.75}
     >
-      <View style={[styles.iconBox, { backgroundColor: `${catColor}14` }]}>
-        <Ionicons name={getCategoryIcon(transaction.category)} size={20} color={catColor} />
+      <View style={styles.iconBox}>
+        <Ionicons
+          name={getCategoryIcon(transaction.category)}
+          size={18}
+          color={COLORS.royalBlue}
+        />
       </View>
 
       <View style={styles.infoCol}>
@@ -108,8 +90,8 @@ export const TransactionRow: React.FC<TransactionRowProps> = ({
       </View>
 
       <View style={styles.amountCol}>
-        <Text style={styles.amountText}>-Rs. {transaction.amount.toLocaleString()}</Text>
-        <Text style={styles.pkrSub}>PKR</Text>
+        <Text style={styles.amountText}>- Rs. {transaction.amount.toLocaleString()}</Text>
+        <Text style={styles.pkrSub}>DEBITED (PKR)</Text>
       </View>
     </TouchableOpacity>
   );
@@ -127,9 +109,10 @@ const styles = StyleSheet.create({
     borderColor: COLORS.surfaceBorder,
   },
   iconBox: {
-    width: 42,
-    height: 42,
+    width: 40,
+    height: 40,
     borderRadius: RADIUS.sm,
+    backgroundColor: COLORS.iceBlue,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: SPACING.md,
@@ -146,23 +129,23 @@ const styles = StyleSheet.create({
   titleText: {
     fontSize: TYPOGRAPHY.fontSizes.body,
     fontWeight: TYPOGRAPHY.fontWeights.bold,
-    color: COLORS.textPrimary,
+    color: COLORS.charcoal,
     flexShrink: 1,
   },
   spikeBadge: {
-    backgroundColor: '#FEE2E2',
+    backgroundColor: COLORS.dangerLight,
     paddingHorizontal: 5,
     paddingVertical: 1.5,
     borderRadius: RADIUS.xs,
   },
   spikeText: {
-    fontSize: 10,
-    color: '#DC2626',
+    fontSize: 9.5,
+    color: COLORS.danger,
     fontWeight: TYPOGRAPHY.fontWeights.bold,
   },
   metaText: {
-    fontSize: TYPOGRAPHY.fontSizes.micro + 1,
-    color: COLORS.textSecondary,
+    fontSize: TYPOGRAPHY.fontSizes.caption,
+    color: COLORS.charcoalMuted,
     marginTop: 2,
   },
   metaRow: {
@@ -172,8 +155,8 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   dateText: {
-    fontSize: TYPOGRAPHY.fontSizes.micro,
-    color: COLORS.textTertiary,
+    fontSize: TYPOGRAPHY.fontSizes.nano + 0.5,
+    color: COLORS.charcoalLight,
   },
   sourceBadge: {
     paddingHorizontal: 6,
@@ -181,21 +164,22 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.xs,
   },
   sourceText: {
-    fontSize: 10,
+    fontSize: 9.5,
     fontWeight: TYPOGRAPHY.fontWeights.bold,
   },
   amountCol: {
     alignItems: 'flex-end',
   },
   amountText: {
-    fontSize: TYPOGRAPHY.fontSizes.headline,
+    fontSize: TYPOGRAPHY.fontSizes.body + 1,
     fontWeight: TYPOGRAPHY.fontWeights.heavy,
-    color: COLORS.textPrimary,
+    color: COLORS.charcoal,
   },
   pkrSub: {
-    fontSize: 10,
-    color: COLORS.textTertiary,
+    fontSize: 9,
+    color: COLORS.charcoalLight,
     fontWeight: TYPOGRAPHY.fontWeights.semibold,
     marginTop: 1,
+    letterSpacing: 0.3,
   },
 });

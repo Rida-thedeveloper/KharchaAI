@@ -1,7 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { ExpenseCategory } from '../types';
 import { COLORS, SPACING, RADIUS, TYPOGRAPHY } from '../theme/tokens';
 
 interface CategoryPillsProps {
@@ -12,13 +11,13 @@ interface CategoryPillsProps {
 
 export const CATEGORIES: { id: string; label: string; urdu: string; icon: keyof typeof Ionicons.glyphMap }[] = [
   { id: 'all', label: 'All', urdu: 'تمام', icon: 'apps-outline' },
-  { id: 'groceries', label: 'Groceries', urdu: 'راشن', icon: 'basket-outline' },
+  { id: 'groceries', label: 'Groceries', urdu: 'راشن', icon: 'cart-outline' },
   { id: 'electricity', label: 'Electricity', urdu: 'بجلی', icon: 'flash-outline' },
   { id: 'gas', label: 'Sui Gas', urdu: 'سوئی گیس', icon: 'flame-outline' },
-  { id: 'transport', label: 'Fuel/Commute', urdu: 'پٹرول', icon: 'car-outline' },
-  { id: 'healthcare', label: 'Medical', urdu: 'دوا / ہسپتال', icon: 'medkit-outline' },
+  { id: 'transport', label: 'Fuel/Transport', urdu: 'پٹرول', icon: 'car-outline' },
+  { id: 'healthcare', label: 'Medical', urdu: 'دوا', icon: 'medkit-outline' },
   { id: 'education', label: 'Education', urdu: 'تعلیم', icon: 'school-outline' },
-  { id: 'other', label: 'Others', urdu: 'متفرق', icon: 'ellipsis-horizontal-outline' },
+  { id: 'other', label: 'Other', urdu: 'متفرق', icon: 'ellipsis-horizontal-outline' },
 ];
 
 export const CategoryPills: React.FC<CategoryPillsProps> = ({
@@ -48,8 +47,8 @@ export const CategoryPills: React.FC<CategoryPillsProps> = ({
           >
             <Ionicons
               name={cat.icon}
-              size={15}
-              color={isSelected ? COLORS.textInverse : COLORS.textSecondary}
+              size={14}
+              color={isSelected ? COLORS.textInverse : COLORS.charcoalMuted}
               style={styles.pillIcon}
             />
             <Text
@@ -87,58 +86,58 @@ export const CategoryPills: React.FC<CategoryPillsProps> = ({
 const styles = StyleSheet.create({
   scrollContainer: {
     paddingHorizontal: SPACING.base,
-    gap: SPACING.sm,
+    gap: SPACING.xs + 2,
     paddingVertical: SPACING.xs,
   },
   pill: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: SPACING.md,
-    paddingVertical: 8,
+    paddingVertical: 7,
     borderRadius: RADIUS.full,
     borderWidth: 1,
   },
   pillActive: {
-    backgroundColor: COLORS.brandPrimary,
-    borderColor: COLORS.brandPrimary,
+    backgroundColor: COLORS.deepNavy,
+    borderColor: COLORS.deepNavy,
   },
   pillInactive: {
     backgroundColor: COLORS.surfaceCard,
     borderColor: COLORS.surfaceBorder,
   },
   pillIcon: {
-    marginRight: 6,
+    marginRight: 5,
   },
   pillText: {
-    fontSize: TYPOGRAPHY.fontSizes.callout,
+    fontSize: TYPOGRAPHY.fontSizes.caption,
     fontWeight: TYPOGRAPHY.fontWeights.semibold,
   },
   pillTextActive: {
     color: COLORS.textInverse,
   },
   pillTextInactive: {
-    color: COLORS.textPrimary,
+    color: COLORS.charcoal,
   },
   countBadge: {
-    marginLeft: 6,
-    paddingHorizontal: 6,
+    marginLeft: 5,
+    paddingHorizontal: 5,
     paddingVertical: 1,
     borderRadius: RADIUS.full,
   },
   countBadgeActive: {
-    backgroundColor: 'rgba(255, 255, 255, 0.25)',
+    backgroundColor: 'rgba(255, 255, 255, 0.22)',
   },
   countBadgeInactive: {
-    backgroundColor: COLORS.surfaceSubtle,
+    backgroundColor: COLORS.iceBlue,
   },
   countBadgeText: {
-    fontSize: 10,
+    fontSize: 9.5,
     fontWeight: TYPOGRAPHY.fontWeights.bold,
   },
   countBadgeTextActive: {
     color: COLORS.textInverse,
   },
   countBadgeTextInactive: {
-    color: COLORS.textSecondary,
+    color: COLORS.royalBlue,
   },
 });

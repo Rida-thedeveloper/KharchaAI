@@ -17,7 +17,7 @@ export const ActionTile: React.FC<ActionTileProps> = ({
   urduSubtitle,
   icon,
   badge,
-  color = COLORS.brandPrimary,
+  color = COLORS.royalBlue,
   onPress,
 }) => {
   return (
@@ -27,8 +27,8 @@ export const ActionTile: React.FC<ActionTileProps> = ({
       activeOpacity={0.82}
     >
       <View style={styles.topRow}>
-        <View style={[styles.iconWrapper, { backgroundColor: `${color}15` }]}>
-          <Ionicons name={icon} size={22} color={color} />
+        <View style={styles.iconWrapper}>
+          <Ionicons name={icon} size={20} color={COLORS.royalBlue} />
         </View>
         {badge && (
           <View style={styles.badgePill}>
@@ -47,7 +47,7 @@ export const ActionTile: React.FC<ActionTileProps> = ({
       </View>
 
       <View style={styles.bottomArrow}>
-        <Ionicons name="arrow-forward" size={14} color={COLORS.textTertiary} />
+        <Ionicons name="chevron-forward" size={13} color={COLORS.charcoalLight} />
       </View>
     </TouchableOpacity>
   );
@@ -61,7 +61,7 @@ const styles = StyleSheet.create({
     padding: SPACING.md,
     borderWidth: 1,
     borderColor: COLORS.surfaceBorder,
-    minHeight: 112,
+    minHeight: 110,
     justifyContent: 'space-between',
   },
   topRow: {
@@ -73,19 +73,22 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: RADIUS.sm,
+    backgroundColor: COLORS.iceBlue,
     alignItems: 'center',
     justifyContent: 'center',
   },
   badgePill: {
-    backgroundColor: COLORS.brandAccentGoldLight,
+    backgroundColor: COLORS.iceBlueSubtle,
+    borderWidth: 1,
+    borderColor: COLORS.iceBlue,
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: RADIUS.xs,
   },
   badgeText: {
-    fontSize: 10,
+    fontSize: 9.5,
     fontWeight: TYPOGRAPHY.fontWeights.bold,
-    color: COLORS.brandAccentGold,
+    color: COLORS.royalBlue,
   },
   textContainer: {
     marginTop: SPACING.xs,
@@ -93,16 +96,16 @@ const styles = StyleSheet.create({
   tileTitle: {
     fontSize: TYPOGRAPHY.fontSizes.body,
     fontWeight: TYPOGRAPHY.fontWeights.bold,
-    color: COLORS.textPrimary,
+    color: COLORS.charcoal,
   },
   tileUrdu: {
     fontSize: TYPOGRAPHY.fontSizes.caption,
-    color: COLORS.textSecondary,
+    color: COLORS.charcoalMuted,
     fontWeight: TYPOGRAPHY.fontWeights.medium,
     marginTop: 2,
   },
   bottomArrow: {
     alignSelf: 'flex-end',
-    marginTop: -8,
+    marginTop: -6,
   },
 });
