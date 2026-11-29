@@ -77,7 +77,8 @@ class AuditorTools:
             year: Calendar year (e.g. 2026). Defaults to current year if omitted.
 
         Returns:
-            Dictionary containing overall budget health, category limits, amount spent,
+            Dictionary containing overall budget health ('on_track', 'near_limit', 'pacing_fast',
+            'exceeded', 'zero_limit', or 'no_budget' if unconfigured), category limits, amount spent,
             remaining budget, utilization percentage, and pacing warnings.
         """
         now = datetime.now(timezone.utc)

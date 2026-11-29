@@ -153,6 +153,24 @@ class TestAuditorTools(unittest.TestCase):
         self.assertEqual(res["overspent_categories"][0]["category"], "Electricity")
         self.assertEqual(res["remaining_budget_pkr"], -5000.0)
 
+    def test_get_budget_status_unconfigured_no_budget(self):
+        """Verify that when no budgets are configured, status 'no_budget' is correctly propagated."""
+        self.mock_budget.get_monthly_budget_status.return_value = {
+            "overall_status": "no_budget",
+            "total_budget_pkr": 0.0,
+            "total_spent_pkr": 0.0,
+            "total_remaining_pkr": 0.0,
+            "overspent_categories": [],
+            "pacing_alerts": [],
+            "category_details": [],
+        }
+
+        res = self.tools.get_budget_status(month=11, year=2026)
+        self.assertEqual(res["status"], "success")
+        self.assertEqual(res["overall_status"], "no_budget")
+        self.assertEqual(res["total_budget_pkr"], 0.0)
+        self.assertEqual(len(res["overspent_categories"]), 0)
+
     def test_detect_spending_anomalies(self):
         self.mock_analytics._repo = MagicMock()
         self.mock_analytics._repo.list_expenses.return_value = []
@@ -405,6 +423,43 @@ class TestFinancialAuditorAgent(unittest.TestCase):
         self.assertEqual(audit2["status"], "success")
         self.assertEqual(audit2["new_insights_count"], 0)  # Zero duplicates created
         self.assertEqual(len(self.mock_insight_repo.insights), 3)  # Still exactly 3
+
+    def test_agent_handles_no_budget_status_truthfully(self):
+        """Verify agent handles 'no_budget' tool result without incorrectly reporting 'on_track'."""
+        self.mock_tools.get_budget_status.return_value = {
+            "status": "success",
+            "overall_status": "no_budget",
+            "total_budget_pkr": 0.0,
+            "total_spent_pkr": 0.0,
+            "total_remaining_pkr": 0.0,
+            "overspent_categories": [],
+            "pacing_alerts": [],
+            "category_details": [],
+        }
+
+        # Turn 1: Model requests get_budget_status
+        tc = make_mock_tool_call("get_budget_status", {"month": 11, "year": 2026})
+        turn1_resp = make_mock_groq_response(tool_calls=[tc])
+
+        # Turn 2: Model returns grounded response explaining no budget is set
+        turn2_resp = make_mock_groq_response(
+            content="Aap ne abhi tak November ke liye koi budget set nahi kiya. Behtar hoga ke aap Groceries aur Utilities ke liye budget muqarrar karein."
+        )
+
+        self.mock_groq_client.chat.completions.create.side_effect = [turn1_resp, turn2_resp]
+
+        result = self.agent.ask(
+            user_id="user_test",
+            prompt="Mera budget kaisa chal raha hai?",
+            auditor_tools=self.mock_tools,
+        )
+
+        self.assertEqual(result["status"], "success")
+        self.assertEqual(result["tools_used"], ["get_budget_status"])
+        self.assertEqual(len(result["tool_results"]), 1)
+        self.assertEqual(result["tool_results"][0]["result"]["overall_status"], "no_budget")
+        self.assertNotIn("on track", result["answer"].lower())
+        self.assertIn("budget set nahi kiya", result["answer"])
 
 
 class TestAgentApiEndpoints(unittest.TestCase):

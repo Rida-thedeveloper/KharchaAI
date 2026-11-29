@@ -234,22 +234,30 @@ class BudgetService:
             if status_eval["pacing_alert"]:
                 pacing_alerts.append(status_eval)
 
-        # Overall Utilization Percentage
-        if total_limit_paisa > 0:
+        # Overall Utilization Percentage and Status
+        if not budgets:
+            # Case 1: No budget records configured for this month
+            overall_utilization_pct = 0.0
+            overall_status = BudgetStatus.NO_BUDGET.value
+        elif total_limit_paisa == 0:
+            # Case 2: Configured budget(s) exist but aggregate limit is zero
+            overall_utilization_pct = 100.0 if total_spent_paisa > 0 else 0.0
+            overall_status = BudgetStatus.ZERO_LIMIT.value
+        else:
+            # Case 3: Positive configured budget limit
             total_util_dec = (
                 (Decimal(total_spent_paisa) / Decimal(total_limit_paisa)) * Decimal(100)
             ).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
             overall_utilization_pct = float(total_util_dec)
-        else:
-            overall_utilization_pct = 100.0 if total_spent_paisa > 0 else 0.0
 
-        overall_status = BudgetStatus.ON_TRACK.value
-        if total_spent_paisa > total_limit_paisa and total_limit_paisa > 0:
-            overall_status = BudgetStatus.EXCEEDED.value
-        elif overall_utilization_pct >= 85.0:
-            overall_status = BudgetStatus.NEAR_LIMIT.value
-        elif len(pacing_alerts) > 0:
-            overall_status = BudgetStatus.PACING_FAST.value
+            if total_spent_paisa > total_limit_paisa:
+                overall_status = BudgetStatus.EXCEEDED.value
+            elif overall_utilization_pct >= 85.0:
+                overall_status = BudgetStatus.NEAR_LIMIT.value
+            elif len(pacing_alerts) > 0:
+                overall_status = BudgetStatus.PACING_FAST.value
+            else:
+                overall_status = BudgetStatus.ON_TRACK.value
 
         return {
             "user_id": user_id,

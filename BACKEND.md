@@ -564,7 +564,11 @@ Located in `app/services/analytics_service.py`:
 
 ### 2. Budget Monitoring Service (`BudgetService`)
 Located in `app/services/budget_service.py`:
-- Tracks category utilization against configured limits.
+- Tracks category utilization against configured limits using exact integer Paisa arithmetic.
+- Evaluates aggregate monthly status (`overall_status`):
+  - **No configured budgets**: Returns `overall_status = "no_budget"` and `overall_utilization_percentage = 0.0`, preserving actual spending totals without inventing limits or falsely reporting spending as on track.
+  - **Zero-limit budgets**: Returns `overall_status = "zero_limit"` if configured budgets total 0 PKR.
+  - **Active positive budgets**: Computes utilization percentage using `Decimal` with `ROUND_HALF_UP` precision. Returns `"exceeded"` if spent > limit, `"near_limit"` if utilization $\ge 85\%$, `"pacing_fast"` if calendar pacing alert triggered, or `"on_track"`.
 - Evaluates **calendar month pacing**:
   $$\text{Expected Pacing} = \frac{\text{Current Day of Month}}{\text{Total Days in Month}}$$
   If a category's spending utilization exceeds the expected calendar progress by $> 15\%$ before month end, a `pacing_alert` is triggered.
@@ -675,17 +679,17 @@ If an active (non-dismissed) insight with the same signature already exists for 
 
 ## 11. Automated Testing
 
-The backend test suite contains **87 automated unit and integration tests** across six test modules:
+The backend test suite contains **103 automated unit and integration tests** across six test modules:
 
 | Test Module | Tests | Execution Time | Coverage Scope |
 | :--- | :--- | :--- | :--- |
-| `test_deterministic_services.py` | 21 passed | ~0.08s | Paisa conversion, zero float drift, month-over-month deltas (all 4 cases), budget pacing, zero-limit budgets, IQR outlier math, utility surge alerts. |
+| `test_deterministic_services.py` | 26 passed | ~0.10s | Paisa conversion, zero float drift, month-over-month deltas (all 4 cases), budget pacing, zero-limit budgets, aggregate monthly budget status (no budget zero spending, no budget positive spending, zero limit, normal on track, budget exceeded), IQR outlier math, utility surge alerts. |
 | `test_api.py` | 12 passed | ~0.15s | Health check, root endpoint, 401 unauthenticated rejection, production token validation, dev auth gating, expense CRUD & user isolation, budget CRUD, grocery CRUD, analytics endpoints. |
-| `test_agent.py` | 15 passed | ~0.15s | Mocked Groq SDK orchestration, tool dispatch, malformed JSON recovery, multi-tool turns, Roman Urdu queries, rate limit handling (`RateLimitError`), max iteration bounds (`MAX_TOOL_ITERATIONS=5`), audit deduplication, `/agent/query` and `/agent/audit` endpoints. |
+| `test_agent.py` | 17 passed | ~0.15s | Mocked Groq SDK orchestration, tool dispatch, malformed JSON recovery, multi-tool turns, Roman Urdu queries, rate limit handling (`RateLimitError`), max iteration bounds (`MAX_TOOL_ITERATIONS=5`), audit deduplication, unconfigured budget status propagation (`no_budget`), truthful non-hallucinatory agent response to unbudgeted query, `/agent/query` and `/agent/audit` endpoints. |
 | `test_receipts.py` | 12 passed | ~0.25s | Receipt & bill upload validation: magic byte checking (JPEG, PNG, WEBP, PDF), extension whitelist, MIME spoofing prevention, 0-byte rejection, 10MB limit enforcement, path traversal defense, user storage isolation, and 401 auth gating. |
 | `test_receipt_extraction.py` | 14 passed | ~0.50s | AI vision receipt extraction: itemized line items, missing fields handling (merchant, date, prices), blurry/low confidence flagging, non-receipt detection, malformed JSON recovery, provider timeout/rate limits (503/429/502), cross-user access defense, PDF rejection, and deterministic math reconciliation. |
 | `test_receipt_confirmation.py` | 22 passed | ~0.35s | Receipt confirmation & atomic saving (Phase 5C): successful confirmation, user-corrected fields persistence, strict auth token scoping, cross-user 404 rejection, duplicate confirmation 409 rejection (`receipt_confirmations` marker), **genuine threaded concurrency** race condition (barrier-synchronized OS threads), category/payment normalization with **strict rejection of unknown values** (HTTP 422), negative/fractional paisa 422 rejection, **exact integer-paisa line item arithmetic** (ROUND_HALF_UP, zero tolerance), subtotal vs item sum exact paisa equality, grand total reconciliation exact paisa equality, **1-paisa boundary mismatch rejection**, **fractional-quantity weighted items** (0.375 kg × 240 PKR), **ROUND_HALF_UP fractional rounding acceptance** (1.5 kg × 155.33 PKR → 233.00), **off-by-one-paisa rounded line total rejection**, atomic commit rollback simulation, PATCH immutability of `upload_id`, and **create-only marker mock double** (`txn.create()` → `AlreadyExists` on duplicate). |
-| **Combined Suite** | **96 passed** | **~1.0s** | Complete backend business logic, storage isolation, vision extraction, transactional persistence, and API contracts. |
+| **Combined Suite** | **103 passed** | **~1.3s** | Complete backend business logic, storage isolation, vision extraction, transactional persistence, budget status correctness, and API contracts. |
 
 > [!NOTE]
 > Mocked unit tests confirm internal application wiring and error handling, but do not substitute for live production testing against live external APIs.
@@ -787,8 +791,9 @@ CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8080"]
    - `LocalStorageService` provides complete tenant isolation on disk; swapping to Google Cloud Storage (`GCSStorageService`) will occur during cloud deployment.
 4. **Urdu Voice Input Processing**:
    - `VoiceExpenseRequest` exists as a Pydantic model, but speech-to-text (STT) audio transcription is not yet integrated.
-5. **Zero-Budget `overall_status` Behavior**:
-   - When a user has configured **no budgets** and has zero expenses in a given month, `BudgetService` reports `overall_status = "on_track"` because `exceeded_categories` is empty. A future enhancement should introduce an `"unconfigured"` status to clarify that no budgets exist.
+5. **Zero-Budget `overall_status` Behavior (Resolved in Phase 6.1)**:
+   - When a user has configured **no budgets** for a given month, `BudgetService.get_monthly_budget_status` now explicitly returns `overall_status = "no_budget"` and `overall_utilization_percentage = 0.0` rather than misleadingly reporting `"on_track"`.
+   - The Agent system instructions and tool definitions strictly prohibit claiming that unbudgeted spending is on track, and instead guide the agent to explain that no monthly budget has been configured yet and suggest setting category budgets.
 6. **Mobile Client Integration**:
    - Mobile frontend repository files currently operate independently; end-to-end integration with the FastAPI backend endpoints remains to be completed.
 7. **Production Deployment**:

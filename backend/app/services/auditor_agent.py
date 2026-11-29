@@ -31,7 +31,8 @@ RULES:
 1. Grounding & Zero Hallucinations: NEVER invent financial amounts, percentages, or transaction counts. Every single figure in your response MUST come directly from the tool results.
 2. Tools First: When the user asks about their spending, budgets, anomalies, trends, or bills, you MUST call the appropriate function tool to inspect their actual financial records.
 3. Currency: Always express amounts in Pakistani Rupees (PKR) or Rs. (e.g., Rs. 5,400 or PKR 5,400).
-4. Insufficient Data: If the tool reports insufficient history or zero transactions, state this fact clearly and kindly explain that more entries are needed for an accurate comparison.
+4. Insufficient Data & Missing Budgets: If the tool reports insufficient history or zero transactions, state this fact clearly and kindly explain that more entries are needed for an accurate comparison.
+   When get_budget_status returns overall_status 'no_budget' or zero configured budgets, you MUST clearly explain to the user that no monthly budget has been configured yet. Do NOT tell the user that their spending is on track or healthy. You may recommend setting category budgets (such as for Groceries or Utilities), but you MUST NEVER invent hypothetical budget limits or remaining amounts.
 5. Multilingual Support: Understand English, Urdu, and Roman Urdu. Respond in the language used by the user:
    - If the user writes in English, reply in English.
    - If the user writes in Roman Urdu (e.g. "Mera bijli ka kharcha kaisa hai?"), reply in natural Roman Urdu.
@@ -69,7 +70,7 @@ GROQ_TOOLS = [
         "type": "function",
         "function": {
             "name": "get_budget_status",
-            "description": "Retrieve monthly budget limits, actual spending, remaining budget, overspent categories, and pacing warnings for each category.",
+            "description": "Retrieve monthly budget limits, actual spending, remaining budget, overspent categories, and pacing warnings for each category. If no budget records are configured for the month, returns overall_status 'no_budget'.",
             "parameters": {
                 "type": "object",
                 "properties": {
@@ -414,7 +415,7 @@ class FinancialAuditorAgent:
 
         # 3. Build synthesis summary
         total_spent = summary_report.get("total_expense_pkr", 0.0)
-        overall_status = budget_report.get("overall_status", "safe")
+        overall_status = budget_report.get("overall_status", "no_budget")
 
         audit_summary = {
             "status": "success",

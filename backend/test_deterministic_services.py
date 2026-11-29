@@ -329,6 +329,121 @@ class TestBudgetService(unittest.TestCase):
         self.assertEqual(result["status"], BudgetStatus.PACING_FAST.value)
         self.assertIn("Spending faster than calendar pace", result["warning_message"])
 
+    def test_monthly_status_no_budgets_zero_spending(self):
+        """Case 1: User has no configured budgets and 0 expenses -> overall_status is 'no_budget'."""
+        result = self.service.get_monthly_budget_status(
+            user_id=self.user_id,
+            year=2026,
+            month=11,
+            budgets=[],
+            expenses=[],
+        )
+        self.assertEqual(result["overall_status"], BudgetStatus.NO_BUDGET.value)
+        self.assertEqual(result["total_budget_pkr"], 0.0)
+        self.assertEqual(result["total_spent_pkr"], 0.0)
+        self.assertEqual(result["total_remaining_pkr"], 0.0)
+        self.assertEqual(result["overall_utilization_percentage"], 0.0)
+        self.assertEqual(result["categories_monitored"], 0)
+
+    def test_monthly_status_no_budgets_positive_spending(self):
+        """Case 2: User has no configured budgets but positive spending -> overall_status is 'no_budget', actual spending preserved."""
+        expenses = [
+            Expense(
+                expense_id="exp_1",
+                user_id=self.user_id,
+                title="Groceries",
+                amount=5000.0,
+                amount_paisa=500000,
+                category=ExpenseCategory.GROCERIES,
+            )
+        ]
+        result = self.service.get_monthly_budget_status(
+            user_id=self.user_id,
+            year=2026,
+            month=11,
+            budgets=[],
+            expenses=expenses,
+        )
+        self.assertEqual(result["overall_status"], BudgetStatus.NO_BUDGET.value)
+        self.assertEqual(result["total_budget_pkr"], 0.0)
+        self.assertEqual(result["total_spent_pkr"], 5000.0)
+        self.assertEqual(result["total_remaining_pkr"], -5000.0)
+        self.assertEqual(result["overall_utilization_percentage"], 0.0)
+        self.assertEqual(len(result["category_details"]), 1)
+        self.assertEqual(result["category_details"][0]["status"], BudgetStatus.NO_BUDGET.value)
+
+    def test_monthly_status_zero_limit_budget(self):
+        """Case 3: Configured budget exists with 0 PKR limit -> overall_status is 'zero_limit'."""
+        class MockZeroBudget:
+            category = "Unbudgeted"
+            budget_id = "test_user_budget_Unbudgeted_2026_11"
+            monthly_limit_paisa = 0
+
+        budget = MockZeroBudget()
+        result = self.service.get_monthly_budget_status(
+            user_id=self.user_id,
+            year=2026,
+            month=11,
+            budgets=[budget],
+            expenses=[],
+        )
+        self.assertEqual(result["overall_status"], BudgetStatus.ZERO_LIMIT.value)
+        self.assertEqual(result["total_budget_pkr"], 0.0)
+
+    def test_monthly_status_normal_budget_on_track(self):
+        """Case 4: Normal positive budget with utilization < 85% -> overall_status is 'on_track'."""
+        budget = self._make_budget("Groceries", 30000.0)
+        expenses = [
+            Expense(
+                expense_id="exp_1",
+                user_id=self.user_id,
+                title="Milk",
+                amount=10000.0,
+                amount_paisa=1000000,
+                category=ExpenseCategory.GROCERIES,
+            )
+        ]
+        as_of = datetime(2026, 11, 28, tzinfo=timezone.utc)
+        result = self.service.get_monthly_budget_status(
+            user_id=self.user_id,
+            year=2026,
+            month=11,
+            budgets=[budget],
+            expenses=expenses,
+            as_of_date=as_of,
+        )
+        self.assertEqual(result["overall_status"], BudgetStatus.ON_TRACK.value)
+        self.assertEqual(result["total_budget_pkr"], 30000.0)
+        self.assertEqual(result["total_spent_pkr"], 10000.0)
+        self.assertEqual(result["total_remaining_pkr"], 20000.0)
+        self.assertEqual(result["overall_utilization_percentage"], 33.33)
+
+    def test_monthly_status_budget_exceeded(self):
+        """Case 5: Normal positive budget where spending exceeds limit -> overall_status is 'exceeded'."""
+        budget = self._make_budget("Fuel", 10000.0)
+        expenses = [
+            Expense(
+                expense_id="exp_1",
+                user_id=self.user_id,
+                title="Petrol",
+                amount=12000.0,
+                amount_paisa=1200000,
+                category=ExpenseCategory.TRANSPORT,
+            )
+        ]
+        result = self.service.get_monthly_budget_status(
+            user_id=self.user_id,
+            year=2026,
+            month=11,
+            budgets=[budget],
+            expenses=expenses,
+        )
+        self.assertEqual(result["overall_status"], BudgetStatus.EXCEEDED.value)
+        self.assertEqual(result["total_budget_pkr"], 10000.0)
+        self.assertEqual(result["total_spent_pkr"], 12000.0)
+        self.assertEqual(result["total_remaining_pkr"], -2000.0)
+        self.assertEqual(result["overall_utilization_percentage"], 120.0)
+
 
 class TestAnomalyService(unittest.TestCase):
     """Test AnomalyService statistical IQR fences and utility surges."""
