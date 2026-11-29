@@ -20,7 +20,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: 'npm'
           cache-dependency-path: mobile/package-lock.json
 
@@ -47,9 +47,9 @@ jobs:
         working-directory: mobile/android
         run: chmod +x gradlew
 
-      - name: Build Release APK with Gradle
+      - name: Build Release APK with Gradle (Minification Disabled)
         working-directory: mobile/android
-        run: ./gradlew assembleRelease --no-daemon
+        run: ./gradlew assembleRelease -Pandroid.enableMinifyInReleaseBuilds=false -Dorg.gradle.jvmargs="-Xmx4096m -XX:MaxMetaspaceSize=1024m" --no-daemon
 
       - name: Prepare APK Output
         run: |
