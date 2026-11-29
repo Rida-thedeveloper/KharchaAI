@@ -30,8 +30,10 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Verify Android SDK Environment
+        run: |
+          echo "ANDROID_HOME: $ANDROID_HOME"
+          echo "ANDROID_SDK_ROOT: $ANDROID_SDK_ROOT"
 
       - name: Install Mobile Dependencies
         working-directory: mobile
@@ -53,7 +55,7 @@ jobs:
         run: |
           mkdir -p build-output
           cp mobile/android/app/build/outputs/apk/release/app-release.apk build-output/KharchaAI.apk
-          echo "APK successfully generated."
+          echo "APK successfully generated at build-output/KharchaAI.apk"
 
       - name: Upload APK as Workflow Artifact
         uses: actions/upload-artifact@v4
