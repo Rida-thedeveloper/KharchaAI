@@ -2,7 +2,7 @@
 
 from datetime import datetime, timezone
 from enum import Enum
-from typing import List, Optional
+from typing import Any, List, Optional
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 from app.core.currency import pkr_to_paisa, paisa_to_pkr_float
@@ -64,6 +64,14 @@ class ExpenseBase(BaseModel):
     expense_date: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), description="Date expense occurred")
     source: ExpenseSource = Field(default=ExpenseSource.MANUAL)
     notes: Optional[str] = Field(default=None, max_length=1000)
+
+    @field_validator("category", mode="before")
+    @classmethod
+    def normalize_expense_category(cls, v: Any) -> Any:
+        if isinstance(v, str):
+            from app.core.categories import normalize_category
+            return normalize_category(v)
+        return v
 
     @field_validator("currency")
     @classmethod
