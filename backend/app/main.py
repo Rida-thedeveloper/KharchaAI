@@ -12,6 +12,7 @@ from app.api.budgets import router as budgets_router
 from app.api.groceries import router as groceries_router
 from app.api.insights import router as insights_router
 from app.api.analytics import router as analytics_router
+from app.api.agent import router as agent_router
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
@@ -42,6 +43,7 @@ app.include_router(budgets_router, prefix=V1_PREFIX)
 app.include_router(groceries_router, prefix=V1_PREFIX)
 app.include_router(insights_router, prefix=V1_PREFIX)
 app.include_router(analytics_router, prefix=V1_PREFIX)
+app.include_router(agent_router, prefix=V1_PREFIX)
 
 
 @app.get("/")
