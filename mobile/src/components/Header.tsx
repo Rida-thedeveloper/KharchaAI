@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { COLORS, SPACING, RADIUS, TYPOGRAPHY, ANDROID_SAFE_INSETS } from '../theme/tokens';
+import { COLORS, SPACING, TYPOGRAPHY, ANDROID_SAFE_INSETS } from '../theme/tokens';
 
 interface HeaderProps {
   onOpenNotifications?: () => void;
@@ -28,7 +28,7 @@ export const Header: React.FC<HeaderProps> = ({
           activeOpacity={0.8}
         >
           <View style={styles.avatar}>
-            <Text style={styles.avatarText}>KA</Text>
+            <Text style={styles.avatarText}>AY</Text>
           </View>
           <View style={styles.titleContainer}>
             <Text style={styles.titleText}>{title}</Text>
@@ -48,7 +48,7 @@ export const Header: React.FC<HeaderProps> = ({
             activeOpacity={0.75}
             accessibilityLabel="Notifications"
           >
-            <Ionicons name="notifications-outline" size={20} color="#FFFFFF" />
+            <Ionicons name="notifications-outline" size={20} color={COLORS.charcoal} />
             <View style={styles.badgeDot} />
           </TouchableOpacity>
         </View>
@@ -59,7 +59,7 @@ export const Header: React.FC<HeaderProps> = ({
 
 const styles = StyleSheet.create({
   headerContainer: {
-    backgroundColor: COLORS.deepNavy,
+    backgroundColor: COLORS.background,
     paddingTop: ANDROID_SAFE_INSETS.statusBarHeight + SPACING.sm,
     paddingHorizontal: SPACING.base,
     paddingBottom: SPACING.sm,
@@ -79,15 +79,15 @@ const styles = StyleSheet.create({
     width: 42,
     height: 42,
     borderRadius: 21,
-    backgroundColor: 'rgba(255, 255, 255, 0.16)',
-    borderWidth: 1.5,
-    borderColor: 'rgba(220, 230, 245, 0.3)',
+    backgroundColor: '#E8ECFF',
+    borderWidth: 1,
+    borderColor: '#DCE2FF',
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: SPACING.md,
   },
   avatarText: {
-    color: '#FFFFFF',
+    color: '#5446E8',
     fontSize: 15,
     fontWeight: TYPOGRAPHY.fontWeights.bold,
     letterSpacing: 0.5,
@@ -96,14 +96,14 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   titleText: {
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: TYPOGRAPHY.fontWeights.bold,
-    color: '#FFFFFF',
+    color: COLORS.charcoal,
     letterSpacing: -0.2,
   },
   subtitleText: {
     fontSize: 12,
-    color: 'rgba(255, 255, 255, 0.72)',
+    color: COLORS.charcoalMuted,
     fontWeight: TYPOGRAPHY.fontWeights.regular,
     marginTop: 2,
   },
@@ -116,9 +116,9 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: 'rgba(255, 255, 255, 0.12)',
+    backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: 'rgba(220, 230, 245, 0.2)',
+    borderColor: COLORS.surfaceBorder,
     alignItems: 'center',
     justifyContent: 'center',
     position: 'relative',
@@ -132,6 +132,7 @@ const styles = StyleSheet.create({
     borderRadius: 3.5,
     backgroundColor: COLORS.royalBlue,
     borderWidth: 1.5,
-    borderColor: COLORS.deepNavy,
+    borderColor: COLORS.background,
   },
 });
+

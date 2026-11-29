@@ -1,20 +1,20 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Platform } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { COLORS, SPACING, RADIUS, TYPOGRAPHY, SHADOWS, ANDROID_SAFE_INSETS } from '../theme/tokens';
+import { COLORS, SPACING, RADIUS, TYPOGRAPHY, SHADOWS } from '../theme/tokens';
 
 export type NavTab = 'home' | 'transactions' | 'grocery' | 'insights' | 'settings';
 
 interface BottomNavProps {
   currentTab: NavTab;
   onSelectTab: (tab: NavTab) => void;
-  onOpenVoice: () => void;
+  onOpenAddExpense: () => void;
 }
 
 export const BottomNav: React.FC<BottomNavProps> = ({
   currentTab,
   onSelectTab,
-  onOpenVoice,
+  onOpenAddExpense,
 }) => {
   return (
     <View style={styles.fixedWrapper}>
@@ -61,43 +61,22 @@ export const BottomNav: React.FC<BottomNavProps> = ({
           </Text>
         </TouchableOpacity>
 
-        {/* Center Floating AI Voice Mic FAB */}
+        {/* Center add expense button */}
         <View style={styles.fabAnchor}>
           <TouchableOpacity
             style={styles.centerFab}
-            onPress={onOpenVoice}
+            onPress={onOpenAddExpense}
             activeOpacity={0.85}
-            accessibilityLabel="Urdu Voice Expense Entry"
+            accessibilityLabel="Add expense"
           >
             <View style={styles.fabInnerRing}>
-              <Ionicons name="mic" size={24} color="#FFFFFF" />
+              <Ionicons name="add" size={28} color="#FFFFFF" />
             </View>
           </TouchableOpacity>
-          <Text style={styles.fabSubLabel}>Voice</Text>
+          <Text style={styles.fabSubLabel}>Add</Text>
         </View>
 
-        {/* Smart Grocery Tab */}
-        <TouchableOpacity
-          style={styles.navItem}
-          onPress={() => onSelectTab('grocery')}
-          activeOpacity={0.7}
-        >
-          <Ionicons
-            name={currentTab === 'grocery' ? 'cart' : 'cart-outline'}
-            size={22}
-            color={currentTab === 'grocery' ? COLORS.royalBlue : COLORS.charcoalLight}
-          />
-          <Text
-            style={[
-              styles.navLabel,
-              currentTab === 'grocery' && styles.navLabelActive,
-            ]}
-          >
-            Grocery
-          </Text>
-        </TouchableOpacity>
-
-        {/* AI Insights Tab */}
+        {/* Insights tab */}
         <TouchableOpacity
           style={styles.navItem}
           onPress={() => onSelectTab('insights')}
@@ -114,7 +93,28 @@ export const BottomNav: React.FC<BottomNavProps> = ({
               currentTab === 'insights' && styles.navLabelActive,
             ]}
           >
-            Insights
+            Analytics
+          </Text>
+        </TouchableOpacity>
+
+        {/* Profile / settings tab */}
+        <TouchableOpacity
+          style={styles.navItem}
+          onPress={() => onSelectTab('settings')}
+          activeOpacity={0.7}
+        >
+          <Ionicons
+            name={currentTab === 'settings' ? 'person' : 'person-outline'}
+            size={22}
+            color={currentTab === 'settings' ? COLORS.royalBlue : COLORS.charcoalLight}
+          />
+          <Text
+            style={[
+              styles.navLabel,
+              currentTab === 'settings' && styles.navLabelActive,
+            ]}
+          >
+            Profile
           </Text>
         </TouchableOpacity>
       </View>
@@ -192,3 +192,4 @@ const styles = StyleSheet.create({
     marginTop: 3,
   },
 });
+

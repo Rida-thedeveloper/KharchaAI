@@ -1,237 +1,183 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { COLORS, SPACING, RADIUS, TYPOGRAPHY } from '../theme/tokens';
+import { LinearGradient } from 'expo-linear-gradient';
+import { COLORS, SPACING, TYPOGRAPHY } from '../theme/tokens';
 
 interface StatCardProps {
   totalSpent: number;
   monthlyBudget: number;
-  onOpenScan?: () => void;
-  onOpenVoice?: () => void;
-  onOpenAddExpense?: () => void;
-  onOpenGrocery?: () => void;
 }
 
-export const StatCard: React.FC<StatCardProps> = ({
-  totalSpent,
-  monthlyBudget,
-  onOpenScan,
-  onOpenVoice,
-  onOpenAddExpense,
-  onOpenGrocery,
-}) => {
-  const [isAmountVisible, setIsAmountVisible] = useState(true);
+const money = (amount: number, decimals = 0) => {
+  const [whole, fraction] = amount.toFixed(decimals).split('.');
+  const groupedWhole = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return `Rs. ${decimals ? `${groupedWhole}.${fraction}` : groupedWhole}`;
+};
 
+export const StatCard: React.FC<StatCardProps> = ({ totalSpent, monthlyBudget }) => {
+  const [isAmountVisible, setIsAmountVisible] = useState(true);
+  const [account, setAccount] = useState<'Main Account' | 'Savings Account'>('Main Account');
   const remainingBudget = Math.max(0, monthlyBudget - totalSpent);
-  const spentPercent = Math.min(100, Math.round((totalSpent / monthlyBudget) * 100));
+  const spentPercent = monthlyBudget > 0 ? Math.min(100, Math.round((totalSpent / monthlyBudget) * 100)) : 0;
+  const balance = Math.max(0, (account === 'Main Account' ? 159062.78 : 48350) + 50420 - totalSpent);
+  const income = monthlyBudget;
 
   return (
-    <View style={styles.navyHero}>
-      {/* 1. Monthly Total Spent Header */}
-      <View style={styles.spendingRow}>
-        <Text style={styles.kickerLabel}>Monthly Total Spent</Text>
-        <TouchableOpacity
-          onPress={() => setIsAmountVisible(!isAmountVisible)}
-          activeOpacity={0.7}
-          style={styles.eyeBtn}
-          accessibilityLabel="Toggle amount visibility"
+    <>
+      <View style={styles.cardShell}>
+        <LinearGradient
+          colors={['#315BEE', '#075BCB', '#17174F']}
+          locations={[0, 0.52, 1]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={styles.balanceCard}
         >
-          <Ionicons
-            name={isAmountVisible ? 'eye-outline' : 'eye-off-outline'}
-            size={18}
-            color="rgba(255, 255, 255, 0.7)"
-          />
-        </TouchableOpacity>
+          <View pointerEvents="none" style={styles.glowTop} />
+          <View pointerEvents="none" style={styles.glowBottom} />
+          <View style={styles.cardTopRow}>
+            <TouchableOpacity
+              style={styles.accountPill}
+              onPress={() => setAccount(account === 'Main Account' ? 'Savings Account' : 'Main Account')}
+              activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel={`Switch account, current account ${account}`}
+            >
+              <Text style={styles.accountName}>{account}</Text>
+              <Ionicons name="chevron-down" size={14} color="#FFFFFF" />
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.moreButton} onPress={() => setIsAmountVisible(!isAmountVisible)} accessibilityLabel="Hide or show balance">
+              <Ionicons name="ellipsis-vertical" size={18} color="rgba(255,255,255,0.9)" />
+            </TouchableOpacity>
+          </View>
+
+          <Text style={styles.balanceLabel}>Total Balance</Text>
+          <View style={styles.balanceLine}>
+            <Text style={styles.balanceAmount}>{isAmountVisible ? money(balance, 2) : 'Rs. ••••••'}</Text>
+            <TouchableOpacity onPress={() => setIsAmountVisible(!isAmountVisible)} style={styles.eyeButton} accessibilityLabel={isAmountVisible ? 'Hide balance' : 'Show balance'}>
+              <Ionicons name={isAmountVisible ? 'eye-outline' : 'eye-off-outline'} size={18} color="rgba(255,255,255,0.78)" />
+            </TouchableOpacity>
+          </View>
+
+          <View style={styles.cardDivider} />
+          <View style={styles.summaryRow}>
+            <View style={styles.summaryBlock}>
+              <Text style={styles.summaryLabel}>Monthly Income</Text>
+              <View style={styles.summaryAmountRow}>
+                <Text style={styles.summaryAmount}>{isAmountVisible ? money(income) : 'Rs. •••••'}</Text>
+                <Text style={styles.positiveTrend}>↗ 5.2%</Text>
+              </View>
+            </View>
+            <View style={styles.summaryBlock}>
+              <Text style={styles.summaryLabel}>Monthly Expense</Text>
+              <View style={styles.summaryAmountRow}>
+                <Text style={styles.summaryAmount}>{isAmountVisible ? money(totalSpent) : 'Rs. •••••'}</Text>
+                <Text style={styles.negativeTrend}>↗ 2.6%</Text>
+              </View>
+            </View>
+          </View>
+        </LinearGradient>
       </View>
 
-      {/* 2. Hero Spending Amount */}
-      <View style={styles.amountContainer}>
-        <Text style={styles.heroAmount}>
-          {isAmountVisible ? `Rs. ${totalSpent.toLocaleString()}` : 'Rs. ••••••'}
-        </Text>
-      </View>
-
-      {/* 3. Budget Limit Progress Bar */}
-      <View style={styles.budgetSection}>
-        <View style={styles.budgetTopRow}>
-          <Text style={styles.budgetLabel}>Total Budget</Text>
-          <Text style={styles.budgetValue}>Rs. {monthlyBudget.toLocaleString()}</Text>
+      <View style={styles.budgetCard}>
+        <View style={styles.budgetHeader}>
+          <View>
+            <Text style={styles.budgetTitle}>Monthly Budget</Text>
+            <Text style={styles.budgetSubtitle}>{money(totalSpent)} spent of {money(monthlyBudget)}</Text>
+          </View>
+          <Text style={styles.percentText}>{spentPercent}%</Text>
         </View>
-
         <View style={styles.progressTrack}>
           <View style={[styles.progressFill, { width: `${spentPercent}%` }]} />
         </View>
-
-        <View style={styles.budgetBottomRow}>
-          <Text style={styles.budgetSubText}>
-            Remaining: Rs. {remainingBudget.toLocaleString()}
-          </Text>
-          <Text style={styles.budgetPercentText}>{spentPercent}% Used</Text>
+        <View style={styles.budgetFooter}>
+          <Text style={styles.mutedText}>Remaining {money(remainingBudget)}</Text>
+          <Text style={styles.mutedText}>{spentPercent >= 80 ? 'Almost at limit' : 'On track'}</Text>
         </View>
       </View>
-
-      {/* 4. Quick Action Buttons (Circular Buttons sitting on Navy) */}
-      <View style={styles.actionsRow}>
-        {/* Scan Bill */}
-        <TouchableOpacity
-          style={styles.actionItem}
-          onPress={onOpenScan}
-          activeOpacity={0.75}
-        >
-          <View style={styles.actionCircle}>
-            <Ionicons name="camera-outline" size={22} color="#FFFFFF" />
-          </View>
-          <Text style={styles.actionLabel}>Scan Bill</Text>
-        </TouchableOpacity>
-
-        {/* Voice Entry */}
-        <TouchableOpacity
-          style={styles.actionItem}
-          onPress={onOpenVoice}
-          activeOpacity={0.75}
-        >
-          <View style={styles.actionCircle}>
-            <Ionicons name="mic-outline" size={22} color="#FFFFFF" />
-          </View>
-          <Text style={styles.actionLabel}>Voice Entry</Text>
-        </TouchableOpacity>
-
-        {/* Add Expense */}
-        <TouchableOpacity
-          style={styles.actionItem}
-          onPress={onOpenAddExpense}
-          activeOpacity={0.75}
-        >
-          <View style={styles.actionCircle}>
-            <Ionicons name="add-outline" size={24} color="#FFFFFF" />
-          </View>
-          <Text style={styles.actionLabel}>Add Expense</Text>
-        </TouchableOpacity>
-
-        {/* Grocery Plan */}
-        <TouchableOpacity
-          style={styles.actionItem}
-          onPress={onOpenGrocery}
-          activeOpacity={0.75}
-        >
-          <View style={styles.actionCircle}>
-            <Ionicons name="cart-outline" size={22} color="#FFFFFF" />
-          </View>
-          <Text style={styles.actionLabel}>Grocery Plan</Text>
-        </TouchableOpacity>
-      </View>
-    </View>
+    </>
   );
 };
 
 const styles = StyleSheet.create({
-  navyHero: {
-    backgroundColor: COLORS.deepNavy,
-    paddingHorizontal: SPACING.base,
-    paddingTop: SPACING.md,
-    paddingBottom: SPACING.xl,
-    borderBottomLeftRadius: 28,
-    borderBottomRightRadius: 28,
+  cardShell: {
+    marginHorizontal: SPACING.base,
+    marginTop: SPACING.sm,
+    borderRadius: 22,
+    shadowColor: '#102B5C',
+    shadowOffset: { width: 0, height: 9 },
+    shadowOpacity: 0.17,
+    shadowRadius: 16,
+    elevation: 7,
   },
-  spendingRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  kickerLabel: {
-    fontSize: 14,
-    color: 'rgba(255, 255, 255, 0.75)',
-    fontWeight: TYPOGRAPHY.fontWeights.medium,
-  },
-  eyeBtn: {
-    padding: 2,
-  },
-  amountContainer: {
-    marginTop: 6,
-    marginBottom: SPACING.base,
-  },
-  heroAmount: {
-    fontSize: 34,
-    fontWeight: TYPOGRAPHY.fontWeights.bold,
-    color: '#FFFFFF',
-    letterSpacing: -0.5,
-  },
-  budgetSection: {
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
-    borderRadius: RADIUS.md,
-    padding: SPACING.md,
-    marginBottom: SPACING.lg,
-    borderWidth: 1,
-    borderColor: 'rgba(220, 230, 245, 0.12)',
-  },
-  budgetTopRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: SPACING.xs + 2,
-  },
-  budgetLabel: {
-    fontSize: 13,
-    color: 'rgba(255, 255, 255, 0.75)',
-    fontWeight: TYPOGRAPHY.fontWeights.medium,
-  },
-  budgetValue: {
-    fontSize: 13,
-    color: '#FFFFFF',
-    fontWeight: TYPOGRAPHY.fontWeights.bold,
-  },
-  progressTrack: {
-    height: 6,
-    backgroundColor: 'rgba(255, 255, 255, 0.16)',
-    borderRadius: 3,
+  balanceCard: {
+    borderRadius: 22,
+    paddingHorizontal: 18,
+    paddingTop: 16,
+    paddingBottom: 18,
     overflow: 'hidden',
-    marginVertical: 4,
   },
-  progressFill: {
-    height: '100%',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 3,
+  glowTop: {
+    position: 'absolute',
+    right: -40,
+    top: -65,
+    width: 190,
+    height: 170,
+    borderRadius: 90,
+    backgroundColor: 'rgba(79, 194, 255, 0.16)',
   },
-  budgetBottomRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginTop: SPACING.xs + 2,
+  glowBottom: {
+    position: 'absolute',
+    right: 5,
+    bottom: -105,
+    width: 200,
+    height: 185,
+    borderRadius: 100,
+    backgroundColor: 'rgba(35, 50, 193, 0.22)',
   },
-  budgetSubText: {
-    fontSize: 12,
-    color: 'rgba(255, 255, 255, 0.75)',
-  },
-  budgetPercentText: {
-    fontSize: 12,
-    color: COLORS.iceBlue,
-    fontWeight: TYPOGRAPHY.fontWeights.semibold,
-  },
-  actionsRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: SPACING.xs,
-  },
-  actionItem: {
-    alignItems: 'center',
-    width: 68,
-  },
-  actionCircle: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    backgroundColor: 'rgba(255, 255, 255, 0.14)',
+  cardTopRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  accountPill: {
+    height: 31,
+    paddingHorizontal: 11,
+    borderRadius: 16,
+    backgroundColor: 'rgba(255,255,255,0.15)',
     borderWidth: 1,
-    borderColor: 'rgba(220, 230, 245, 0.25)',
+    borderColor: 'rgba(255,255,255,0.14)',
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 8,
+    gap: 6,
   },
-  actionLabel: {
-    fontSize: 12,
-    color: '#FFFFFF',
-    fontWeight: TYPOGRAPHY.fontWeights.medium,
-    textAlign: 'center',
+  accountName: { color: '#FFFFFF', fontSize: 11, fontWeight: TYPOGRAPHY.fontWeights.medium },
+  moreButton: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center' },
+  balanceLabel: { color: 'rgba(255,255,255,0.74)', fontSize: 12, marginTop: 12 },
+  balanceLine: { flexDirection: 'row', alignItems: 'center', gap: 9, marginTop: 3 },
+  balanceAmount: { color: '#FFFFFF', fontSize: 29, lineHeight: 36, letterSpacing: -0.8, fontWeight: TYPOGRAPHY.fontWeights.medium },
+  eyeButton: { minWidth: 34, minHeight: 36, justifyContent: 'center', alignItems: 'center' },
+  cardDivider: { height: 1, backgroundColor: 'rgba(255,255,255,0.22)', marginTop: 12, marginBottom: 12 },
+  summaryRow: { flexDirection: 'row' },
+  summaryBlock: { flex: 1 },
+  summaryLabel: { fontSize: 10, color: 'rgba(255,255,255,0.7)', marginBottom: 5 },
+  summaryAmountRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
+  summaryAmount: { color: '#FFFFFF', fontSize: 13, fontWeight: TYPOGRAPHY.fontWeights.semibold },
+  positiveTrend: { color: '#79E3B4', fontSize: 9, fontWeight: TYPOGRAPHY.fontWeights.bold },
+  negativeTrend: { color: '#FFAA9C', fontSize: 9, fontWeight: TYPOGRAPHY.fontWeights.bold },
+  budgetCard: {
+    backgroundColor: COLORS.surfaceCard,
+    marginHorizontal: SPACING.base,
+    marginTop: 17,
+    paddingHorizontal: 15,
+    paddingVertical: 14,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#EEF0F5',
   },
+  budgetHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  budgetTitle: { color: COLORS.charcoal, fontSize: 14, fontWeight: TYPOGRAPHY.fontWeights.semibold },
+  budgetSubtitle: { color: COLORS.charcoalMuted, fontSize: 10, marginTop: 3 },
+  percentText: { color: '#5543E8', fontSize: 12, fontWeight: TYPOGRAPHY.fontWeights.bold },
+  progressTrack: { height: 7, borderRadius: 6, backgroundColor: '#E7E7EC', overflow: 'hidden', marginTop: 12 },
+  progressFill: { height: 7, borderRadius: 6, backgroundColor: '#5145F5' },
+  budgetFooter: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 7 },
+  mutedText: { color: COLORS.charcoalMuted, fontSize: 10 },
 });
+

@@ -28,6 +28,13 @@ import { GroceryScreen } from './src/screens/GroceryScreen';
 import { InsightsScreen } from './src/screens/InsightsScreen';
 import { SettingsScreen } from './src/screens/SettingsScreen';
 
+const getTodayLabel = () => {
+  const today = new Date();
+  const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  return `${weekdays[today.getDay()]}, ${today.getDate()} ${months[today.getMonth()]} ${today.getFullYear()}`;
+};
+
 export default function App() {
   // Navigation & Modal State
   const [currentTab, setCurrentTab] = useState<NavTab>('home');
@@ -107,12 +114,12 @@ export default function App() {
 
   return (
     <SafeAreaView style={styles.safeContainer}>
-      <StatusBar style="light" />
+      <StatusBar style="dark" />
 
       {/* Deep Navy Top Header */}
       <Header
-        title={getHeaderTitle()}
-        subtitle={currentTab === 'home' ? 'Your AI-Powered Household Financial Agent' : undefined}
+        title={currentTab === 'home' ? 'Hi, Ayesha!' : getHeaderTitle()}
+        subtitle={currentTab === 'home' ? getTodayLabel() : undefined}
         showDetails={currentTab === 'home'}
         onOpenNotifications={() => {
           Alert.alert(
@@ -148,7 +155,6 @@ export default function App() {
                 insights={insights}
                 onOpenScan={() => setIsScanActive(true)}
                 onOpenVoice={() => setIsVoiceModalOpen(true)}
-                onOpenAddExpense={() => setIsAddExpenseModalOpen(true)}
                 onOpenGrocery={() => setCurrentTab('grocery')}
                 onOpenInsights={() => setCurrentTab('insights')}
                 onOpenTransactions={() => setCurrentTab('transactions')}
@@ -197,7 +203,7 @@ export default function App() {
           setIsScanActive(false);
           setCurrentTab(tab);
         }}
-        onOpenVoice={() => setIsVoiceModalOpen(true)}
+        onOpenAddExpense={() => setIsAddExpenseModalOpen(true)}
       />
 
       {/* Urdu Voice Modal */}
@@ -227,3 +233,4 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.background,
   },
 });
+
