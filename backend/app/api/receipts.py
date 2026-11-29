@@ -7,14 +7,34 @@ and user-isolated local filesystem storage.
 
 import logging
 import os
+from decimal import Decimal, InvalidOperation
+from datetime import datetime, timezone
 from typing import Any, Dict, Optional, Tuple
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from pydantic import BaseModel, Field
 from groq import APIConnectionError, APIStatusError, GroqError, RateLimitError
 
 from app.api.deps import AuthenticatedUser, get_current_user
+from app.core.categories import normalize_category, CATEGORY_NORMALIZATION_MAP
+from app.core.currency import pkr_to_paisa, paisa_to_pkr_float
 from app.core.config import settings
-from app.models.receipt import ReceiptExtractionResponse
+from app.models.expense import (
+    Expense,
+    ExpenseCategory,
+    ExpenseCreate,
+    ExpenseItem,
+    ExpenseSource,
+    PaymentMethod,
+)
+from app.models.receipt import (
+    ReceiptConfirmationRequest,
+    ReceiptConfirmationResponse,
+    ReceiptExtractionResponse,
+)
+from app.repositories.expense_repository import (
+    ReceiptAlreadyConfirmedError,
+    expense_repo,
+)
 from app.services.receipt_extraction_service import receipt_extraction_service
 from app.services.storage_service import storage_service
 
@@ -253,4 +273,303 @@ async def extract_receipt(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="An unexpected error occurred during receipt extraction.",
         )
+
+
+@router.post(
+    "/{upload_id}/confirm",
+    response_model=ReceiptConfirmationResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Confirm reviewed receipt data and save expense atomically",
+    description=(
+        "Accepts user-reviewed and corrected receipt data, strictly validates financial figures and "
+        "currency precision server-side, reconciles totals, and creates an Expense record in Firestore "
+        "with transactional duplicate prevention."
+    ),
+)
+async def confirm_receipt(
+    upload_id: str,
+    payload: ReceiptConfirmationRequest,
+    current_user: AuthenticatedUser = Depends(get_current_user),
+) -> ReceiptConfirmationResponse:
+    """Confirm a receipt upload and atomically record an Expense document."""
+    user_id = current_user.user_id
+
+    # 1. Verify that the upload exists and belongs strictly to the authenticated user
+    file_info = storage_service.get_file_by_upload_id(upload_id=upload_id, user_id=user_id)
+    if not file_info:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Receipt upload '{upload_id}' not found or unauthorized.",
+        )
+
+    # 2. Server-side financial validation
+    if not payload.items:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Receipt must contain at least one line item.",
+        )
+
+    # Validate integer paisa conversion and arithmetic for each line item
+    try:
+        grand_total_paisa = pkr_to_paisa(payload.grand_total, allow_zero=False)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=f"Invalid grand total amount: {str(exc)}",
+        )
+
+    tax_paisa = 0
+    if payload.tax is not None:
+        try:
+            tax_paisa = pkr_to_paisa(payload.tax, allow_zero=True)
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail=f"Invalid tax amount: {str(exc)}",
+            )
+
+    discount_paisa = 0
+    if payload.discount is not None:
+        try:
+            discount_paisa = pkr_to_paisa(payload.discount, allow_zero=True)
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail=f"Invalid discount amount: {str(exc)}",
+            )
+
+    subtotal_paisa = None
+    if payload.subtotal is not None:
+        try:
+            subtotal_paisa = pkr_to_paisa(payload.subtotal, allow_zero=True)
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail=f"Invalid subtotal amount: {str(exc)}",
+            )
+
+    items_sum_paisa = 0
+    expense_items: list[ExpenseItem] = []
+
+    for idx, item in enumerate(payload.items):
+        if item.quantity <= 0:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail=f"Line item {idx + 1} ('{item.name}') must have a positive quantity (> 0).",
+            )
+        try:
+            u_paisa = pkr_to_paisa(item.unit_price, allow_zero=True)
+            l_paisa = pkr_to_paisa(item.line_total, allow_zero=True)
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail=f"Line item {idx + 1} ('{item.name}') monetary error: {str(exc)}",
+            )
+
+        # Verify item quantity * unit_price == line_total using integer-paisa arithmetic.
+        #
+        # Rounding rule: quantity may be fractional (e.g. 0.375 kg). We compute
+        # quantity × unit_price_paisa in Decimal, then apply ROUND_HALF_UP to the nearest
+        # paisa (the standard Pakistani commercial rounding convention). The rounded
+        # integer result is compared against the submitted line_total_paisa exactly.
+        # This tolerates the single-paisa rounding that arises from fractional quantities
+        # while rejecting any larger discrepancy.
+        q_dec = Decimal(str(item.quantity))
+        calc_line_paisa_exact = q_dec * Decimal(u_paisa)
+        from decimal import ROUND_HALF_UP
+        calc_line_paisa_rounded = int(calc_line_paisa_exact.quantize(Decimal("1"), rounding=ROUND_HALF_UP))
+        if calc_line_paisa_rounded != l_paisa:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail=(
+                    f"Line item '{item.name}' calculation mismatch: "
+                    f"quantity ({item.quantity}) × unit price ({item.unit_price} PKR) "
+                    f"= {float(calc_line_paisa_exact / 100):.4f} PKR "
+                    f"(rounded to {calc_line_paisa_rounded / 100:.2f} PKR / {calc_line_paisa_rounded} paisa), "
+                    f"which does not match submitted line total ({item.line_total} PKR / {l_paisa} paisa). "
+                    f"Rounding convention: ROUND_HALF_UP to nearest paisa."
+                ),
+            )
+
+        items_sum_paisa += l_paisa
+        expense_items.append(
+            ExpenseItem(
+                name=item.name.strip(),
+                quantity=item.quantity,
+                unit=item.unit.strip() if item.unit else "item",
+                price=item.line_total,
+                price_paisa=l_paisa,
+            )
+        )
+
+    # Mathematical reconciliation in integer paisa (exact — no tolerance):
+    # A. Sum of line-item paisa totals must equal the submitted subtotal exactly.
+    #    Line totals are themselves integer-paisa after ROUND_HALF_UP, so their sum
+    #    is deterministic and there is no rounding accumulation to tolerate.
+    if subtotal_paisa is not None:
+        if items_sum_paisa != subtotal_paisa:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail=(
+                    f"Sum of item line totals (PKR {paisa_to_pkr_float(items_sum_paisa):.2f} / {items_sum_paisa} paisa) "
+                    f"does not match submitted subtotal (PKR {paisa_to_pkr_float(subtotal_paisa):.2f} / {subtotal_paisa} paisa). "
+                    f"All values must be integer paisa with no rounding ambiguity."
+                ),
+            )
+        # B. subtotal + tax - discount must equal grand_total exactly.
+        #    Tax and discount are submitted as PKR values with at most 2 decimal places
+        #    (enforced by pkr_to_paisa), so all three operands are deterministic integers.
+        expected_grand_paisa = subtotal_paisa + tax_paisa - discount_paisa
+        if expected_grand_paisa != grand_total_paisa:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail=(
+                    f"Financial reconciliation failed: subtotal ({paisa_to_pkr_float(subtotal_paisa):.2f}) "
+                    f"+ tax ({paisa_to_pkr_float(tax_paisa):.2f}) - discount ({paisa_to_pkr_float(discount_paisa):.2f}) "
+                    f"= PKR {paisa_to_pkr_float(expected_grand_paisa):.2f} ({expected_grand_paisa} paisa), "
+                    f"but reported grand total is PKR {paisa_to_pkr_float(grand_total_paisa):.2f} ({grand_total_paisa} paisa). "
+                    f"All amounts must be exact integer paisa."
+                ),
+            )
+    else:
+        # If no explicit subtotal, line items sum + tax - discount must match grand_total exactly.
+        expected_grand_paisa = items_sum_paisa + tax_paisa - discount_paisa
+        if expected_grand_paisa != grand_total_paisa:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail=(
+                    f"Financial reconciliation failed: items total ({paisa_to_pkr_float(items_sum_paisa):.2f}) "
+                    f"+ tax ({paisa_to_pkr_float(tax_paisa):.2f}) - discount ({paisa_to_pkr_float(discount_paisa):.2f}) "
+                    f"= PKR {paisa_to_pkr_float(expected_grand_paisa):.2f} ({expected_grand_paisa} paisa), "
+                    f"but reported grand total is PKR {paisa_to_pkr_float(grand_total_paisa):.2f} ({grand_total_paisa} paisa). "
+                    f"All amounts must be exact integer paisa."
+                ),
+            )
+
+    # 3. Strict category and payment method validation.
+    # Case-insensitive normalization is intentionally supported for frontend/mobile convenience:
+    # e.g. "groceries", "grocery", "bijli", "petrol" are accepted aliases.
+    # However, any value that cannot be resolved to a known ExpenseCategory is rejected
+    # with HTTP 422; we do NOT silently fall back to OTHER.
+    if payload.category:
+        # normalize_category returns OTHER for unknowns; we detect that case explicitly.
+        normalized_cat = normalize_category(payload.category)
+        # Only accept OTHER if the user explicitly submitted "other" (alias or enum value).
+        is_explicit_other = payload.category.strip().lower().replace("_", " ") in (
+            "other",
+            ExpenseCategory.OTHER.value.lower(),
+        )
+        if normalized_cat is ExpenseCategory.OTHER and not is_explicit_other:
+            valid_values = sorted(
+                set(CATEGORY_NORMALIZATION_MAP.keys()) | {c.value for c in ExpenseCategory}
+            )
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail=(
+                    f"Invalid category '{payload.category}'. "
+                    f"Accepted values: {valid_values}"
+                ),
+            )
+        category_enum = normalized_cat
+    else:
+        category_enum = ExpenseCategory.GROCERIES  # schema default
+
+    # Normalize payment method with strict rejection of unknown values.
+    # Supported aliases (case-insensitive via title()): Cash, Card, Credit Card,
+    # Debit Card, Jazzcash, Easypaisa, Bank Transfer, Other.
+    _PM_ALIAS_MAP: Dict[str, PaymentMethod] = {
+        "Cash": PaymentMethod.CASH,
+        "Card": PaymentMethod.CARD,
+        "Credit Card": PaymentMethod.CARD,
+        "Debit Card": PaymentMethod.CARD,
+        "Jazzcash": PaymentMethod.JAZZCASH,
+        "Jazz Cash": PaymentMethod.JAZZCASH,
+        "Easypaisa": PaymentMethod.EASYPAISA,
+        "Easy Paisa": PaymentMethod.EASYPAISA,
+        "Bank Transfer": PaymentMethod.BANK_TRANSFER,
+        "Other": PaymentMethod.OTHER,
+    }
+    pm_raw = (payload.payment_method or "Cash").strip()
+    pm_title = pm_raw.title()
+    if pm_title not in _PM_ALIAS_MAP:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=(
+                f"Invalid payment method '{pm_raw}'. "
+                f"Accepted values: {sorted(_PM_ALIAS_MAP.keys())}"
+            ),
+        )
+    payment_method_enum = _PM_ALIAS_MAP[pm_title]
+
+    # Parse receipt date safely
+    expense_date = datetime.now(timezone.utc)
+    if payload.receipt_date:
+        try:
+            clean_date_str = payload.receipt_date.strip().replace("Z", "+00:00")
+            expense_date = datetime.fromisoformat(clean_date_str)
+            if expense_date.tzinfo is None:
+                expense_date = expense_date.replace(tzinfo=timezone.utc)
+        except ValueError:
+            # Fallback to current UTC if invalid date format
+            expense_date = datetime.now(timezone.utc)
+
+    merchant_clean = payload.merchant_name.strip()
+    title = f"{category_enum.value} - {merchant_clean}" if merchant_clean else f"{category_enum.value} Receipt"
+
+    expense_in = ExpenseCreate(
+        title=title,
+        amount=paisa_to_pkr_float(grand_total_paisa),
+        amount_paisa=grand_total_paisa,
+        currency="PKR",
+        category=category_enum,
+        merchant=merchant_clean or None,
+        payment_method=payment_method_enum,
+        expense_date=expense_date,
+        source=ExpenseSource.RECEIPT,
+        upload_id=upload_id,
+        user_id=user_id,
+        notes=payload.notes.strip() if payload.notes else None,
+        items=expense_items,
+    )
+
+    # 4. Save Expense atomically with transactional duplicate-confirmation defense
+    try:
+        created_expense = expense_repo.create_receipt_expense_atomic(
+            expense_in=expense_in,
+            upload_id=upload_id,
+        )
+    except ReceiptAlreadyConfirmedError as exc:
+        logger.warning(
+            "Duplicate confirmation attempt: upload_id '%s' by user '%s'",
+            upload_id,
+            user_id,
+        )
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Receipt '{upload_id}' has already been confirmed and saved as an expense.",
+        )
+    except Exception as exc:
+        logger.error(
+            "Transactional failure while saving receipt expense '%s': %s",
+            upload_id,
+            exc,
+            exc_info=True,
+        )
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Failed to save expense due to a database transaction error.",
+        )
+
+    return ReceiptConfirmationResponse(
+        upload_id=upload_id,
+        expense_id=created_expense.expense_id,
+        status="confirmed",
+        amount=created_expense.amount,
+        amount_paisa=created_expense.amount_paisa,
+        items_count=len(created_expense.items),
+        category=created_expense.category.value,
+        merchant=created_expense.merchant,
+        created_at=created_expense.created_at.isoformat(),
+        message="Receipt confirmed and expense saved successfully.",
+    )
 

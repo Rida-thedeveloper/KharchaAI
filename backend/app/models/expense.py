@@ -63,6 +63,7 @@ class ExpenseBase(BaseModel):
     payment_method: PaymentMethod = Field(default=PaymentMethod.CASH)
     expense_date: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), description="Date expense occurred")
     source: ExpenseSource = Field(default=ExpenseSource.MANUAL)
+    upload_id: Optional[str] = Field(default=None, description="Optional reference to originating receipt upload")
     notes: Optional[str] = Field(default=None, max_length=1000)
 
     @field_validator("category", mode="before")

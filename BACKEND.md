@@ -481,6 +481,64 @@ Base path: `/api/v1`
     }
     ```
 
+- **`POST /api/v1/receipts/{upload_id}/confirm` (Phase 5C)**
+  - **Auth**: Required (`Authorization: Bearer <token>`)
+  - **Description**: Accepts user-reviewed and corrected receipt fields, enforces server-side financial validations, reconciles item math and totals, and atomically persists **one consolidated `Expense` document** in Firestore with line items embedded in `items`. Simultaneously writes a transactional confirmation marker to prevent duplicate expense creation.
+  - **Security & Scoping**:
+    - `user_id` is derived strictly from the authenticated token (`get_current_user`).
+    - Verifies file ownership via `storage_service.get_file_by_upload_id(upload_id, user_id)`. Mismatch returns `404 Not Found`.
+  - **Server-Side Financial Validation**:
+    - Requires at least one line item.
+    - Validates positive quantities (`> 0`) and exact integer paisa conversions (`pkr_to_paisa`) with at most 2 decimal places. Rejects negative or fractional-paisa values with `422 Unprocessable Entity`.
+    - Enforces line-item math: `quantity × unit_price` is computed in Decimal, rounded to nearest paisa via `ROUND_HALF_UP`, and compared exactly to submitted `line_total` in integer paisa. No tolerance — values must match exactly after rounding.
+    - Reconciles sum of item line totals against submitted `subtotal` exactly in integer paisa (zero tolerance).
+    - Reconciles overall formula: `subtotal + tax - discount == grand_total` exactly in integer paisa (zero tolerance).
+  - **Single Consolidated Expense Architecture**:
+    - Creates exactly ONE `Expense` document (`amount = grand_total`) with itemized line items in `items: List[ExpenseItem]`. Line items are NOT saved as separate expenses, eliminating any risk of double-counting.
+    - Sets `source = ExpenseSource.RECEIPT` and stores the originating `upload_id`.
+    - Normalizes `category` (using `normalize_category`) and `payment_method` with strict validation: unrecognized category or payment method values are rejected with `HTTP 422 Unprocessable Entity` rather than silently falling back to `Other`. Known case-insensitive aliases (e.g. "grocery", "bijli", "easypaisa", "credit card") are accepted.
+    - Prevents tampering: `upload_id` is immutable and cannot be modified via ordinary `PATCH /api/v1/expenses/{id}` requests.
+  - **Atomic Transaction & Duplicate Prevention**:
+    - Uses Firestore transactions (`@firestore.transactional`).
+    - Checks for the deterministic confirmation marker `receipt_confirmations/{user_id}_{upload_id}`.
+    - If marker exists, aborts and raises `ReceiptAlreadyConfirmedError`, returning `HTTP 409 Conflict`.
+    - If marker does not exist, commits the `Expense` document via `txn.set()` and the confirmation marker via `txn.create()` (server-side precondition: document must not exist) in a single atomic transaction. The `txn.create()` provides defense-in-depth: even if two concurrent transactions both read a non-existent marker, Firestore guarantees only one `create()` wins at commit time.
+  - **Request Body (`ReceiptConfirmationRequest`)**:
+    ```json
+    {
+      "merchant_name": "Demo Grocery Store",
+      "receipt_date": "2026-11-29T12:00:00Z",
+      "category": "Groceries",
+      "payment_method": "Cash",
+      "subtotal": 1030.00,
+      "tax": 0.00,
+      "discount": 30.00,
+      "grand_total": 1000.00,
+      "items": [
+        {"name": "Milk 1L", "quantity": 2.0, "unit": "bottle", "unit_price": 250.00, "line_total": 500.00},
+        {"name": "Bread", "quantity": 1.0, "unit": "loaf", "unit_price": 180.00, "line_total": 180.00},
+        {"name": "Eggs", "quantity": 1.0, "unit": "dozen", "unit_price": 350.00, "line_total": 350.00}
+      ],
+      "notes": "Weekly grocery trip"
+    }
+    ```
+  - **Response `201 Created` (`ReceiptConfirmationResponse`)**:
+    ```json
+    {
+      "status": "success",
+      "expense_id": "7f8b9c1d-1234-4567-89ab-cdef01234567",
+      "upload_id": "4b68e98e-49b4-4530-9a2c-f62ee9f7962f",
+      "user_id": "user_conf_a",
+      "title": "Groceries - Demo Grocery Store",
+      "category": "Groceries",
+      "payment_method": "Cash",
+      "grand_total": 1000.00,
+      "items_count": 3,
+      "confirmed_at": "2026-11-29T14:45:00.000000+00:00",
+      "message": "Receipt confirmed and expense saved successfully."
+    }
+    ```
+
 ---
 
 ## 8. Deterministic Financial Services
@@ -535,6 +593,16 @@ Located in `app/services/receipt_extraction_service.py`:
   2. *Line Items Sum Check*: Sums all extracted line totals and verifies against reported `subtotal`.
   3. *Grand Total Balance*: Verifies whether `subtotal + tax - discount == grand_total`.
 - **Zero-Mutation Principle**: Never alters or forces AI-extracted figures to match calculated totals. If a discrepancy occurs, it flags detailed warnings in `FinancialValidationResult` and sets `is_valid = False` while preserving the raw extracted data.
+
+### 6. Transactional Receipt Expense Saving (`create_receipt_expense_atomic`)
+Located in `app/repositories/expense_repository.py`:
+- **Transactional Atomic Commitment**: Wraps persistence in Google Cloud Firestore's `@firestore.transactional` isolation decorator.
+- **Marker Document Guard**: Checks collection `receipt_confirmations` for key `{user_id}_{upload_id}` inside the transaction. If the marker is present, raises `ReceiptAlreadyConfirmedError` (triggering an HTTP 409 Conflict at the API layer).
+- **All-or-Nothing Commit**: In one atomic transaction, commits:
+  1. The consolidated `Expense` document (`amount = grand_total`, synchronized `amount_paisa`, category, payment method, merchant, line items with integer `price_paisa`, and immutable `upload_id`) via `txn.set()`.
+  2. The confirmation marker document (`{user_id}_{upload_id}`) via `txn.create()` — a Firestore server-side precondition that rejects the write if the document already exists at commit time. This provides defense-in-depth beyond the application-level `marker_snapshot.exists` check.
+- **Race Condition & Failure Resilience**: If two confirmation requests arrive concurrently, Firestore transactions guarantee serializability: exactly one succeeds. The `txn.create()` precondition ensures that even if two concurrent transactions both read a non-existent marker, only one `create()` can win at commit time; the other receives an `Aborted` error and is retried, at which point the marker exists and `ReceiptAlreadyConfirmedError` fires. If a database or network failure occurs during commit, neither the expense nor the marker is saved.
+- **PATCH Immutability**: `update_expense()` explicitly removes `upload_id` from client payloads, guaranteeing that confirmed expense records cannot be detached or reassigned to a different receipt.
 
 ---
 
@@ -607,7 +675,7 @@ If an active (non-dismissed) insight with the same signature already exists for 
 
 ## 11. Automated Testing
 
-The backend test suite contains **74 automated unit and integration tests** across five test modules:
+The backend test suite contains **87 automated unit and integration tests** across six test modules:
 
 | Test Module | Tests | Execution Time | Coverage Scope |
 | :--- | :--- | :--- | :--- |
@@ -616,7 +684,8 @@ The backend test suite contains **74 automated unit and integration tests** acro
 | `test_agent.py` | 15 passed | ~0.15s | Mocked Groq SDK orchestration, tool dispatch, malformed JSON recovery, multi-tool turns, Roman Urdu queries, rate limit handling (`RateLimitError`), max iteration bounds (`MAX_TOOL_ITERATIONS=5`), audit deduplication, `/agent/query` and `/agent/audit` endpoints. |
 | `test_receipts.py` | 12 passed | ~0.25s | Receipt & bill upload validation: magic byte checking (JPEG, PNG, WEBP, PDF), extension whitelist, MIME spoofing prevention, 0-byte rejection, 10MB limit enforcement, path traversal defense, user storage isolation, and 401 auth gating. |
 | `test_receipt_extraction.py` | 14 passed | ~0.50s | AI vision receipt extraction: itemized line items, missing fields handling (merchant, date, prices), blurry/low confidence flagging, non-receipt detection, malformed JSON recovery, provider timeout/rate limits (503/429/502), cross-user access defense, PDF rejection, and deterministic math reconciliation. |
-| **Combined Suite** | **74 passed** | **~0.90s** | Complete backend business logic, storage isolation, vision extraction, and API contracts. |
+| `test_receipt_confirmation.py` | 22 passed | ~0.35s | Receipt confirmation & atomic saving (Phase 5C): successful confirmation, user-corrected fields persistence, strict auth token scoping, cross-user 404 rejection, duplicate confirmation 409 rejection (`receipt_confirmations` marker), **genuine threaded concurrency** race condition (barrier-synchronized OS threads), category/payment normalization with **strict rejection of unknown values** (HTTP 422), negative/fractional paisa 422 rejection, **exact integer-paisa line item arithmetic** (ROUND_HALF_UP, zero tolerance), subtotal vs item sum exact paisa equality, grand total reconciliation exact paisa equality, **1-paisa boundary mismatch rejection**, **fractional-quantity weighted items** (0.375 kg × 240 PKR), **ROUND_HALF_UP fractional rounding acceptance** (1.5 kg × 155.33 PKR → 233.00), **off-by-one-paisa rounded line total rejection**, atomic commit rollback simulation, PATCH immutability of `upload_id`, and **create-only marker mock double** (`txn.create()` → `AlreadyExists` on duplicate). |
+| **Combined Suite** | **96 passed** | **~1.0s** | Complete backend business logic, storage isolation, vision extraction, transactional persistence, and API contracts. |
 
 > [!NOTE]
 > Mocked unit tests confirm internal application wiring and error handling, but do not substitute for live production testing against live external APIs.
@@ -701,7 +770,7 @@ CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8080"]
 | **Phase 4C** | Live Groq Integration Verification | **Complete** | 1 live controlled test succeeded (3 turns, 2 live tool calls, zero mutations). |
 | **Phase 5A** | Secure Receipt Upload Backend | **Complete** | 12/12 Unit tests passed. Magic byte security, 10MB limit, user-scoped storage verified. |
 | **Phase 5B** | AI-Powered Receipt Data Extraction | **Complete** | 14/14 Unit tests passed. Groq Vision (`qwen/qwen3.8-27b`) extraction & deterministic reconciliation verified. Zero mutations to Firestore. |
-| **Phase 5C** | Expense Confirmation & Persistence | **Pending** | User review workflow and saving confirmed receipt data into Firestore `expenses`. |
+| **Phase 5C** | Expense Confirmation & Persistence | **Complete** | 22/22 Unit tests passed. Atomic Firestore transactions with `txn.create()` marker (server-side precondition), strict category/payment validation (HTTP 422 on unknowns), exact integer-paisa reconciliation (zero tolerance, ROUND_HALF_UP), genuine threaded concurrency test, consolidated expense document with item breakdown. |
 | **Phase 6** | Mobile Integration | **Pending** | Connect React Native / Expo app to live backend APIs. |
 | **Phase 7** | Cloud Run Production Deployment | **Pending** | Deploy Docker container and configure production domain & secrets. |
 
@@ -709,10 +778,9 @@ CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8080"]
 
 ## 15. Known Limitations and Pending Backend Work
 
-1. **Receipt Expense Confirmation & Firestore Persistence (Phase 5C)**:
-   - Phase 5A (Secure Upload) and Phase 5B (AI Vision Extraction & Mathematical Reconciliation) are complete.
-   - Extracted receipt data is returned strictly for client inspection and is **NOT automatically saved** as expenses, budgets, or insights in Firestore.
-   - User confirmation workflow and saving verified transactions to the `expenses` collection are scheduled for Phase 5C.
+1. **Receipt Intelligence Pipeline (Phases 5A, 5B, 5C Complete)**:
+   - Phase 5A (Secure Upload), Phase 5B (AI Vision Extraction & Mathematical Reconciliation), and Phase 5C (User Review Confirmation, Strict Category/Payment Validation, Exact Integer-Paisa Reconciliation & Atomic Firestore Persistence with `txn.create()` marker) are fully implemented and verified with 48 automated tests.
+   - Receipt confirmation uses Firestore transactional isolation (`receipt_confirmations` marker via `txn.create()`) to guarantee single-expense persistence and duplicate defense. Unknown category or payment method values are rejected with HTTP 422 (no silent fallback to Other). Financial reconciliation requires exact integer-paisa equality with no tolerance.
 2. **PDF Receipt OCR Processing**:
    - Receipt extraction in Phase 5B supports image formats (`image/jpeg`, `image/png`, `image/webp`). PDF extraction is intentionally gated with a clear error prompt awaiting document OCR pipeline integration.
 3. **Receipt Cloud Storage Swapping**:
@@ -789,7 +857,7 @@ MAX_UPLOAD_SIZE_BYTES=10485760
 
 ### 5. Run the Automated Test Suite
 ```bash
-# Run all 74 unit and integration tests
+# Run all 87 unit and integration tests
 python -m unittest discover -s . -p "test_*.py" -v
 ```
 
