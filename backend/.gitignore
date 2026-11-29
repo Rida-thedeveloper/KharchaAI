@@ -8,3 +8,4 @@ venv/
 .venv/
 service-account*.json
 credentials.json
+uploads/

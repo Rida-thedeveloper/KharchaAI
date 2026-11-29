@@ -16,11 +16,16 @@ class Settings(BaseSettings):
         validation_alias="FIRESTORE_DATABASE"
     )
     GROQ_MODEL: str = Field(default="openai/gpt-oss-20b", validation_alias="GROQ_MODEL")
+    GROQ_VISION_MODEL: str = Field(default="qwen/qwen3.8-27b", validation_alias="GROQ_VISION_MODEL")
     GROQ_API_KEY: Optional[str] = Field(default=None, validation_alias="GROQ_API_KEY")
     
     # Deprecated Gemini settings (preserved for backward compatibility if needed)
     GEMINI_MODEL: str = Field(default="gemini-flash-latest", validation_alias="GEMINI_MODEL")
     GEMINI_API_KEY: Optional[str] = Field(default=None, validation_alias="GEMINI_API_KEY")
+    
+    # Storage and Receipt Upload Settings
+    UPLOAD_DIR: str = Field(default="uploads/receipts", validation_alias="UPLOAD_DIR")
+    MAX_UPLOAD_SIZE_BYTES: int = Field(default=10 * 1024 * 1024, validation_alias="MAX_UPLOAD_SIZE_BYTES")  # 10 MB
     
     # Server Settings
     PORT: int = 8080
