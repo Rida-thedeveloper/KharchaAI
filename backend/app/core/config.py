@@ -15,7 +15,12 @@ class Settings(BaseSettings):
         default="ai-studio-b37eb05d-2f45-4588-b1e1-2f8cc6ffd363", 
         validation_alias="FIRESTORE_DATABASE"
     )
+    GROQ_MODEL: str = Field(default="openai/gpt-oss-20b", validation_alias="GROQ_MODEL")
+    GROQ_API_KEY: Optional[str] = Field(default=None, validation_alias="GROQ_API_KEY")
+    
+    # Deprecated Gemini settings (preserved for backward compatibility if needed)
     GEMINI_MODEL: str = Field(default="gemini-flash-latest", validation_alias="GEMINI_MODEL")
+    GEMINI_API_KEY: Optional[str] = Field(default=None, validation_alias="GEMINI_API_KEY")
     
     # Server Settings
     PORT: int = 8080

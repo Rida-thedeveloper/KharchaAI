@@ -91,6 +91,10 @@ class AuditorTools:
             as_of_date=now,
         )
 
+        overspent = status_result.get("overspent_categories", status_result.get("exceeded_categories", []))
+        pacing = status_result.get("pacing_alerts", status_result.get("pacing_alert_categories", []))
+        remaining = status_result.get("total_remaining_pkr", status_result.get("remaining_budget_pkr", 0.0))
+
         return {
             "status": "success",
             "user_id": self.user_id,
@@ -99,9 +103,12 @@ class AuditorTools:
             "overall_status": status_result.get("overall_status"),
             "total_budget_pkr": status_result.get("total_budget_pkr", 0.0),
             "total_spent_pkr": status_result.get("total_spent_pkr", 0.0),
-            "remaining_budget_pkr": status_result.get("remaining_budget_pkr", 0.0),
-            "exceeded_categories": status_result.get("exceeded_categories", []),
-            "pacing_alert_categories": status_result.get("pacing_alert_categories", []),
+            "remaining_budget_pkr": remaining,
+            "total_remaining_pkr": remaining,
+            "exceeded_categories": overspent,
+            "overspent_categories": overspent,
+            "pacing_alert_categories": pacing,
+            "pacing_alerts": pacing,
             "category_details": status_result.get("category_details", {}),
         }
 
