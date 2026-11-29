@@ -68,11 +68,15 @@ jobs:
         uses: softprops/action-gh-release@v2
         if: startsWith(github.ref, 'refs/heads/main')
         with:
-          tag_name: v1.0.0
-          name: "KharchaAI v1.0.0 (Android APK for Judges)"
+          tag_name: v1.0.1
+          name: "KharchaAI v1.0.1 (Android APK for Judges)"
           body: |
-            ## 📱 KharchaAI Android APK Release
+            ## 📱 KharchaAI Android APK Release (v1.0.1 - Crash Fix)
             **DevFest Pakistan 2026 Buildathon**
+
+            ### What's Fixed:
+            - Removed unreferenced native audio & camera binaries that caused startup crash.
+            - Cleaned native dependencies for rock-solid startup stability across all Android devices.
 
             ### Instructions for Judges & Testers:
             1. Download **`KharchaAI.apk`** below directly to your Android device.
@@ -81,5 +85,6 @@ jobs:
           files: build-output/KharchaAI.apk
           draft: false
           prerelease: false
+          make_latest: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -9,40 +9,12 @@
     "android": {
       "package": "com.devfest.kharchaai",
       "adaptiveIcon": {
-        "backgroundColor": "#0F5132",
+        "backgroundColor": "#102B5C",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "permissions": [
-        "android.permission.CAMERA",
-        "android.permission.RECORD_AUDIO",
-        "android.permission.READ_EXTERNAL_STORAGE",
-        "android.permission.WRITE_EXTERNAL_STORAGE"
-      ],
       "predictiveBackGestureEnabled": false
-    },
-    "plugins": [
-      [
-        "expo-image-picker",
-        {
-          "photosPermission": "KharchaAI needs access to your photos to scan receipts and bills."
-        }
-      ],
-      [
-        "expo-av",
-        {
-          "microphonePermission": "KharchaAI needs microphone access to record your voice expenses in Urdu."
-        }
-      ],
-      "expo-font",
-      [
-        "expo-splash-screen",
-        {
-          "backgroundColor": "#0F5132"
-        }
-      ]
-    ]
+    }
   }
 }
-
