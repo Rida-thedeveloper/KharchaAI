@@ -18,6 +18,7 @@ import { useTheme } from '../theme/ThemeContext';
 import { RADIUS, SPACING, TYPOGRAPHY, shadow } from '../theme/tokens';
 import { Breathe, FadeIn, Float, ND, PressableScale, hapticError, useShake } from '../motion';
 import { AmbientBackground, GradientButton, TextField } from '../ui';
+import { FONT } from '../theme/fonts';
 
 const FLOATERS: Array<{ emoji: string; top: string; left: string; size: number; delay: number }> = [
   { emoji: '🪙', top: '8%', left: '10%', size: 26, delay: 0 },
@@ -86,7 +87,7 @@ export const AuthScreen: React.FC = () => {
         <View key={floater.emoji} pointerEvents="none" style={[styles.floater, { top: floater.top as any, left: floater.left as any }]}>
           <FadeIn delay={floater.delay} from="scale">
             <Float distance={10} duration={3000 + floater.delay}>
-              <Text style={{ fontSize: floater.size, opacity: 0.85 }}>{floater.emoji}</Text>
+              <Text style={{ fontFamily: FONT.regular, fontSize: floater.size, opacity: 0.85 }}>{floater.emoji}</Text>
             </Float>
           </FadeIn>
         </View>
@@ -283,16 +284,16 @@ const styles = StyleSheet.create({
   logoText: {
     color: '#FFFFFF',
     fontSize: 44,
-    fontWeight: TYPOGRAPHY.fontWeights.black,
+    fontFamily: FONT.black,
     letterSpacing: -2,
   },
   brandName: {
     fontSize: 34,
-    fontWeight: TYPOGRAPHY.fontWeights.black,
+    fontFamily: FONT.black,
     letterSpacing: -1.2,
     marginTop: SPACING.lg,
   },
-  tagline: { fontSize: 14.5, fontWeight: TYPOGRAPHY.fontWeights.semibold, marginTop: 4 },
+  tagline: { fontSize: 14.5, fontFamily: FONT.semibold, marginTop: 4 },
   features: {
     flexDirection: 'row',
     justifyContent: 'center',
@@ -309,7 +310,7 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.full,
     borderWidth: 1,
   },
-  featureText: { fontSize: 12, fontWeight: TYPOGRAPHY.fontWeights.heavy },
+  featureText: { fontSize: 12, fontFamily: FONT.heavy },
   card: {
     borderRadius: RADIUS.xxl,
     borderWidth: 1,
@@ -330,19 +331,19 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   segmentTab: { flex: 1, alignItems: 'center', paddingVertical: 10 },
-  segmentText: { fontSize: 13, fontWeight: TYPOGRAPHY.fontWeights.heavy },
-  heading: { fontSize: 22, fontWeight: TYPOGRAPHY.fontWeights.black, letterSpacing: -0.5 },
-  subheading: { fontSize: 13, lineHeight: 19, marginTop: 4, marginBottom: SPACING.lg, fontWeight: TYPOGRAPHY.fontWeights.medium },
+  segmentText: { fontSize: 13, fontFamily: FONT.heavy },
+  heading: { fontSize: 22, fontFamily: FONT.black, letterSpacing: -0.5 },
+  subheading: { fontSize: 13, lineHeight: 19, marginTop: 4, marginBottom: SPACING.lg, fontFamily: FONT.medium },
   notice: {
     borderWidth: 1,
     borderRadius: RADIUS.md,
     padding: SPACING.md,
     marginBottom: SPACING.base,
   },
-  noticeTitle: { fontSize: 13, fontWeight: TYPOGRAPHY.fontWeights.heavy },
-  noticeText: { fontSize: 12, lineHeight: 17, marginTop: 4 },
+  noticeTitle: { fontSize: 13, fontFamily: FONT.heavy },
+  noticeText: { fontFamily: FONT.regular, fontSize: 12, lineHeight: 17, marginTop: 4 },
   loadingRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: SPACING.md },
-  loadingText: { fontSize: 13 },
+  loadingText: { fontFamily: FONT.regular, fontSize: 13 },
   eye: { position: 'absolute', right: 14, top: 39 },
   error: {
     flexDirection: 'row',
@@ -352,7 +353,7 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.md,
     marginBottom: SPACING.sm,
   },
-  errorText: { flex: 1, fontSize: 12.5, fontWeight: TYPOGRAPHY.fontWeights.semibold },
+  errorText: { flex: 1, fontSize: 12.5, fontFamily: FONT.semibold },
   privacy: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -360,5 +361,5 @@ const styles = StyleSheet.create({
     gap: 6,
     marginTop: SPACING.lg,
   },
-  privacyText: { fontSize: 12, fontWeight: TYPOGRAPHY.fontWeights.semibold },
+  privacyText: { fontSize: 12, fontFamily: FONT.semibold },
 });

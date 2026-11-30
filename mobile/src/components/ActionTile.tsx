@@ -5,6 +5,7 @@ import { useTheme } from '../theme/ThemeContext';
 import { RADIUS, SPACING, TYPOGRAPHY } from '../theme/tokens';
 import { PressableScale } from '../motion';
 import { IconBadge } from '../ui';
+import { FONT } from '../theme/fonts';
 
 interface ActionTileProps {
   title: string;
@@ -65,16 +66,16 @@ const styles = StyleSheet.create({
   },
   badgeText: {
     fontSize: 9,
-    fontWeight: TYPOGRAPHY.fontWeights.black,
+    fontFamily: FONT.black,
     letterSpacing: 0.4,
   },
   title: {
     fontSize: 13.5,
-    fontWeight: TYPOGRAPHY.fontWeights.heavy,
+    fontFamily: FONT.heavy,
   },
   subtitle: {
     fontSize: 11,
-    fontWeight: TYPOGRAPHY.fontWeights.semibold,
+    fontFamily: FONT.semibold,
     marginTop: 2,
   },
 });

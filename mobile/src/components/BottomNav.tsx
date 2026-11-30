@@ -6,6 +6,7 @@ import { useTheme } from '../theme/ThemeContext';
 import { RADIUS, TYPOGRAPHY, shadow } from '../theme/tokens';
 import { Breathe, ND, PressableScale, PulseRings } from '../motion';
 import type { AppLanguage } from '../utils/format';
+import { FONT } from '../theme/fonts';
 
 export type NavTab = 'home' | 'transactions' | 'grocery' | 'insights' | 'settings';
 
@@ -67,7 +68,7 @@ const NavItem: React.FC<{
         numberOfLines={1}
         style={[
           styles.label,
-          { color: active ? colors.primaryText : colors.textSecondary, fontWeight: active ? TYPOGRAPHY.fontWeights.heavy : TYPOGRAPHY.fontWeights.semibold },
+          { color: active ? colors.primaryText : colors.textSecondary, fontFamily: active ? FONT.heavy : FONT.semibold },
         ]}
       >
         {label}
@@ -188,6 +189,7 @@ const styles = StyleSheet.create({
     borderRadius: 15,
   },
   label: {
+    fontFamily: FONT.regular,
     fontSize: 10.5,
     letterSpacing: 0.1,
   },

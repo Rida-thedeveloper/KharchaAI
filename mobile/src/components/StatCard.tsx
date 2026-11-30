@@ -7,6 +7,7 @@ import { NUMERIC, RADIUS, SPACING, TYPOGRAPHY, shadow } from '../theme/tokens';
 import { AnimatedNumber, AnimatedProgressBar, Float, PressableScale, ProgressRing, Skeleton } from '../motion';
 import { daysLeftInMonth, money, pick, type AppLanguage } from '../utils/format';
 import type { BudgetStatus } from '../types/api';
+import { FONT } from '../theme/fonts';
 
 interface StatCardProps {
   totalSpent: number | null;
@@ -199,7 +200,7 @@ const styles = StyleSheet.create({
   labelText: {
     color: '#FFFFFF',
     fontSize: 10.5,
-    fontWeight: TYPOGRAPHY.fontWeights.heavy,
+    fontFamily: FONT.heavy,
     letterSpacing: 0.8,
   },
   eye: {
@@ -219,14 +220,14 @@ const styles = StyleSheet.create({
   amount: {
     color: '#FFFFFF',
     fontSize: 36,
-    fontWeight: TYPOGRAPHY.fontWeights.black,
+    fontFamily: FONT.black,
     letterSpacing: -1,
     fontVariant: ['tabular-nums'],
   },
   ofBudget: {
     color: 'rgba(255,255,255,0.8)',
     fontSize: 13,
-    fontWeight: TYPOGRAPHY.fontWeights.semibold,
+    fontFamily: FONT.semibold,
     marginTop: 2,
   },
   moodPill: {
@@ -240,21 +241,21 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.full,
     marginTop: SPACING.md,
   },
-  moodEmoji: { fontSize: 13 },
+  moodEmoji: { fontFamily: FONT.regular, fontSize: 13 },
   moodText: {
     color: '#FFFFFF',
     fontSize: 12,
-    fontWeight: TYPOGRAPHY.fontWeights.bold,
+    fontFamily: FONT.bold,
   },
   ringValue: {
     color: '#FFFFFF',
     fontSize: 20,
-    fontWeight: TYPOGRAPHY.fontWeights.black,
+    fontFamily: FONT.black,
   },
   ringLabel: {
     color: 'rgba(255,255,255,0.75)',
     fontSize: 10,
-    fontWeight: TYPOGRAPHY.fontWeights.bold,
+    fontFamily: FONT.bold,
     marginTop: -1,
   },
   statsRow: {
@@ -278,12 +279,12 @@ const styles = StyleSheet.create({
   statLabel: {
     color: 'rgba(255,255,255,0.75)',
     fontSize: 10.5,
-    fontWeight: TYPOGRAPHY.fontWeights.bold,
+    fontFamily: FONT.bold,
   },
   statValue: {
     color: '#FFFFFF',
     fontSize: 14.5,
-    fontWeight: TYPOGRAPHY.fontWeights.heavy,
+    fontFamily: FONT.heavy,
     marginTop: 3,
   },
   divider: {

@@ -16,6 +16,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
 import { RADIUS, SPACING, TYPOGRAPHY } from '../theme/tokens';
 import { ND, PressableScale } from '../motion';
+import { FONT } from '../theme/fonts';
 
 interface SheetProps {
   visible: boolean;
@@ -150,13 +151,13 @@ const styles = StyleSheet.create({
   headerText: { flex: 1 },
   title: {
     fontSize: 20,
-    fontWeight: TYPOGRAPHY.fontWeights.heavy,
+    fontFamily: FONT.heavy,
     letterSpacing: -0.4,
   },
   subtitle: {
     fontSize: 12.5,
     marginTop: 2,
-    fontWeight: TYPOGRAPHY.fontWeights.medium,
+    fontFamily: FONT.medium,
   },
   close: {
     width: 36,

@@ -5,6 +5,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useTheme } from '../theme/ThemeContext';
 import { ANDROID_SAFE_INSETS, RADIUS, SPACING, TYPOGRAPHY, shadow } from '../theme/tokens';
 import { ND, PressableScale, hapticError, hapticSuccess, hapticTap } from '../motion';
+import { FONT } from '../theme/fonts';
 
 type ToastKind = 'success' | 'error' | 'info';
 
@@ -196,9 +197,10 @@ const styles = StyleSheet.create({
   },
   toastTitle: {
     fontSize: 14.5,
-    fontWeight: TYPOGRAPHY.fontWeights.heavy,
+    fontFamily: FONT.heavy,
   },
   toastMessage: {
+    fontFamily: FONT.regular,
     fontSize: 12.5,
     marginTop: 2,
     lineHeight: 17,

@@ -8,6 +8,7 @@ import { NUMERIC, RADIUS, SPACING, TYPOGRAPHY } from '../theme/tokens';
 import { FadeIn, PressableScale, stagger } from '../motion';
 import { IconBadge } from '../ui';
 import { friendlyDate, money } from '../utils/format';
+import { FONT } from '../theme/fonts';
 
 interface TransactionRowProps {
   transaction: Transaction;
@@ -109,7 +110,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 14.5,
-    fontWeight: TYPOGRAPHY.fontWeights.heavy,
+    fontFamily: FONT.heavy,
     letterSpacing: -0.2,
   },
   metaRow: {
@@ -120,7 +121,7 @@ const styles = StyleSheet.create({
   },
   meta: {
     fontSize: 11.5,
-    fontWeight: TYPOGRAPHY.fontWeights.semibold,
+    fontFamily: FONT.semibold,
     flexShrink: 1,
   },
   dot: {
@@ -134,7 +135,7 @@ const styles = StyleSheet.create({
   },
   amount: {
     fontSize: 14.5,
-    fontWeight: TYPOGRAPHY.fontWeights.black,
+    fontFamily: FONT.black,
   },
   delete: {
     width: 26,

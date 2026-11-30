@@ -6,6 +6,7 @@ import { useTheme } from '../theme/ThemeContext';
 import { ANDROID_SAFE_INSETS, RADIUS, SPACING, TYPOGRAPHY, shadow } from '../theme/tokens';
 import { ND, PressableScale } from '../motion';
 import { greeting, type AppLanguage } from '../utils/format';
+import { FONT } from '../theme/fonts';
 
 export type { AppLanguage };
 
@@ -199,7 +200,7 @@ const styles = StyleSheet.create({
   },
   dateText: {
     fontSize: 11,
-    fontWeight: TYPOGRAPHY.fontWeights.bold,
+    fontFamily: FONT.bold,
   },
   langTrack: {
     flexDirection: 'row',
@@ -224,7 +225,7 @@ const styles = StyleSheet.create({
   },
   langText: {
     fontSize: 11,
-    fontWeight: TYPOGRAPHY.fontWeights.heavy,
+    fontFamily: FONT.heavy,
   },
   mainRow: {
     flexDirection: 'row',
@@ -245,7 +246,7 @@ const styles = StyleSheet.create({
   avatarText: {
     color: '#FFFFFF',
     fontSize: 15,
-    fontWeight: TYPOGRAPHY.fontWeights.black,
+    fontFamily: FONT.black,
     letterSpacing: 0.5,
   },
   onlineDot: {
@@ -263,11 +264,11 @@ const styles = StyleSheet.create({
   },
   greeting: {
     fontSize: 12.5,
-    fontWeight: TYPOGRAPHY.fontWeights.semibold,
+    fontFamily: FONT.semibold,
   },
   title: {
     fontSize: 23,
-    fontWeight: TYPOGRAPHY.fontWeights.black,
+    fontFamily: FONT.black,
     letterSpacing: -0.6,
   },
   iconButton: {

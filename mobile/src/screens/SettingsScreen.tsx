@@ -10,6 +10,7 @@ import { AnimatedProgressBar, FadeIn, Float, PressableScale, hapticError, haptic
 import { Card, Chip, Dialog, ErrorBanner, GradientButton, IconBadge, SectionHeader, TextField } from '../ui';
 import { money } from '../utils/format';
 import type { Budget, BudgetStatus, ExpenseCategory as ApiExpenseCategory } from '../types/api';
+import { FONT } from '../theme/fonts';
 
 const BUDGET_CATEGORIES: ApiExpenseCategory[] = [
   'Groceries', 'Electricity', 'Gas', 'Water', 'Fuel & Transport',
@@ -416,9 +417,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarText: { color: '#FFFFFF', fontSize: 24, fontWeight: TYPOGRAPHY.fontWeights.black },
-  profileName: { color: '#FFFFFF', fontSize: 20, fontWeight: TYPOGRAPHY.fontWeights.black, letterSpacing: -0.4 },
-  profileEmail: { color: 'rgba(255,255,255,0.8)', fontSize: 12.5, marginTop: 2, fontWeight: TYPOGRAPHY.fontWeights.semibold },
+  avatarText: { color: '#FFFFFF', fontSize: 24, fontFamily: FONT.black },
+  profileName: { color: '#FFFFFF', fontSize: 20, fontFamily: FONT.black, letterSpacing: -0.4 },
+  profileEmail: { color: 'rgba(255,255,255,0.8)', fontSize: 12.5, marginTop: 2, fontFamily: FONT.semibold },
   memberPill: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -430,7 +431,7 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.full,
     marginTop: SPACING.sm,
   },
-  memberText: { color: '#FFFFFF', fontSize: 10.5, fontWeight: TYPOGRAPHY.fontWeights.heavy },
+  memberText: { color: '#FFFFFF', fontSize: 10.5, fontFamily: FONT.heavy },
   themeRow: { flexDirection: 'row', gap: SPACING.sm },
   themeCard: {
     flex: 1,
@@ -457,7 +458,7 @@ const styles = StyleSheet.create({
   previewBar: { height: 14, borderRadius: 5 },
   previewLine: { height: 6, borderRadius: 3, width: '80%' },
   themeLabelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, marginTop: 8 },
-  themeLabel: { fontSize: 12.5, fontWeight: TYPOGRAPHY.fontWeights.heavy },
+  themeLabel: { fontSize: 12.5, fontFamily: FONT.heavy },
   themeCheck: {
     position: 'absolute',
     top: -6,
@@ -475,10 +476,10 @@ const styles = StyleSheet.create({
     padding: SPACING.md,
     borderRadius: RADIUS.lg,
   },
-  totalLabel: { fontSize: 12, fontWeight: TYPOGRAPHY.fontWeights.bold },
-  totalValue: { fontSize: 20, fontWeight: TYPOGRAPHY.fontWeights.black, marginTop: 1 },
-  totalPct: { fontSize: 18, fontWeight: TYPOGRAPHY.fontWeights.black },
-  note: { fontSize: 12.5, lineHeight: 18, marginTop: SPACING.md, fontWeight: TYPOGRAPHY.fontWeights.semibold },
+  totalLabel: { fontSize: 12, fontFamily: FONT.bold },
+  totalValue: { fontSize: 20, fontFamily: FONT.black, marginTop: 1 },
+  totalPct: { fontSize: 18, fontFamily: FONT.black },
+  note: { fontSize: 12.5, lineHeight: 18, marginTop: SPACING.md, fontFamily: FONT.semibold },
   budgetRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -487,9 +488,9 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
   },
   budgetTop: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
-  budgetName: { fontSize: 13.5, fontWeight: TYPOGRAPHY.fontWeights.heavy, flexShrink: 1 },
-  budgetLimit: { fontSize: 13.5, fontWeight: TYPOGRAPHY.fontWeights.black },
-  budgetSpent: { fontSize: 11, fontWeight: TYPOGRAPHY.fontWeights.semibold, marginTop: 4 },
+  budgetName: { fontSize: 13.5, fontFamily: FONT.heavy, flexShrink: 1 },
+  budgetLimit: { fontSize: 13.5, fontFamily: FONT.black },
+  budgetSpent: { fontSize: 11, fontFamily: FONT.semibold, marginTop: 4 },
   budgetActions: { gap: 6 },
   smallBtn: { width: 30, height: 30, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   form: {
@@ -498,22 +499,22 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     padding: SPACING.md,
   },
-  formTitle: { fontSize: 14, fontWeight: TYPOGRAPHY.fontWeights.heavy, marginBottom: SPACING.md },
+  formTitle: { fontSize: 14, fontFamily: FONT.heavy, marginBottom: SPACING.md },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: SPACING.md },
   formRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
   cancelEdit: { alignSelf: 'center', paddingTop: SPACING.md },
-  cancelEditText: { fontSize: 12.5, fontWeight: TYPOGRAPHY.fontWeights.bold },
-  formError: { marginTop: SPACING.sm, fontSize: 12.5, fontWeight: TYPOGRAPHY.fontWeights.semibold },
+  cancelEditText: { fontSize: 12.5, fontFamily: FONT.bold },
+  formError: { marginTop: SPACING.sm, fontSize: 12.5, fontFamily: FONT.semibold },
   prefRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: SPACING.md,
     padding: SPACING.base,
   },
-  prefTitle: { fontSize: 14, fontWeight: TYPOGRAPHY.fontWeights.heavy },
-  prefDesc: { fontSize: 11.5, marginTop: 2, fontWeight: TYPOGRAPHY.fontWeights.medium },
+  prefTitle: { fontSize: 14, fontFamily: FONT.heavy },
+  prefDesc: { fontSize: 11.5, marginTop: 2, fontFamily: FONT.medium },
   about: { alignItems: 'center', marginTop: SPACING.xxl, gap: 4 },
-  aboutBrand: { fontSize: 22, fontWeight: TYPOGRAPHY.fontWeights.black, letterSpacing: -0.6 },
-  aboutTag: { fontSize: 12.5, fontWeight: TYPOGRAPHY.fontWeights.bold },
-  aboutVersion: { fontSize: 11, fontWeight: TYPOGRAPHY.fontWeights.medium },
+  aboutBrand: { fontSize: 22, fontFamily: FONT.black, letterSpacing: -0.6 },
+  aboutTag: { fontSize: 12.5, fontFamily: FONT.bold },
+  aboutVersion: { fontSize: 11, fontFamily: FONT.medium },
 });

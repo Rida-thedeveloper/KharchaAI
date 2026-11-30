@@ -12,6 +12,7 @@ import { ANDROID_SAFE_INSETS, NUMERIC, RADIUS, SPACING, TYPOGRAPHY, shadow } fro
 import { AnimatedNumber, FadeIn, Skeleton } from '../motion';
 import { Dialog, EmptyState, ErrorBanner, GradientButton, IconBadge, TextField } from '../ui';
 import { friendlyDate, money, parseDate, startOfDay } from '../utils/format';
+import { FONT } from '../theme/fonts';
 
 interface TransactionsScreenProps {
   transactions: Transaction[];
@@ -239,20 +240,20 @@ const styles = StyleSheet.create({
   bannerLabel: {
     color: 'rgba(255,255,255,0.85)',
     fontSize: 10.5,
-    fontWeight: TYPOGRAPHY.fontWeights.black,
+    fontFamily: FONT.black,
     letterSpacing: 1,
   },
   bannerAmount: {
     color: '#FFFFFF',
     fontSize: 30,
-    fontWeight: TYPOGRAPHY.fontWeights.black,
+    fontFamily: FONT.black,
     letterSpacing: -0.8,
     marginTop: 4,
   },
   bannerSub: {
     color: 'rgba(255,255,255,0.8)',
     fontSize: 12,
-    fontWeight: TYPOGRAPHY.fontWeights.semibold,
+    fontFamily: FONT.semibold,
     marginTop: 2,
   },
   group: { marginBottom: SPACING.sm },
@@ -265,23 +266,23 @@ const styles = StyleSheet.create({
   },
   groupLabel: {
     fontSize: 13,
-    fontWeight: TYPOGRAPHY.fontWeights.black,
+    fontFamily: FONT.black,
   },
   groupLine: { flex: 1, height: 1 },
   groupTotal: {
     fontSize: 12,
-    fontWeight: TYPOGRAPHY.fontWeights.bold,
+    fontFamily: FONT.bold,
   },
   hint: {
     textAlign: 'center',
     fontSize: 11.5,
-    fontWeight: TYPOGRAPHY.fontWeights.semibold,
+    fontFamily: FONT.semibold,
     marginTop: SPACING.sm,
   },
   deleteError: {
     marginTop: SPACING.md,
     fontSize: 12.5,
     textAlign: 'center',
-    fontWeight: TYPOGRAPHY.fontWeights.semibold,
+    fontFamily: FONT.semibold,
   },
 });

@@ -21,6 +21,7 @@ import type {
   ReceiptExtractionResponse,
   ReceiptUploadResponse,
 } from '../types/api';
+import { FONT } from '../theme/fonts';
 
 interface ScanScreenProps {
   onConfirmReceipt: (uploadId: string, request: ReceiptConfirmationRequest) => Promise<void>;
@@ -651,7 +652,7 @@ const styles = StyleSheet.create({
   },
   segmentText: {
     fontSize: 12.5,
-    fontWeight: TYPOGRAPHY.fontWeights.heavy,
+    fontFamily: FONT.heavy,
   },
   stepper: {
     flexDirection: 'row',
@@ -666,7 +667,7 @@ const styles = StyleSheet.create({
   },
   stepLabel: {
     fontSize: 10.5,
-    fontWeight: TYPOGRAPHY.fontWeights.heavy,
+    fontFamily: FONT.heavy,
   },
   stepLine: {
     flex: 1,
@@ -702,9 +703,10 @@ const styles = StyleSheet.create({
   vfTitle: {
     color: '#FFFFFF',
     fontSize: 19,
-    fontWeight: TYPOGRAPHY.fontWeights.black,
+    fontFamily: FONT.black,
   },
   vfHint: {
+    fontFamily: FONT.regular,
     color: 'rgba(255,255,255,0.65)',
     fontSize: 12.5,
     lineHeight: 18,
@@ -731,7 +733,7 @@ const styles = StyleSheet.create({
   vfTotal: {
     color: '#2EE6A6',
     fontSize: 18,
-    fontWeight: TYPOGRAPHY.fontWeights.black,
+    fontFamily: FONT.black,
   },
   imageWrap: {
     height: 220,
@@ -753,7 +755,7 @@ const styles = StyleSheet.create({
   processingText: {
     color: '#FFFFFF',
     fontSize: 13,
-    fontWeight: TYPOGRAPHY.fontWeights.bold,
+    fontFamily: FONT.bold,
   },
   vfActions: {
     alignItems: 'center',
@@ -769,7 +771,7 @@ const styles = StyleSheet.create({
   linkText: {
     color: 'rgba(255,255,255,0.75)',
     fontSize: 12.5,
-    fontWeight: TYPOGRAPHY.fontWeights.bold,
+    fontFamily: FONT.bold,
   },
   reviewHead: {
     flexDirection: 'row',
@@ -779,12 +781,12 @@ const styles = StyleSheet.create({
   },
   reviewKicker: {
     fontSize: 10,
-    fontWeight: TYPOGRAPHY.fontWeights.black,
+    fontFamily: FONT.black,
     letterSpacing: 1,
   },
   reviewTotal: {
     fontSize: 26,
-    fontWeight: TYPOGRAPHY.fontWeights.black,
+    fontFamily: FONT.black,
     letterSpacing: -0.6,
   },
   notice: {
@@ -795,7 +797,7 @@ const styles = StyleSheet.create({
   noticeText: {
     fontSize: 12.5,
     lineHeight: 18,
-    fontWeight: TYPOGRAPHY.fontWeights.semibold,
+    fontFamily: FONT.semibold,
   },
   twoFields: {
     flexDirection: 'row',
@@ -803,7 +805,7 @@ const styles = StyleSheet.create({
   },
   fieldLabel: {
     fontSize: 12,
-    fontWeight: TYPOGRAPHY.fontWeights.bold,
+    fontFamily: FONT.bold,
     marginLeft: 4,
   },
   chipRow: {
@@ -822,7 +824,7 @@ const styles = StyleSheet.create({
   },
   itemsTitle: {
     fontSize: 15,
-    fontWeight: TYPOGRAPHY.fontWeights.heavy,
+    fontFamily: FONT.heavy,
   },
   addLine: {
     flexDirection: 'row',
@@ -834,7 +836,7 @@ const styles = StyleSheet.create({
   },
   addLineText: {
     fontSize: 12,
-    fontWeight: TYPOGRAPHY.fontWeights.heavy,
+    fontFamily: FONT.heavy,
   },
   itemCard: {
     borderRadius: RADIUS.lg,
@@ -858,7 +860,7 @@ const styles = StyleSheet.create({
   },
   itemNumText: {
     fontSize: 12,
-    fontWeight: TYPOGRAPHY.fontWeights.black,
+    fontFamily: FONT.black,
   },
   voiceCard: {
     gap: SPACING.md,
@@ -870,9 +872,10 @@ const styles = StyleSheet.create({
   },
   voiceTitle: {
     fontSize: 14.5,
-    fontWeight: TYPOGRAPHY.fontWeights.heavy,
+    fontFamily: FONT.heavy,
   },
   voiceSub: {
+    fontFamily: FONT.regular,
     fontSize: 12,
     fontStyle: 'italic',
     marginTop: 2,

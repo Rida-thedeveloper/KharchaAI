@@ -3,6 +3,7 @@ import { Animated, Modal, Pressable, StyleSheet, Text, View } from 'react-native
 import { useTheme } from '../theme/ThemeContext';
 import { RADIUS, SPACING, TYPOGRAPHY } from '../theme/tokens';
 import { ND } from '../motion';
+import { FONT } from '../theme/fonts';
 
 interface DialogProps {
   visible: boolean;
@@ -78,11 +79,12 @@ const styles = StyleSheet.create({
   icon: { marginBottom: SPACING.md },
   title: {
     fontSize: 19,
-    fontWeight: TYPOGRAPHY.fontWeights.heavy,
+    fontFamily: FONT.heavy,
     textAlign: 'center',
     letterSpacing: -0.3,
   },
   message: {
+    fontFamily: FONT.regular,
     marginTop: SPACING.sm,
     fontSize: 13.5,
     lineHeight: 20,

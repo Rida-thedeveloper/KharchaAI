@@ -68,6 +68,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { apiClient, ApiError } from './src/services/apiClient';
 
 
+import { FONT, FONT_ASSETS } from './src/theme/fonts';
+import { useFonts } from 'expo-font';
 import type {
   Expense,
   ExpenseCreate,
@@ -125,6 +127,9 @@ function toApiCategory(category: Transaction['category']): ApiExpenseCategory {
 }
 
 export default function App() {
+  const [fontsLoaded, fontError] = useFonts(FONT_ASSETS);
+  // Hold the first frame until Plus Jakarta Sans is ready (falls through on error).
+  if (!fontsLoaded && !fontError) return <View style={{ flex: 1, backgroundColor: '#090A13' }} />;
   return (
     <ThemeProvider>
       <AppFrame />
@@ -766,11 +771,11 @@ const styles = StyleSheet.create({
   splashLogoText: {
     color: '#FFFFFF',
     fontSize: 42,
-    fontWeight: '900',
+    fontFamily: FONT.black,
   },
   authLoadingText: {
     fontSize: 14,
-    fontWeight: '600',
+    fontFamily: FONT.semibold,
   },
   safeContainer: {
     flex: 1,

@@ -5,6 +5,7 @@ import { useTheme } from '../theme/ThemeContext';
 import { NUMERIC, RADIUS, TYPOGRAPHY } from '../theme/tokens';
 import { AnimatedNumber, PressableScale } from '../motion';
 import { compactMoney, money } from '../utils/format';
+import { FONT } from '../theme/fonts';
 
 export interface DonutSegment {
   label: string;
@@ -153,19 +154,19 @@ const styles = StyleSheet.create({
   },
   centerLabel: {
     fontSize: 11,
-    fontWeight: TYPOGRAPHY.fontWeights.bold,
+    fontFamily: FONT.bold,
     textTransform: 'uppercase',
     letterSpacing: 0.6,
   },
   centerValue: {
     fontSize: 20,
-    fontWeight: TYPOGRAPHY.fontWeights.black,
+    fontFamily: FONT.black,
     letterSpacing: -0.5,
     marginTop: 2,
   },
   centerPct: {
     fontSize: 12,
-    fontWeight: TYPOGRAPHY.fontWeights.heavy,
+    fontFamily: FONT.heavy,
   },
   legend: {
     flex: 1,
@@ -187,20 +188,20 @@ const styles = StyleSheet.create({
   },
   legendLabel: {
     fontSize: 12.5,
-    fontWeight: TYPOGRAPHY.fontWeights.bold,
+    fontFamily: FONT.bold,
   },
   legendAmount: {
     fontSize: 11,
-    fontWeight: TYPOGRAPHY.fontWeights.semibold,
+    fontFamily: FONT.semibold,
     marginTop: 1,
   },
   legendPct: {
     fontSize: 12.5,
-    fontWeight: TYPOGRAPHY.fontWeights.heavy,
+    fontFamily: FONT.heavy,
   },
   more: {
     fontSize: 11,
-    fontWeight: TYPOGRAPHY.fontWeights.semibold,
+    fontFamily: FONT.semibold,
     paddingLeft: 8,
   },
 });

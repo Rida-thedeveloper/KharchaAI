@@ -14,6 +14,7 @@ import { AnimatedNumber, FadeIn, Float, PressableScale, Skeleton } from '../moti
 import { Card, EmptyState, ErrorBanner, SectionHeader } from '../ui';
 import { loggingStreak, money, parseDate, pick, startOfDay, type AppLanguage } from '../utils/format';
 import type { MonthlyExpenseSummary, BudgetStatus } from '../types/api';
+import { FONT } from '../theme/fonts';
 
 interface HomeScreenProps {
   summary: MonthlyExpenseSummary | null;
@@ -131,7 +132,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         <Card style={styles.duoCard}>
           <View style={styles.duoHead}>
             <View style={[styles.duoIcon, { backgroundColor: colors.saffronSoft }]}>
-              <Text style={{ fontSize: 13 }}>🔥</Text>
+              <Text style={{ fontFamily: FONT.regular, fontSize: 13 }}>🔥</Text>
             </View>
             <Text style={[styles.duoLabel, { color: colors.textSecondary }]}>{L('Hisab streak', 'Logging streak', 'تسلسل')}</Text>
           </View>
@@ -186,7 +187,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             >
               <Float distance={4}>
                 <View style={[styles.tipBot, { backgroundColor: colors.surface }]}>
-                  <Text style={{ fontSize: 22 }}>🤖</Text>
+                  <Text style={{ fontFamily: FONT.regular, fontSize: 22 }}>🤖</Text>
                 </View>
               </Float>
               <View style={{ flex: 1 }}>
@@ -270,17 +271,17 @@ const styles = StyleSheet.create({
   },
   duoLabel: {
     fontSize: 12,
-    fontWeight: TYPOGRAPHY.fontWeights.bold,
+    fontFamily: FONT.bold,
     flexShrink: 1,
   },
   duoValue: {
     fontSize: 20,
-    fontWeight: TYPOGRAPHY.fontWeights.black,
+    fontFamily: FONT.black,
     letterSpacing: -0.4,
   },
   duoUnit: {
     fontSize: 13,
-    fontWeight: TYPOGRAPHY.fontWeights.bold,
+    fontFamily: FONT.bold,
   },
   skeletonRow: {
     flexDirection: 'row',
@@ -308,13 +309,13 @@ const styles = StyleSheet.create({
   },
   tipKicker: {
     fontSize: 10,
-    fontWeight: TYPOGRAPHY.fontWeights.black,
+    fontFamily: FONT.black,
     letterSpacing: 1,
     marginBottom: 3,
   },
   tipText: {
     fontSize: 13,
     lineHeight: 19,
-    fontWeight: TYPOGRAPHY.fontWeights.semibold,
+    fontFamily: FONT.semibold,
   },
 });

@@ -8,6 +8,7 @@ import { getCategoryMeta } from '../theme/categories';
 import { RADIUS, SPACING, TYPOGRAPHY } from '../theme/tokens';
 import { PressableScale, hapticError, useShake } from '../motion';
 import { Chip, GradientButton, IconBadge, Sheet, TextField } from '../ui';
+import { FONT } from '../theme/fonts';
 
 interface EditExpenseModalProps {
   expense: Expense | null;
@@ -177,7 +178,7 @@ const styles = StyleSheet.create({
   group: { marginBottom: SPACING.base },
   label: {
     fontSize: 12,
-    fontWeight: TYPOGRAPHY.fontWeights.bold,
+    fontFamily: FONT.bold,
     marginBottom: 8,
     marginLeft: 4,
   },
@@ -196,7 +197,7 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: RADIUS.full,
   },
-  addItemText: { fontSize: 12, fontWeight: TYPOGRAPHY.fontWeights.heavy },
+  addItemText: { fontSize: 12, fontFamily: FONT.heavy },
   itemCard: {
     borderWidth: 1,
     borderRadius: RADIUS.lg,
@@ -205,7 +206,7 @@ const styles = StyleSheet.create({
     marginBottom: SPACING.sm,
   },
   itemTop: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 },
-  itemIndex: { fontSize: 11, fontWeight: TYPOGRAPHY.fontWeights.heavy },
+  itemIndex: { fontSize: 11, fontFamily: FONT.heavy },
   error: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -213,5 +214,5 @@ const styles = StyleSheet.create({
     padding: SPACING.md,
     borderRadius: RADIUS.md,
   },
-  errorText: { flex: 1, fontSize: 12.5, fontWeight: TYPOGRAPHY.fontWeights.semibold },
+  errorText: { flex: 1, fontSize: 12.5, fontFamily: FONT.semibold },
 });

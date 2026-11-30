@@ -7,6 +7,7 @@ import { RADIUS, SPACING, TYPOGRAPHY } from '../theme/tokens';
 import { PressableScale, hapticError, useShake } from '../motion';
 import { Chip, GradientButton, IconBadge, Sheet, TextField } from '../ui';
 import { ExpenseCategory, Transaction } from '../types';
+import { FONT } from '../theme/fonts';
 
 interface AddExpenseModalProps {
   visible: boolean;
@@ -184,7 +185,7 @@ const styles = StyleSheet.create({
   },
   amountLabel: {
     fontSize: 10.5,
-    fontWeight: TYPOGRAPHY.fontWeights.heavy,
+    fontFamily: FONT.heavy,
     letterSpacing: 1,
     marginBottom: SPACING.sm,
   },
@@ -195,7 +196,7 @@ const styles = StyleSheet.create({
   },
   sectionLabel: {
     fontSize: 12,
-    fontWeight: TYPOGRAPHY.fontWeights.bold,
+    fontFamily: FONT.bold,
     marginBottom: 8,
     marginLeft: 4,
   },
@@ -216,7 +217,7 @@ const styles = StyleSheet.create({
   },
   catText: {
     fontSize: 11.5,
-    fontWeight: TYPOGRAPHY.fontWeights.bold,
+    fontFamily: FONT.bold,
   },
   check: {
     position: 'absolute',
@@ -238,6 +239,6 @@ const styles = StyleSheet.create({
   errorText: {
     flex: 1,
     fontSize: 12.5,
-    fontWeight: TYPOGRAPHY.fontWeights.semibold,
+    fontFamily: FONT.semibold,
   },
 });

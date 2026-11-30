@@ -17,6 +17,7 @@ import { useTheme } from '../theme/ThemeContext';
 import { RADIUS, SPACING, TYPOGRAPHY, shadow } from '../theme/tokens';
 import Svg, { Circle as SvgCircle, Defs, RadialGradient, Stop } from 'react-native-svg';
 import { Float, ND, PressableScale } from '../motion';
+import { FONT } from '../theme/fonts';
 
 export * from './Sheet';
 export * from './Feedback';
@@ -136,7 +137,7 @@ export const GradientButton: React.FC<{
       <Text
         numberOfLines={1}
         style={[
-          { fontSize, fontWeight: TYPOGRAPHY.fontWeights.heavy, color: variant === 'solid' ? '#FFFFFF' : colors.primaryText, letterSpacing: 0.2 },
+          { fontSize, fontFamily: FONT.heavy, color: variant === 'solid' ? '#FFFFFF' : colors.primaryText, letterSpacing: 0.2 },
           textStyle,
         ]}
       >
@@ -345,7 +346,7 @@ export const TextField: React.FC<TextInputProps & {
           style={[
             styles.fieldInput,
             { color: colors.text },
-            big && { fontSize: 28, fontWeight: TYPOGRAPHY.fontWeights.heavy },
+            big && { fontSize: 28, fontFamily: FONT.heavy },
             inputProps.multiline && { minHeight: 72, textAlignVertical: 'top', paddingTop: 12 },
             style,
           ]}
@@ -445,7 +446,7 @@ const styles = StyleSheet.create({
   },
   chipText: {
     fontSize: 12.5,
-    fontWeight: TYPOGRAPHY.fontWeights.bold,
+    fontFamily: FONT.bold,
   },
   chipTrailing: {
     paddingHorizontal: 6,
@@ -454,7 +455,7 @@ const styles = StyleSheet.create({
   },
   chipTrailingText: {
     fontSize: 10.5,
-    fontWeight: TYPOGRAPHY.fontWeights.heavy,
+    fontFamily: FONT.heavy,
   },
   sectionHeader: {
     flexDirection: 'row',
@@ -465,13 +466,13 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontSize: 18,
-    fontWeight: TYPOGRAPHY.fontWeights.heavy,
+    fontFamily: FONT.heavy,
     letterSpacing: -0.3,
   },
   sectionSubtitle: {
     fontSize: 12,
     marginTop: 2,
-    fontWeight: TYPOGRAPHY.fontWeights.medium,
+    fontFamily: FONT.medium,
   },
   sectionAction: {
     flexDirection: 'row',
@@ -483,7 +484,7 @@ const styles = StyleSheet.create({
   },
   sectionActionText: {
     fontSize: 12,
-    fontWeight: TYPOGRAPHY.fontWeights.bold,
+    fontFamily: FONT.bold,
   },
   empty: {
     alignItems: 'center',
@@ -494,10 +495,11 @@ const styles = StyleSheet.create({
   emptyTitle: {
     marginTop: SPACING.md,
     fontSize: 16,
-    fontWeight: TYPOGRAPHY.fontWeights.heavy,
+    fontFamily: FONT.heavy,
     textAlign: 'center',
   },
   emptyMessage: {
+    fontFamily: FONT.regular,
     fontSize: 13,
     lineHeight: 19,
     textAlign: 'center',
@@ -514,7 +516,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 12.5,
     lineHeight: 18,
-    fontWeight: TYPOGRAPHY.fontWeights.semibold,
+    fontFamily: FONT.semibold,
   },
   retryPill: {
     flexDirection: 'row',
@@ -527,11 +529,11 @@ const styles = StyleSheet.create({
   retryPillText: {
     color: '#FFFFFF',
     fontSize: 11,
-    fontWeight: TYPOGRAPHY.fontWeights.heavy,
+    fontFamily: FONT.heavy,
   },
   fieldLabel: {
     fontSize: 12,
-    fontWeight: TYPOGRAPHY.fontWeights.bold,
+    fontFamily: FONT.bold,
     marginBottom: 7,
     marginLeft: 4,
     letterSpacing: 0.2,
@@ -547,12 +549,12 @@ const styles = StyleSheet.create({
   },
   fieldPrefix: {
     fontSize: 15,
-    fontWeight: TYPOGRAPHY.fontWeights.heavy,
+    fontFamily: FONT.heavy,
   },
   fieldInput: {
     flex: 1,
     fontSize: 15,
-    fontWeight: TYPOGRAPHY.fontWeights.semibold,
+    fontFamily: FONT.semibold,
     paddingVertical: 10,
     minWidth: 0,
     outlineStyle: 'none',
@@ -573,7 +575,7 @@ const styles = StyleSheet.create({
   },
   tagText: {
     fontSize: 10.5,
-    fontWeight: TYPOGRAPHY.fontWeights.heavy,
+    fontFamily: FONT.heavy,
     letterSpacing: 0.3,
   },
 });

@@ -8,6 +8,7 @@ import { ANDROID_SAFE_INSETS, NUMERIC, RADIUS, SPACING, TYPOGRAPHY, shadow } fro
 import { FadeIn, ND, PressableScale, ProgressRing, hapticError, hapticSuccess, stagger, useShake } from '../motion';
 import { Chip, EmptyState, TextField, useFeedback } from '../ui';
 import { money } from '../utils/format';
+import { FONT } from '../theme/fonts';
 
 interface GroceryScreenProps {
   groceryItems: GroceryItem[];
@@ -177,7 +178,7 @@ export const GroceryScreen: React.FC<GroceryScreenProps> = ({
                 }}
                 style={[styles.suggestion, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}
               >
-                <Text style={{ fontSize: 16 }}>{sug.emoji}</Text>
+                <Text style={{ fontFamily: FONT.regular, fontSize: 16 }}>{sug.emoji}</Text>
                 <Text style={[styles.suggestionText, { color: colors.text }]} numberOfLines={1}>
                   {sug.name}
                 </Text>
@@ -269,13 +270,13 @@ const styles = StyleSheet.create({
   heroKicker: {
     color: 'rgba(59,29,0,0.7)',
     fontSize: 10.5,
-    fontWeight: TYPOGRAPHY.fontWeights.black,
+    fontFamily: FONT.black,
     letterSpacing: 1,
   },
   heroTitle: {
     color: '#2A1400',
     fontSize: 23,
-    fontWeight: TYPOGRAPHY.fontWeights.black,
+    fontFamily: FONT.black,
     letterSpacing: -0.5,
     marginTop: 4,
   },
@@ -290,9 +291,9 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.full,
     marginTop: SPACING.md,
   },
-  budgetPillText: { color: '#3B1D00', fontSize: 12, fontWeight: TYPOGRAPHY.fontWeights.heavy },
-  ringValue: { color: '#2A1400', fontSize: 18, fontWeight: TYPOGRAPHY.fontWeights.black },
-  ringLabel: { color: 'rgba(42,20,0,0.7)', fontSize: 10, fontWeight: TYPOGRAPHY.fontWeights.bold },
+  budgetPillText: { color: '#3B1D00', fontSize: 12, fontFamily: FONT.heavy },
+  ringValue: { color: '#2A1400', fontSize: 18, fontFamily: FONT.black },
+  ringLabel: { color: 'rgba(42,20,0,0.7)', fontSize: 10, fontFamily: FONT.bold },
   heroStats: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -302,15 +303,15 @@ const styles = StyleSheet.create({
     paddingVertical: SPACING.md,
   },
   stat: { flex: 1, alignItems: 'center', paddingHorizontal: 4 },
-  statLabel: { color: 'rgba(42,20,0,0.7)', fontSize: 11, fontWeight: TYPOGRAPHY.fontWeights.bold },
-  statValue: { color: '#2A1400', fontSize: 14.5, fontWeight: TYPOGRAPHY.fontWeights.black, marginTop: 2 },
+  statLabel: { color: 'rgba(42,20,0,0.7)', fontSize: 11, fontFamily: FONT.bold },
+  statValue: { color: '#2A1400', fontSize: 14.5, fontFamily: FONT.black, marginTop: 2 },
   statDivider: { width: 1, height: 26, backgroundColor: 'rgba(42,20,0,0.15)' },
   addCard: {
     borderRadius: RADIUS.xl,
     borderWidth: 1,
     padding: SPACING.base,
   },
-  addTitle: { fontSize: 15, fontWeight: TYPOGRAPHY.fontWeights.heavy, marginBottom: SPACING.md },
+  addTitle: { fontSize: 15, fontFamily: FONT.heavy, marginBottom: SPACING.md },
   addRow: { flexDirection: 'row', gap: SPACING.sm, alignItems: 'center' },
   addBtn: { width: 50, height: 50, borderRadius: 16 },
   addBtnGradient: { flex: 1, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
@@ -324,7 +325,7 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.full,
     borderWidth: 1,
   },
-  suggestionText: { fontSize: 12, fontWeight: TYPOGRAPHY.fontWeights.bold },
+  suggestionText: { fontSize: 12, fontFamily: FONT.bold },
   filters: { flexDirection: 'row', gap: SPACING.sm, marginTop: SPACING.lg, marginBottom: SPACING.md, flexWrap: 'wrap' },
   item: {
     flexDirection: 'row',
@@ -351,11 +352,11 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   itemInfo: { flex: 1, minWidth: 0 },
-  itemName: { fontSize: 14, fontWeight: TYPOGRAPHY.fontWeights.heavy },
+  itemName: { fontSize: 14, fontFamily: FONT.heavy },
   strike: { textDecorationLine: 'line-through' },
   itemMeta: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 },
-  itemSub: { fontSize: 11.5, fontWeight: TYPOGRAPHY.fontWeights.semibold },
-  itemPrice: { fontSize: 13.5, fontWeight: TYPOGRAPHY.fontWeights.black },
+  itemSub: { fontSize: 11.5, fontFamily: FONT.semibold },
+  itemPrice: { fontSize: 13.5, fontFamily: FONT.black },
   deleteBtn: {
     width: 28,
     height: 28,

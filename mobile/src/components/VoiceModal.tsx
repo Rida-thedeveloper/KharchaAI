@@ -9,6 +9,7 @@ import { FadeIn, PressableScale, PulseRings, TypingDots, Waveform, hapticError, 
 import { Chip, GradientButton, IconBadge, Sheet, Tag, TextField } from '../ui';
 import { ApiError, apiClient } from '../services/apiClient';
 import type { ExpenseCategory, VoiceExpenseParseResponse } from '../types/api';
+import { FONT } from '../theme/fonts';
 
 // expo-audio powers recording on Android / iOS. The browser build uses MediaRecorder.
 let AudioModule: any;
@@ -577,17 +578,17 @@ const styles = StyleSheet.create({
   status: {
     marginTop: SPACING.md,
     fontSize: 17,
-    fontWeight: TYPOGRAPHY.fontWeights.heavy,
+    fontFamily: FONT.heavy,
     fontVariant: ['tabular-nums'],
   },
   statusSub: {
     marginTop: 3,
     fontSize: 12.5,
-    fontWeight: TYPOGRAPHY.fontWeights.semibold,
+    fontFamily: FONT.semibold,
   },
   label: {
     fontSize: 12,
-    fontWeight: TYPOGRAPHY.fontWeights.bold,
+    fontFamily: FONT.bold,
     marginBottom: 8,
     marginLeft: 4,
   },
@@ -625,7 +626,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 20,
     fontStyle: 'italic',
-    fontWeight: TYPOGRAPHY.fontWeights.semibold,
+    fontFamily: FONT.semibold,
   },
   result: {
     borderWidth: 1,
@@ -642,7 +643,7 @@ const styles = StyleSheet.create({
   resultTitle: {
     flex: 1,
     fontSize: 15,
-    fontWeight: TYPOGRAPHY.fontWeights.heavy,
+    fontFamily: FONT.heavy,
   },
   warning: {
     flexDirection: 'row',
@@ -655,7 +656,7 @@ const styles = StyleSheet.create({
   warningText: {
     flex: 1,
     fontSize: 12,
-    fontWeight: TYPOGRAPHY.fontWeights.semibold,
+    fontFamily: FONT.semibold,
   },
   multiRow: {
     borderTopWidth: 1,
@@ -670,7 +671,7 @@ const styles = StyleSheet.create({
   },
   multiCat: {
     fontSize: 12,
-    fontWeight: TYPOGRAPHY.fontWeights.heavy,
+    fontFamily: FONT.heavy,
   },
   row: {
     flexDirection: 'row',
@@ -686,6 +687,6 @@ const styles = StyleSheet.create({
   errorText: {
     flex: 1,
     fontSize: 12.5,
-    fontWeight: TYPOGRAPHY.fontWeights.semibold,
+    fontFamily: FONT.semibold,
   },
 });

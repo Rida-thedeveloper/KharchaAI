@@ -5,6 +5,7 @@ import { useTheme } from '../theme/ThemeContext';
 import { NUMERIC, RADIUS, TYPOGRAPHY } from '../theme/tokens';
 import { ND, PressableScale } from '../motion';
 import { compactMoney, money } from '../utils/format';
+import { FONT } from '../theme/fonts';
 
 export interface DayBarData {
   dayLabel: string;
@@ -124,7 +125,7 @@ export const BarChart: React.FC<BarChartProps> = ({ data, maxHeight = 150 }) => 
                 style={[
                   styles.dayLabel,
                   { color: isSelected ? colors.text : colors.textTertiary },
-                  isSelected && { fontWeight: TYPOGRAPHY.fontWeights.black },
+                  isSelected && { fontFamily: FONT.black },
                 ]}
               >
                 {day.dayLabel}
@@ -160,11 +161,11 @@ const styles = StyleSheet.create({
   },
   tooltipLabel: {
     fontSize: 10.5,
-    fontWeight: TYPOGRAPHY.fontWeights.bold,
+    fontFamily: FONT.bold,
   },
   tooltipValue: {
     fontSize: 17,
-    fontWeight: TYPOGRAPHY.fontWeights.black,
+    fontFamily: FONT.black,
     marginTop: 1,
   },
   targetBadge: {
@@ -174,7 +175,7 @@ const styles = StyleSheet.create({
   },
   targetBadgeText: {
     fontSize: 11.5,
-    fontWeight: TYPOGRAPHY.fontWeights.heavy,
+    fontFamily: FONT.heavy,
   },
   chart: {
     flexDirection: 'row',
@@ -212,7 +213,7 @@ const styles = StyleSheet.create({
   dayLabel: {
     marginTop: 8,
     fontSize: 11,
-    fontWeight: TYPOGRAPHY.fontWeights.bold,
+    fontFamily: FONT.bold,
   },
   todayDot: {
     width: 5,
@@ -233,6 +234,6 @@ const styles = StyleSheet.create({
   },
   legendText: {
     fontSize: 11,
-    fontWeight: TYPOGRAPHY.fontWeights.semibold,
+    fontFamily: FONT.semibold,
   },
 });

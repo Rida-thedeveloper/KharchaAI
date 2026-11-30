@@ -19,6 +19,7 @@ import { ANDROID_SAFE_INSETS, NUMERIC, RADIUS, SPACING, TYPOGRAPHY, shadow } fro
 import { AnimatedProgressBar, Breathe, FadeIn, Float, PressableScale, PulseRings, Skeleton, TypingDots } from '../motion';
 import { Card, Chip, EmptyState, ErrorBanner, GradientButton, IconBadge, SectionHeader, Tag } from '../ui';
 import { compactMoney, money as fmtMoney, parseDate, startOfDay } from '../utils/format';
+import { FONT } from '../theme/fonts';
 
 type ReportLanguage = 'english' | 'roman_urdu' | 'urdu';
 
@@ -166,7 +167,7 @@ const FormattedAuditorContent: React.FC<{ content: string }> = ({ content }) => 
                         style={[
                           styles.tableCell,
                           { color: colors.text },
-                          cIdx === 0 ? { minWidth: 110, fontWeight: TYPOGRAPHY.fontWeights.bold } : { minWidth: 76, textAlign: 'right' },
+                          cIdx === 0 ? { minWidth: 110, fontFamily: FONT.bold } : { minWidth: 76, textAlign: 'right' },
                         ]}
                       >
                         {cell}
@@ -515,7 +516,7 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
                 <View style={[styles.botBubble, { backgroundColor: colors.surface, borderColor: colors.border }]}>
                   <View style={styles.botHead}>
                     <View style={[styles.botMini, { backgroundColor: colors.primarySoft }]}>
-                      <Text style={{ fontSize: 14 }}>🤖</Text>
+                      <Text style={{ fontFamily: FONT.regular, fontSize: 14 }}>🤖</Text>
                     </View>
                     <Text style={[styles.botName, { color: colors.text }]}>Financial Auditor</Text>
                     <Tag label="GROUNDED" color={colors.mint} icon="shield-checkmark" />
@@ -537,7 +538,7 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
             <FadeIn from="left">
               <View style={[styles.thinking, { backgroundColor: colors.surface, borderColor: colors.border }]}>
                 <Breathe>
-                  <Text style={{ fontSize: 18 }}>🤖</Text>
+                  <Text style={{ fontFamily: FONT.regular, fontSize: 18 }}>🤖</Text>
                 </Breathe>
                 <Text style={[styles.thinkingText, { color: colors.textSecondary }]}>Auditor tools chala raha hai</Text>
                 <TypingDots color={colors.primary} />
@@ -677,7 +678,7 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
         ) : !hasBudget ? (
           <Card tone="saffron">
             <View style={styles.healthHead}>
-              <Text style={{ fontSize: 26 }}>🎯</Text>
+              <Text style={{ fontFamily: FONT.regular, fontSize: 26 }}>🎯</Text>
               <View style={{ flex: 1 }}>
                 <Text style={[styles.healthTitle, { color: colors.text }]}>
                   {budgetStatus.overall_status === 'zero_limit' ? 'Budget limit zero hai' : 'Abhi budget set nahi'}
@@ -769,7 +770,7 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
           ))}
 
           <View style={[styles.diffBox, { backgroundColor: comparison.diff > 0 ? colors.coralSoft : colors.mintSoft }]}>
-            <Text style={{ fontSize: 18 }}>{comparison.diff > 0 ? '📈' : comparison.diff < 0 ? '📉' : '➖'}</Text>
+            <Text style={{ fontFamily: FONT.regular, fontSize: 18 }}>{comparison.diff > 0 ? '📈' : comparison.diff < 0 ? '📉' : '➖'}</Text>
             <Text style={[styles.diffText, { color: comparison.diff > 0 ? colors.coral : colors.mint }]}>
               {comparison.diff > 0
                 ? `${compactMoney(comparison.diff)} zyada kharch hua`
@@ -795,7 +796,7 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
               <EmptyState compact icon="search" gradient={gradients.sky} title="Abhi check karne ko kuch nahi" message="Kharchay record hon ge to yahan pattern nazar aayein ge." />
             ) : anomalyReport.anomalies.length === 0 ? (
               <View style={styles.healthHead}>
-                <Text style={{ fontSize: 26 }}>✅</Text>
+                <Text style={{ fontFamily: FONT.regular, fontSize: 26 }}>✅</Text>
                 <Text style={[styles.mutedText, { color: colors.textSecondary, flex: 1 }]}>
                   {anomalyReport.total_evaluated} records check kiye — koi ajeeb kharcha nahi mila.
                 </Text>
@@ -884,7 +885,7 @@ const styles = StyleSheet.create({
   liveText: {
     color: '#FFFFFF',
     fontSize: 10,
-    fontWeight: TYPOGRAPHY.fontWeights.black,
+    fontFamily: FONT.black,
     letterSpacing: 1,
   },
   syncBtn: {
@@ -911,11 +912,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  botEmoji: { fontSize: 34 },
+  botEmoji: { fontFamily: FONT.regular, fontSize: 34 },
   heroTitle: {
     color: '#FFFFFF',
     fontSize: 22,
-    fontWeight: TYPOGRAPHY.fontWeights.black,
+    fontFamily: FONT.black,
     letterSpacing: -0.5,
   },
   heroSub: {
@@ -923,7 +924,7 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
     lineHeight: 18,
     marginTop: 3,
-    fontWeight: TYPOGRAPHY.fontWeights.medium,
+    fontFamily: FONT.medium,
   },
   heroLangs: {
     flexDirection: 'row',
@@ -941,7 +942,7 @@ const styles = StyleSheet.create({
   heroLangText: {
     color: '#FFFFFF',
     fontSize: 12,
-    fontWeight: TYPOGRAPHY.fontWeights.heavy,
+    fontFamily: FONT.heavy,
   },
   heroCta: {
     marginTop: SPACING.md,
@@ -955,7 +956,7 @@ const styles = StyleSheet.create({
   },
   heroCtaText: {
     fontSize: 15.5,
-    fontWeight: TYPOGRAPHY.fontWeights.black,
+    fontFamily: FONT.black,
   },
 
   // thread
@@ -972,7 +973,7 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 13.5,
     lineHeight: 19,
-    fontWeight: TYPOGRAPHY.fontWeights.semibold,
+    fontFamily: FONT.semibold,
   },
   botBubble: {
     borderWidth: 1,
@@ -996,7 +997,7 @@ const styles = StyleSheet.create({
   botName: {
     flex: 1,
     fontSize: 13.5,
-    fontWeight: TYPOGRAPHY.fontWeights.heavy,
+    fontFamily: FONT.heavy,
   },
   toolsRow: {
     flexDirection: 'row',
@@ -1016,7 +1017,7 @@ const styles = StyleSheet.create({
   },
   thinkingText: {
     fontSize: 12.5,
-    fontWeight: TYPOGRAPHY.fontWeights.bold,
+    fontFamily: FONT.bold,
   },
   quickReplies: { gap: SPACING.sm },
   replyBar: {
@@ -1028,6 +1029,7 @@ const styles = StyleSheet.create({
     padding: 5,
   },
   replyInput: {
+    fontFamily: FONT.regular,
     flex: 1,
     fontSize: 14,
     paddingVertical: 8,
@@ -1049,16 +1051,16 @@ const styles = StyleSheet.create({
   },
   resetText: {
     fontSize: 12,
-    fontWeight: TYPOGRAPHY.fontWeights.bold,
+    fontFamily: FONT.bold,
   },
 
   // markdown
   formatted: { gap: 6 },
-  inlineText: { fontSize: 13.5, lineHeight: 20 },
-  boldSpan: { fontWeight: TYPOGRAPHY.fontWeights.heavy },
+  inlineText: { fontFamily: FONT.regular, fontSize: 13.5, lineHeight: 20 },
+  boldSpan: { fontFamily: FONT.heavy },
   mdHeading: {
     fontSize: 15,
-    fontWeight: TYPOGRAPHY.fontWeights.black,
+    fontFamily: FONT.black,
     marginTop: 6,
   },
   paragraph: {},
@@ -1071,12 +1073,12 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   ctaHeader: { flexDirection: 'row', alignItems: 'center', gap: 5, marginBottom: 4 },
-  ctaBadge: { fontSize: 10, fontWeight: TYPOGRAPHY.fontWeights.black, letterSpacing: 0.8 },
+  ctaBadge: { fontSize: 10, fontFamily: FONT.black, letterSpacing: 0.8 },
   tableScroll: { marginVertical: 4 },
   table: { borderWidth: 1, borderRadius: RADIUS.sm, overflow: 'hidden' },
   tableRow: { flexDirection: 'row', paddingVertical: 7, paddingHorizontal: 10, gap: 10 },
-  tableHeaderCell: { fontSize: 11.5, fontWeight: TYPOGRAPHY.fontWeights.black },
-  tableCell: { fontSize: 12 },
+  tableHeaderCell: { fontSize: 11.5, fontFamily: FONT.black },
+  tableCell: { fontFamily: FONT.regular, fontSize: 12 },
 
   // cards
   cardTopRow: {
@@ -1087,12 +1089,12 @@ const styles = StyleSheet.create({
   },
   kicker: {
     fontSize: 10,
-    fontWeight: TYPOGRAPHY.fontWeights.black,
+    fontFamily: FONT.black,
     letterSpacing: 1,
   },
   bigValue: {
     fontSize: 24,
-    fontWeight: TYPOGRAPHY.fontWeights.black,
+    fontFamily: FONT.black,
     letterSpacing: -0.6,
     marginTop: 2,
   },
@@ -1104,14 +1106,14 @@ const styles = StyleSheet.create({
   },
   catRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md },
   catTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
-  catName: { fontSize: 13.5, fontWeight: TYPOGRAPHY.fontWeights.heavy, flexShrink: 1 },
-  catAmount: { fontSize: 13.5, fontWeight: TYPOGRAPHY.fontWeights.heavy },
-  catCount: { fontSize: 11, fontWeight: TYPOGRAPHY.fontWeights.semibold, marginTop: 4 },
-  mutedText: { fontSize: 12.5, lineHeight: 18, marginTop: SPACING.sm },
+  catName: { fontSize: 13.5, fontFamily: FONT.heavy, flexShrink: 1 },
+  catAmount: { fontSize: 13.5, fontFamily: FONT.heavy },
+  catCount: { fontSize: 11, fontFamily: FONT.semibold, marginTop: 4 },
+  mutedText: { fontFamily: FONT.regular, fontSize: 12.5, lineHeight: 18, marginTop: SPACING.sm },
   healthHead: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md },
   healthBadge: { width: 46, height: 46, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  healthTitle: { fontSize: 16, fontWeight: TYPOGRAPHY.fontWeights.black },
-  healthPct: { fontSize: 22, fontWeight: TYPOGRAPHY.fontWeights.black },
+  healthTitle: { fontSize: 16, fontFamily: FONT.black },
+  healthPct: { fontSize: 22, fontFamily: FONT.black },
   alertRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1120,7 +1122,7 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.sm,
     marginTop: SPACING.sm,
   },
-  alertText: { flex: 1, fontSize: 12, fontWeight: TYPOGRAPHY.fontWeights.bold },
+  alertText: { flex: 1, fontSize: 12, fontFamily: FONT.bold },
   toggle: {
     flexDirection: 'row',
     borderRadius: RADIUS.full,
@@ -1133,11 +1135,11 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: RADIUS.full,
   },
-  toggleText: { fontSize: 12.5, fontWeight: TYPOGRAPHY.fontWeights.heavy },
+  toggleText: { fontSize: 12.5, fontFamily: FONT.heavy },
   compRow: { marginBottom: SPACING.md },
   compTop: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 },
-  compLabel: { fontSize: 12.5, fontWeight: TYPOGRAPHY.fontWeights.bold },
-  compValue: { fontSize: 14, fontWeight: TYPOGRAPHY.fontWeights.black },
+  compLabel: { fontSize: 12.5, fontFamily: FONT.bold },
+  compValue: { fontSize: 14, fontFamily: FONT.black },
   diffBox: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1145,7 +1147,7 @@ const styles = StyleSheet.create({
     padding: SPACING.md,
     borderRadius: RADIUS.md,
   },
-  diffText: { flex: 1, fontSize: 13, fontWeight: TYPOGRAPHY.fontWeights.heavy },
+  diffText: { flex: 1, fontSize: 13, fontFamily: FONT.heavy },
   anomaly: {
     flexDirection: 'row',
     gap: SPACING.md,
@@ -1160,6 +1162,7 @@ const styles = StyleSheet.create({
   },
   historyRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   disclaimer: {
+    fontFamily: FONT.regular,
     fontSize: 11,
     lineHeight: 16,
     marginTop: SPACING.md,
