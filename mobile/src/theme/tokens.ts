@@ -1,63 +1,64 @@
-// KharchaAI Premium Banking & Fintech Design Tokens
-// Strict Color System:
-// - Deep Navy: #102B5C
-// - Royal Blue: #2457A7
-// - Soft White: #F5F7FA
-// - Ice Blue: #DCE6F5
-// - Charcoal: #252D3A
-// - Muted Gold: #D5B45B (rare accent use)
+// KharchaAI Private Wealth & Luxury Forest Green Design Tokens
+// Design Reference Theme:
+// - Primary Dark: Deep Forest Green (#0A2417 / #0F3220)
+// - Secondary Accent: Champagne Gold (#D4AF37 / #C5A869)
+// - Mint Indicator: Vivid Emerald / Mint (#10B981 / #34D399)
+// - Background: Soft Luxury Off-White / Ivory Sage (#F3F5F0 / #F7F9F5)
+// - Card Surface: Pure White (#FFFFFF) with crisp hairline border (#E2E7DE)
+// - Text: Deep Charcoal Onyx (#111827) and Muted Sage (#6B7569)
 
 import { Platform, StatusBar } from 'react-native';
 
 export const COLORS = {
-  // Brand Primary & Navy Foundation
-  deepNavy: '#102B5C',         // Primary hero, headers, dominant dark anchor
-  deepNavyDark: '#0A1C3E',     // Ultra deep background / card contrast
-  royalBlue: '#2457A7',        // Primary action color, active tabs, buttons
-  royalBlueHover: '#1D4687',   // Button active state
-  iceBlue: '#DCE6F5',          // Soft badge, chip, and highlight backgrounds
-  iceBlueSubtle: '#EDF3FC',    // Very soft tinted surfaces
-  charcoal: '#252D3A',         // High-contrast primary text
-  charcoalMuted: '#525F75',    // Secondary label / supporting text
-  charcoalLight: '#8C9BAE',    // Subtle timestamps & placeholder text
-  mutedGold: '#D5B45B',        // High-value AI accent & badge (limited use)
-  mutedGoldLight: '#FAF4E1',   // Warm subtle gold tint
+  // Brand Primary & Luxury Forest Green Foundation
+  deepNavy: '#0B291A',         // Luxury Deep Forest Green hero, headers, dominant card
+  deepNavyDark: '#071C11',     // Ultra deep background / card contrast
+  royalBlue: '#123D28',        // Primary action color, buttons, active highlights
+  royalBlueHover: '#0E3020',   // Button active state
+  iceBlue: '#E8EFE8',          // Soft badge, chip, and highlight backgrounds
+  iceBlueSubtle: '#F1F5F0',    // Very soft tinted surfaces
+  charcoal: '#111827',         // High-contrast primary text
+  charcoalMuted: '#5F6C5D',    // Secondary label / supporting text
+  charcoalLight: '#8C988A',    // Subtle timestamps & placeholder text
+  mutedGold: '#C5A869',        // Champagne / Warm Gold accent
+  mutedGoldLight: '#FAF5E8',   // Warm subtle gold tint
+  goldVibrant: '#E3BE6A',      // High-visibility gold tag & badge
 
   // Semantic surfaces
-  background: '#F5F7FA',       // Premium soft white / cool grey background
+  background: '#F3F5F0',       // Luxury parchment / sage-tinted off-white
   surfaceCard: '#FFFFFF',      // Crisp card background
   surfaceElevated: '#FFFFFF',
-  surfaceSubtle: '#EDF2F8',    // Inactive chips & inner input backgrounds
-  surfaceBorder: '#E1E8F2',    // Hairline border
-  surfaceBorderLight: '#EDF2F7',
+  surfaceSubtle: '#EAEFE7',    // Inactive chips & inner input backgrounds
+  surfaceBorder: '#DEE4D9',    // Hairline border
+  surfaceBorderLight: '#E8ECE4',
 
   // Text hierarchy
-  textPrimary: '#252D3A',      // Charcoal
-  textSecondary: '#525F75',    // Slate/Charcoal Muted
-  textTertiary: '#8C9BAE',     // Neutral grey
+  textPrimary: '#111827',      // Charcoal Onyx
+  textSecondary: '#5F6C5D',    // Sage Charcoal Muted
+  textTertiary: '#8C988A',     // Neutral grey-green
   textInverse: '#FFFFFF',
-  textBrand: '#102B5C',
-  textLink: '#2457A7',
+  textBrand: '#0B291A',
+  textLink: '#123D28',
 
   // Status & Financial Indicators
-  success: '#1D8A58',          // Refined banking green (only for +credits)
-  successLight: '#E8F6EF',
-  warning: '#D5B45B',          // Muted Gold
-  warningLight: '#FAF4E1',
-  danger: '#D9383A',           // Clean banking red (expenses / alerts)
-  dangerLight: '#FDECEC',
-  info: '#2457A7',             // Royal Blue
-  infoLight: '#DCE6F5',
+  success: '#10B981',          // Mint Emerald (positive / cleared / safe)
+  successLight: '#E6F8F0',
+  warning: '#C5A869',          // Champagne Gold
+  warningLight: '#FAF5E8',
+  danger: '#E05252',           // Coral Red (expenses / anomalies)
+  dangerLight: '#FDF2F2',
+  info: '#123D28',             // Forest Green
+  infoLight: '#E8EFE8',
 
   // Banking category tags (curated palette)
-  categoryGrocery: '#2457A7',
-  categoryElectricity: '#3A6BB7',
-  categoryGas: '#D5B45B',
-  categoryWater: '#4B7CC4',
-  categoryTransport: '#102B5C',
-  categoryHealth: '#9A4A62',
-  categoryEducation: '#324773',
-  categoryOther: '#64748B',
+  categoryGrocery: '#123D28',
+  categoryElectricity: '#2D5B44',
+  categoryGas: '#C5A869',
+  categoryWater: '#3A7056',
+  categoryTransport: '#0B291A',
+  categoryHealth: '#8A4356',
+  categoryEducation: '#2C4A3A',
+  categoryOther: '#5F6C5D',
 };
 
 export const SPACING = {

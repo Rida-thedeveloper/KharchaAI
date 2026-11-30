@@ -707,7 +707,7 @@ const styles = StyleSheet.create({
   desktopViewport: {
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#E9EEF7',
+    backgroundColor: '#E4EAE1',
     padding: 24,
   },
   appShell: {
@@ -719,11 +719,11 @@ const styles = StyleSheet.create({
     flexShrink: 0,
     flexBasis: 'auto',
     borderWidth: 9,
-    borderColor: '#14213D',
+    borderColor: '#0B291A',
     borderRadius: 50,
     overflow: 'hidden',
     backgroundColor: COLORS.deepNavy,
-    shadowColor: '#102B5C',
+    shadowColor: '#071C11',
     shadowOffset: { width: 0, height: 18 },
     shadowOpacity: 0.24,
     shadowRadius: 30,

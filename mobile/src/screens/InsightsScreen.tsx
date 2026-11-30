@@ -384,8 +384,17 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
       <View style={[styles.headerBanner, SHADOWS.card]}>
         <View style={styles.bannerHeaderRow}>
           <View style={{ flex: 1 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 }}>
+              <View style={{ backgroundColor: 'rgba(52, 211, 153, 0.15)', paddingHorizontal: 7, paddingVertical: 2, borderRadius: 4, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                <Ionicons name="shield-checkmark" size={11} color="#34D399" />
+                <Text style={{ color: '#34D399', fontSize: 9.5, fontWeight: '700', letterSpacing: 0.5 }}>AUDITOR AGENT ACTIVE</Text>
+              </View>
+              <View style={{ backgroundColor: 'rgba(227, 190, 106, 0.2)', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 }}>
+                <Text style={{ color: '#E3BE6A', fontSize: 9, fontWeight: '700' }}>LIVE</Text>
+              </View>
+            </View>
             <Text style={styles.bannerTitle}>Financial Insights</Text>
-            <Text style={styles.bannerSubtitle}>Household spending review from your records</Text>
+            <Text style={styles.bannerSubtitle}>Autonomous Private Ledger Guard & Real-Time Audit</Text>
           </View>
           <TouchableOpacity
             style={styles.syncBtn}

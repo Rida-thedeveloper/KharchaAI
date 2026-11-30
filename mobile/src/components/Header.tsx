@@ -23,17 +23,22 @@ export const Header: React.FC<HeaderProps> = ({
   return (
     <View style={styles.headerContainer}>
       <View style={styles.headerRow}>
-        {/* Left: Avatar & Title */}
+        {/* Left: Brand Badge & Title */}
         <TouchableOpacity
           style={styles.profileSection}
           onPress={onOpenProfile}
           activeOpacity={0.8}
         >
-          <View style={styles.avatar}>
-            <Text style={styles.avatarText}>{profileInitials}</Text>
+          <View style={styles.brandBadge}>
+            <Text style={styles.brandBadgeText}>K</Text>
           </View>
           <View style={styles.titleContainer}>
-            <Text style={styles.titleText}>{title}</Text>
+            <View style={styles.brandTitleRow}>
+              <Text style={styles.titleText}>{title}</Text>
+              <View style={styles.privateAuditBadge}>
+                <Text style={styles.privateAuditBadgeText}>PRIVATE AUDIT</Text>
+              </View>
+            </View>
             {showDetails && subtitle ? (
               <Text style={styles.subtitleText} numberOfLines={1}>
                 {subtitle}
@@ -52,6 +57,14 @@ export const Header: React.FC<HeaderProps> = ({
           >
             <Ionicons name="notifications-outline" size={20} color={COLORS.charcoal} />
             <View style={styles.badgeDot} />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.avatar}
+            onPress={onOpenProfile}
+            activeOpacity={0.8}
+          >
+            <Text style={styles.avatarText}>{profileInitials}</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -77,20 +90,50 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingRight: SPACING.sm,
   },
-  avatar: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: '#E8ECFF',
-    borderWidth: 1,
-    borderColor: '#DCE2FF',
+  brandBadge: {
+    width: 32,
+    height: 32,
+    borderRadius: 8,
+    backgroundColor: COLORS.deepNavy,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: SPACING.md,
+    marginRight: SPACING.sm,
+  },
+  brandBadgeText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: TYPOGRAPHY.fontWeights.heavy,
+  },
+  brandTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  privateAuditBadge: {
+    backgroundColor: COLORS.mutedGoldLight,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 4,
+    borderWidth: 1,
+    borderColor: 'rgba(197, 168, 105, 0.4)',
+  },
+  privateAuditBadgeText: {
+    fontSize: 9,
+    fontWeight: TYPOGRAPHY.fontWeights.bold,
+    color: '#8A7036',
+    letterSpacing: 0.5,
+  },
+  avatar: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: COLORS.deepNavy,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   avatarText: {
-    color: '#5446E8',
-    fontSize: 15,
+    color: '#FFFFFF',
+    fontSize: 12,
     fontWeight: TYPOGRAPHY.fontWeights.bold,
     letterSpacing: 0.5,
   },

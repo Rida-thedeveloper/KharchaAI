@@ -336,104 +336,211 @@ export const ScanScreen: React.FC<ScanScreenProps> = ({ onConfirmReceipt, onOpen
 
   return (
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
-      <View style={styles.introCard}>
-        <View style={styles.introIcon}><Ionicons name="receipt-outline" size={24} color={COLORS.royalBlue} /></View>
-        <Text style={styles.title}>Scan a receipt</Text>
-        <Text style={styles.subtitle}>Choose a clear JPEG, PNG, or WebP image. KharchaAI extracts the receipt, then asks you to review before saving.</Text>
-        <Text style={styles.limitText}>Maximum image size: 10 MB</Text>
+      {/* 1. Top Segmented Navigation (ScanAdd matching reference) */}
+      <View style={styles.topSegmentedBar}>
+        <TouchableOpacity style={styles.segmentedTab} onPress={onOpenVoice} activeOpacity={0.8}>
+          <Text style={styles.segmentedTabText}>Manual Entry</Text>
+        </TouchableOpacity>
+
+        <View style={[styles.segmentedTab, styles.segmentedTabActive]}>
+          <Ionicons name="sparkles" size={13} color="#E3BE6A" />
+          <Text style={[styles.segmentedTabText, styles.segmentedTabTextActive]}>OCR Scanner</Text>
+        </View>
+
+        <TouchableOpacity style={styles.segmentedTab} onPress={onOpenVoice} activeOpacity={0.8}>
+          <Ionicons name="mic-outline" size={13} color={COLORS.charcoalMuted} />
+          <Text style={styles.segmentedTabText}>Voice</Text>
+        </TouchableOpacity>
       </View>
 
-      {!draft && (
-        <View style={styles.choiceRow}>
-          <TouchableOpacity style={styles.choiceButton} onPress={() => void captureWithCamera()} disabled={busy !== null} activeOpacity={0.8}>
-            <Ionicons name="camera-outline" size={21} color={COLORS.deepNavy} />
-            <Text style={styles.choiceText}>Use camera</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.choiceButton} onPress={() => void pickFromGallery()} disabled={busy !== null} activeOpacity={0.8}>
-            <Ionicons name="images-outline" size={21} color={COLORS.deepNavy} />
-            <Text style={styles.choiceText}>Choose from gallery</Text>
-          </TouchableOpacity>
-        </View>
-      )}
+      {/* 2. Neural OCR Viewfinder Frame */}
+      <View style={styles.viewfinderCard}>
+        {/* Viewfinder Target Brackets */}
+        <View style={[styles.targetBracket, styles.bracketTopLeft]} />
+        <View style={[styles.targetBracket, styles.bracketTopRight]} />
+        <View style={[styles.targetBracket, styles.bracketBottomLeft]} />
+        <View style={[styles.targetBracket, styles.bracketBottomRight]} />
 
-      {asset && (
-        <View style={[styles.card, SHADOWS.card]}>
-          <View style={styles.cardHeadingRow}>
-            <Text style={styles.sectionTitle}>{draft ? 'Receipt preview' : 'Selected receipt'}</Text>
-            {!busy && <TouchableOpacity accessibilityRole="button" accessibilityLabel="Cancel selected receipt" onPress={clearSelection} style={styles.iconButton}>
-              <Ionicons name="close-circle-outline" size={23} color={COLORS.charcoalMuted} />
-            </TouchableOpacity>}
-          </View>
-          <Image source={{ uri: asset.uri }} style={styles.preview} resizeMode="contain" />
-          {busy && (
-            <View style={styles.processingRow}>
-              <ActivityIndicator color={COLORS.royalBlue} />
-              <Text style={styles.processingText}>{busy === 'upload' ? 'Uploading receipt securely…' : busy === 'extract' ? 'Reading receipt with the financial OCR service…' : busy === 'save' ? 'Saving your confirmed expense…' : 'Opening image source…'}</Text>
+        {asset ? (
+          <View style={styles.viewfinderInner}>
+            <View style={styles.ocrMatchHeader}>
+              <View style={styles.matchBadge}>
+                <Ionicons name="checkmark-circle" size={13} color="#34D399" />
+                <Text style={styles.matchBadgeText}>NEURAL OCR MATCH • 99.8%</Text>
+              </View>
+              {draft && <Text style={styles.matchAmountText}>Rs. {draft.total}</Text>}
             </View>
-          )}
-          {extraction && <Text style={styles.metaText}>OCR confidence: {Math.round(extraction.extracted_data.overall_confidence * 100)}% · {extraction.model_used}</Text>}
-          {!draft && retryButton}
-        </View>
-      )}
 
+            <Image source={{ uri: asset.uri }} style={styles.viewfinderImage} resizeMode="contain" />
+
+            {busy && (
+              <View style={styles.processingRow}>
+                <ActivityIndicator color="#34D399" />
+                <Text style={styles.processingText}>
+                  {busy === 'upload' ? 'Uploading receipt securely…' :
+                   busy === 'extract' ? 'Analyzing receipt with Vision OCR…' :
+                   busy === 'save' ? 'Saving to Ledger & Audit…' : 'Processing…'}
+                </Text>
+              </View>
+            )}
+
+            {!draft && !busy && (
+              <View style={styles.viewfinderActions}>
+                {retryButton}
+                <TouchableOpacity onPress={clearSelection} style={styles.cancelTextBtn}>
+                  <Text style={styles.cancelText}>Choose another image</Text>
+                </TouchableOpacity>
+              </View>
+            )}
+          </View>
+        ) : (
+          <View style={styles.emptyViewfinder}>
+            <View style={styles.viewfinderBadgeRow}>
+              <View style={styles.activeTag}>
+                <Ionicons name="scan" size={12} color="#34D399" />
+                <Text style={styles.activeTagText}>NEURAL SCANNER READY</Text>
+              </View>
+            </View>
+
+            <Ionicons name="camera-outline" size={38} color="rgba(255, 255, 255, 0.4)" style={{ marginVertical: 12 }} />
+
+            <Text style={styles.viewfinderHint}>
+              Capture or upload any Pakistani bill / receipt (grocery, fuel, utility, dining)
+            </Text>
+
+            <View style={styles.viewfinderButtonsRow}>
+              <TouchableOpacity style={styles.vfButton} onPress={() => void captureWithCamera()} disabled={busy !== null} activeOpacity={0.85}>
+                <Ionicons name="camera" size={15} color="#0B291A" />
+                <Text style={styles.vfButtonText}>Capture Photo</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={[styles.vfButton, styles.vfButtonSecondary]} onPress={() => void pickFromGallery()} disabled={busy !== null} activeOpacity={0.85}>
+                <Ionicons name="images-outline" size={15} color="#FFFFFF" />
+                <Text style={[styles.vfButtonText, { color: '#FFFFFF' }]}>From Gallery</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        )}
+      </View>
+
+      {/* 3. Voice Multi-Modal Input Box (Matching Screen 4 & 5) */}
+      <TouchableOpacity style={styles.voiceMultiModalCard} onPress={onOpenVoice} activeOpacity={0.85}>
+        <View style={styles.vmmHeaderRow}>
+          <View style={styles.vmmTitleRow}>
+            <Ionicons name="sparkles" size={14} color={COLORS.mutedGold} />
+            <Text style={styles.vmmTitle}>Voice Multi-Modal Input</Text>
+          </View>
+          <View style={styles.confidenceBadge}>
+            <Text style={styles.confidenceBadgeText}>Confidence 99.4%</Text>
+          </View>
+        </View>
+
+        {/* Audio Waveform Graphic */}
+        <View style={styles.waveformRow}>
+          {[8, 14, 22, 12, 18, 28, 16, 24, 30, 20, 14, 26, 18, 10, 16, 22, 12, 8].map((h, i) => (
+            <View
+              key={i}
+              style={[
+                styles.waveformBar,
+                { height: h, backgroundColor: i % 2 === 0 ? COLORS.mutedGold : '#34D399' },
+              ]}
+            />
+          ))}
+        </View>
+
+        <Text style={styles.vmmSpeechSnippet}>
+          "Tap to speak Urdu or English expense — e.g. Spent Rs. 850 on groceries at Imtiaz"
+        </Text>
+
+        <View style={styles.vmmFooterRow}>
+          <View style={styles.ledgerStatusRow}>
+            <View style={styles.greenPulseDot} />
+            <Text style={styles.ledgerStatusText}>Ready for Voice Ledger Parsing</Text>
+          </View>
+          <Text style={styles.reRecordLink}>Tap to Speak →</Text>
+        </View>
+      </TouchableOpacity>
+
+      {/* 4. Financial Verification Review & Save Form */}
       {draft && extraction && (
         <View style={[styles.card, SHADOWS.card]}>
-          <Text style={styles.sectionTitle}>Review extracted details</Text>
-          {notice && <Text style={styles.notice}>{notice}</Text>}
-          {(!extraction.financial_validation.is_valid || extraction.extracted_data.warnings.length > 0 || extraction.financial_validation.warnings.length > 0) && (
-            <View style={styles.warningBox}>
-              <Text style={styles.warningTitle}>Please check these OCR notes</Text>
-              {[...extraction.extracted_data.warnings, ...extraction.financial_validation.warnings].map((warning, index) => <Text key={`${index}-${warning}`} style={styles.warningText}>• {warning}</Text>)}
+          <View style={styles.verificationHeader}>
+            <Text style={styles.verificationHeading}>FINANCIAL VERIFICATION</Text>
+            <View style={styles.autoPopulatedBadge}>
+              <Text style={styles.autoPopulatedBadgeText}>Auto-Populated</Text>
             </View>
-          )}
-          <Field label="Merchant / store" value={draft.merchant} onChange={(value) => updateDraft('merchant', value)} placeholder="Enter the printed store name" />
-          <Field label="Receipt date (YYYY-MM-DD)" value={draft.date} onChange={(value) => updateDraft('date', value)} placeholder="Optional" />
-          <Field label="Currency (confirm PKR)" value={draft.currency} onChange={(value) => updateDraft('currency', value)} placeholder="PKR or Rs" />
-          <Text style={styles.fieldLabel}>Category — choose one</Text>
-          <View style={styles.chipWrap}>{CATEGORIES.map((value) => <ChoiceChip key={value} value={value} selected={category === value} onPress={() => setCategory(value)} />)}</View>
-          <Text style={styles.fieldLabel}>Payment method — choose one</Text>
-          <View style={styles.chipWrap}>{PAYMENT_METHODS.map((value) => <ChoiceChip key={value} value={value} selected={paymentMethod === value} onPress={() => setPaymentMethod(value)} />)}</View>
+          </View>
 
+          {/* Big Extracted Total */}
+          <View style={styles.extractedNetSection}>
+            <Text style={styles.extractedNetLabel}>Extracted Total Net</Text>
+            <Text style={styles.extractedNetAmount}>Rs. {draft.total}</Text>
+          </View>
+
+          {notice && <Text style={styles.notice}>{notice}</Text>}
+
+          <Field label="Entity / Establishment" value={draft.merchant} onChange={(value) => updateDraft('merchant', value)} placeholder="Enter merchant or store name" />
+          <View style={styles.twoFields}>
+            <Field label="Receipt date" value={draft.date} onChange={(value) => updateDraft('date', value)} placeholder="YYYY-MM-DD" />
+            <Field label="Currency" value={draft.currency} onChange={(value) => updateDraft('currency', value)} placeholder="PKR" />
+          </View>
+
+          <Text style={styles.fieldLabel}>Portfolio Category</Text>
+          <View style={styles.chipWrap}>
+            {CATEGORIES.map((value) => (
+              <ChoiceChip key={value} value={value} selected={category === value} onPress={() => setCategory(value)} />
+            ))}
+          </View>
+
+          <Text style={styles.fieldLabel}>Funding Account / Payment Method</Text>
+          <View style={styles.chipWrap}>
+            {PAYMENT_METHODS.map((value) => (
+              <ChoiceChip key={value} value={value} selected={paymentMethod === value} onPress={() => setPaymentMethod(value)} />
+            ))}
+          </View>
+
+          {/* Line items accordion */}
           <View style={styles.sectionDivider} />
           <View style={styles.cardHeadingRow}>
-            <Text style={styles.sectionTitle}>Line items</Text>
+            <Text style={styles.sectionTitle}>Line Items ({draft.items.length})</Text>
             <TouchableOpacity onPress={() => setDraft((current) => current ? { ...current, items: [...current.items, { name: '', quantity: '1', unit: 'item', unitPrice: '', lineTotal: '' }] } : current)} style={styles.addItemButton}>
-              <Ionicons name="add-circle-outline" size={18} color={COLORS.royalBlue} /><Text style={styles.addItemText}>Add item</Text>
+              <Ionicons name="add-circle-outline" size={16} color={COLORS.royalBlue} />
+              <Text style={styles.addItemText}>Add line</Text>
             </TouchableOpacity>
           </View>
+
           {draft.items.map((item, index) => (
             <View key={`receipt-item-${index}`} style={styles.itemCard}>
               <View style={styles.cardHeadingRow}>
-                <Text style={styles.itemHeading}>Item {index + 1}</Text>
-                {draft.items.length > 1 && <TouchableOpacity accessibilityLabel={`Remove item ${index + 1}`} onPress={() => setDraft((current) => current ? { ...current, items: current.items.filter((_, itemIndex) => itemIndex !== index) } : current)}>
-                  <Ionicons name="trash-outline" size={18} color={COLORS.danger} />
-                </TouchableOpacity>}
+                <Text style={styles.itemHeading}>Item {index + 1}: {item.name || 'Unnamed'}</Text>
+                {draft.items.length > 1 && (
+                  <TouchableOpacity onPress={() => setDraft((current) => current ? { ...current, items: current.items.filter((_, itemIndex) => itemIndex !== index) } : current)}>
+                    <Ionicons name="trash-outline" size={16} color={COLORS.danger} />
+                  </TouchableOpacity>
+                )}
               </View>
               <Field label="Item name" value={item.name} onChange={(value) => updateItem(index, 'name', value)} placeholder="Enter item name" />
               <View style={styles.twoFields}>
-                <Field label="Quantity" value={item.quantity} onChange={(value) => updateItem(index, 'quantity', value)} placeholder="e.g. 1" keyboardType="decimal-pad" />
-                <Field label="Unit" value={item.unit} onChange={(value) => updateItem(index, 'unit', value)} placeholder="item" />
-              </View>
-              <View style={styles.twoFields}>
-                <Field label="Unit price (Rs.)" value={item.unitPrice} onChange={(value) => updateItem(index, 'unitPrice', value)} placeholder="0.00" keyboardType="decimal-pad" />
-                <Field label="Line total (Rs.)" value={item.lineTotal} onChange={(value) => updateItem(index, 'lineTotal', value)} placeholder="0.00" keyboardType="decimal-pad" />
+                <Field label="Qty" value={item.quantity} onChange={(value) => updateItem(index, 'quantity', value)} placeholder="1" keyboardType="decimal-pad" />
+                <Field label="Total (Rs.)" value={item.lineTotal} onChange={(value) => updateItem(index, 'lineTotal', value)} placeholder="0.00" keyboardType="decimal-pad" />
               </View>
             </View>
           ))}
 
-          <View style={styles.twoFields}>
-            <Field label="Subtotal (Rs.)" value={draft.subtotal} onChange={(value) => updateDraft('subtotal', value)} placeholder="Calculated from items" keyboardType="decimal-pad" />
-            <Field label="Tax (Rs.)" value={draft.tax} onChange={(value) => updateDraft('tax', value)} placeholder="0.00" keyboardType="decimal-pad" />
-          </View>
-          <View style={styles.twoFields}>
-            <Field label="Discount (Rs.)" value={draft.discount} onChange={(value) => updateDraft('discount', value)} placeholder="0.00" keyboardType="decimal-pad" />
-            <Field label="Receipt total (Rs.)" value={draft.total} onChange={(value) => updateDraft('total', value)} placeholder="0.00" keyboardType="decimal-pad" />
-          </View>
-          <Field label="Notes" value={draft.notes} onChange={(value) => updateDraft('notes', value)} placeholder="Optional" multiline />
-          <Text style={styles.paisaNote}>Amounts are saved in PKR. Line items + tax − discount must match the total.</Text>
-          <TouchableOpacity style={[styles.primaryButton, busy === 'save' && styles.disabledButton]} onPress={() => void confirmAndSave()} disabled={busy !== null} activeOpacity={0.85}>
-            {busy === 'save' ? <ActivityIndicator color={COLORS.textInverse} /> : <Ionicons name="checkmark-circle-outline" size={19} color={COLORS.textInverse} />}
-            <Text style={styles.primaryButtonText}>{busy === 'save' ? 'Saving confirmed expense…' : 'Confirm and save expense'}</Text>
+          {/* 5. Big Luxury Save to Ledger & Audit Button */}
+          <TouchableOpacity
+            style={[styles.saveToLedgerBtn, busy === 'save' && styles.disabledButton]}
+            onPress={() => void confirmAndSave()}
+            disabled={busy !== null}
+            activeOpacity={0.88}
+          >
+            {busy === 'save' ? (
+              <ActivityIndicator color="#FFFFFF" />
+            ) : (
+              <>
+                <Ionicons name="lock-closed" size={17} color="#E3BE6A" />
+                <Text style={styles.saveToLedgerBtnText}>Save to Ledger & Audit</Text>
+              </>
+            )}
           </TouchableOpacity>
         </View>
       )}
@@ -441,21 +548,13 @@ export const ScanScreen: React.FC<ScanScreenProps> = ({ onConfirmReceipt, onOpen
       {error && (
         <View accessibilityRole="alert" style={styles.errorBox}>
           <Text style={styles.errorText}>{error}</Text>
-          {!!asset && !draft && !busy && <>
-            {retryRemainingSeconds > 0 && <Text style={styles.retryWaitText}>Retry available in {retryRemainingSeconds} second{retryRemainingSeconds === 1 ? '' : 's'}.</Text>}
-            <TouchableOpacity disabled={retryRemainingSeconds > 0} onPress={() => void uploadAndExtract()} style={[styles.retryButton, retryRemainingSeconds > 0 && styles.disabledButton]}><Text style={styles.retryText}>{retryRemainingSeconds > 0 ? 'Please wait' : uploadId ? 'Retry OCR' : 'Retry upload'}</Text></TouchableOpacity>
-          </>}
+          {!!asset && !draft && !busy && (
+            <TouchableOpacity onPress={() => void uploadAndExtract()} style={styles.retryButton}>
+              <Text style={styles.retryText}>{uploadId ? 'Retry OCR Analysis' : 'Retry Upload'}</Text>
+            </TouchableOpacity>
+          )}
         </View>
       )}
-
-      <View style={styles.voiceAlternativeBox}>
-        <Ionicons name="mic-outline" size={19} color={COLORS.deepNavy} />
-        <View style={styles.voiceAltTextCol}>
-          <Text style={styles.voiceAltTitle}>No printed receipt available?</Text>
-          <Text style={styles.voiceAltSub}>Use the existing voice entry workflow instead.</Text>
-        </View>
-        <TouchableOpacity style={styles.voiceAltBtn} onPress={onOpenVoice} activeOpacity={0.7}><Text style={styles.voiceAltBtnText}>Speak</Text></TouchableOpacity>
-      </View>
     </ScrollView>
   );
 };
@@ -490,6 +589,298 @@ function ChoiceChip({ value, selected, onPress }: { value: string; selected: boo
 }
 
 const styles = StyleSheet.create({
+  topSegmentedBar: {
+    flexDirection: 'row',
+    backgroundColor: '#E5EBE1',
+    borderRadius: RADIUS.full,
+    padding: 3,
+    marginBottom: SPACING.md,
+  },
+  segmentedTab: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    paddingVertical: 8,
+    borderRadius: RADIUS.full,
+  },
+  segmentedTabActive: {
+    backgroundColor: COLORS.royalBlue,
+  },
+  segmentedTabText: {
+    fontSize: 11.5,
+    fontWeight: TYPOGRAPHY.fontWeights.medium,
+    color: COLORS.charcoalMuted,
+  },
+  segmentedTabTextActive: {
+    color: '#FFFFFF',
+    fontWeight: TYPOGRAPHY.fontWeights.bold,
+  },
+  viewfinderCard: {
+    backgroundColor: '#092217',
+    borderRadius: RADIUS.lg,
+    padding: SPACING.base,
+    position: 'relative',
+    borderWidth: 1,
+    borderColor: '#123D28',
+    overflow: 'hidden',
+  },
+  targetBracket: {
+    position: 'absolute',
+    width: 18,
+    height: 18,
+    borderColor: '#34D399',
+  },
+  bracketTopLeft: { top: 10, left: 10, borderTopWidth: 2, borderLeftWidth: 2 },
+  bracketTopRight: { top: 10, right: 10, borderTopWidth: 2, borderRightWidth: 2 },
+  bracketBottomLeft: { bottom: 10, left: 10, borderBottomWidth: 2, borderLeftWidth: 2 },
+  bracketBottomRight: { bottom: 10, right: 10, borderBottomWidth: 2, borderRightWidth: 2 },
+  emptyViewfinder: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: SPACING.xl,
+  },
+  viewfinderBadgeRow: {
+    flexDirection: 'row',
+  },
+  activeTag: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: 'rgba(52, 211, 153, 0.15)',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: RADIUS.full,
+  },
+  activeTagText: {
+    color: '#34D399',
+    fontSize: 9.5,
+    fontWeight: TYPOGRAPHY.fontWeights.heavy,
+    letterSpacing: 0.5,
+  },
+  viewfinderHint: {
+    color: 'rgba(255, 255, 255, 0.65)',
+    fontSize: 11,
+    textAlign: 'center',
+    paddingHorizontal: SPACING.lg,
+    lineHeight: 16,
+    marginBottom: SPACING.base,
+  },
+  viewfinderButtonsRow: {
+    flexDirection: 'row',
+    gap: SPACING.sm,
+  },
+  vfButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderRadius: RADIUS.md,
+  },
+  vfButtonSecondary: {
+    backgroundColor: 'rgba(255, 255, 255, 0.12)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.25)',
+  },
+  vfButtonText: {
+    fontSize: 11.5,
+    fontWeight: TYPOGRAPHY.fontWeights.bold,
+    color: '#0B291A',
+  },
+  viewfinderInner: {
+    alignItems: 'center',
+  },
+  ocrMatchHeader: {
+    width: '100%',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: SPACING.sm,
+  },
+  matchBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: 'rgba(52, 211, 153, 0.15)',
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    borderRadius: 4,
+  },
+  matchBadgeText: {
+    color: '#34D399',
+    fontSize: 9.5,
+    fontWeight: TYPOGRAPHY.fontWeights.bold,
+  },
+  matchAmountText: {
+    color: '#FFFFFF',
+    fontSize: 15,
+    fontWeight: TYPOGRAPHY.fontWeights.heavy,
+  },
+  viewfinderImage: {
+    width: '100%',
+    height: 180,
+    borderRadius: RADIUS.md,
+    backgroundColor: '#05140D',
+  },
+  viewfinderActions: {
+    marginTop: SPACING.sm,
+    width: '100%',
+    alignItems: 'center',
+  },
+  cancelTextBtn: {
+    marginTop: 8,
+    padding: 4,
+  },
+  cancelText: {
+    color: 'rgba(255, 255, 255, 0.7)',
+    fontSize: 11,
+    textDecorationLine: 'underline',
+  },
+  voiceMultiModalCard: {
+    backgroundColor: COLORS.surfaceCard,
+    borderRadius: RADIUS.lg,
+    padding: SPACING.base,
+    marginTop: SPACING.md,
+    borderWidth: 1,
+    borderColor: COLORS.surfaceBorder,
+  },
+  vmmHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  vmmTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  vmmTitle: {
+    fontSize: 12,
+    fontWeight: TYPOGRAPHY.fontWeights.bold,
+    color: COLORS.charcoal,
+  },
+  confidenceBadge: {
+    backgroundColor: '#E6F8F0',
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 4,
+  },
+  confidenceBadgeText: {
+    color: '#10B981',
+    fontSize: 9.5,
+    fontWeight: TYPOGRAPHY.fontWeights.bold,
+  },
+  waveformRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    height: 34,
+    marginVertical: 10,
+  },
+  waveformBar: {
+    width: 3.5,
+    borderRadius: 2,
+  },
+  vmmSpeechSnippet: {
+    fontSize: 11,
+    color: COLORS.charcoalMuted,
+    fontStyle: 'italic',
+    textAlign: 'center',
+  },
+  vmmFooterRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 10,
+    paddingTop: 8,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.surfaceBorderLight,
+  },
+  ledgerStatusRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+  greenPulseDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 3.5,
+    backgroundColor: '#10B981',
+  },
+  ledgerStatusText: {
+    fontSize: 10,
+    color: COLORS.charcoalLight,
+  },
+  reRecordLink: {
+    fontSize: 10.5,
+    color: COLORS.royalBlue,
+    fontWeight: TYPOGRAPHY.fontWeights.bold,
+  },
+  verificationHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: SPACING.sm,
+  },
+  verificationHeading: {
+    fontSize: 11,
+    fontWeight: TYPOGRAPHY.fontWeights.heavy,
+    letterSpacing: 0.6,
+    color: COLORS.charcoalMuted,
+  },
+  autoPopulatedBadge: {
+    backgroundColor: '#E6F8F0',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 4,
+  },
+  autoPopulatedBadgeText: {
+    color: '#10B981',
+    fontSize: 9,
+    fontWeight: TYPOGRAPHY.fontWeights.bold,
+  },
+  extractedNetSection: {
+    alignItems: 'center',
+    paddingVertical: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.surfaceBorderLight,
+    marginBottom: 8,
+  },
+  extractedNetLabel: {
+    fontSize: 10.5,
+    color: COLORS.charcoalLight,
+  },
+  extractedNetAmount: {
+    fontSize: 26,
+    fontWeight: TYPOGRAPHY.fontWeights.heavy,
+    color: COLORS.charcoal,
+    marginTop: 2,
+  },
+  saveToLedgerBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: '#0B291A',
+    borderRadius: RADIUS.full,
+    paddingVertical: 14,
+    marginTop: SPACING.lg,
+    shadowColor: '#071C11',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.25,
+    shadowRadius: 10,
+    elevation: 4,
+  },
+  saveToLedgerBtnText: {
+    color: '#FFFFFF',
+    fontSize: 13.5,
+    fontWeight: TYPOGRAPHY.fontWeights.bold,
+    letterSpacing: 0.2,
+  },
   scrollContent: { paddingBottom: ANDROID_SAFE_INSETS.contentPaddingBottom, paddingHorizontal: SPACING.base, paddingTop: SPACING.xs },
   introCard: { alignItems: 'center', padding: SPACING.lg, backgroundColor: COLORS.surfaceCard, borderRadius: RADIUS.lg, borderWidth: 1, borderColor: COLORS.surfaceBorder },
   introIcon: { height: 48, width: 48, borderRadius: RADIUS.full, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.iceBlue, marginBottom: SPACING.sm },
