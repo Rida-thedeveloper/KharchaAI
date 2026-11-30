@@ -99,9 +99,6 @@ export const AuthScreen: React.FC = () => {
               <View style={[styles.logoShadow, shadow(gradients.hero[0], 20, 0.6)]}>
                 <LinearGradient colors={gradients.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.logo}>
                   <Text style={styles.logoText}>K</Text>
-                  <View style={styles.logoSpark}>
-                    <Ionicons name="sparkles" size={16} color="#2EE6A6" />
-                  </View>
                 </LinearGradient>
               </View>
             </Breathe>
@@ -289,7 +286,6 @@ const styles = StyleSheet.create({
     fontWeight: TYPOGRAPHY.fontWeights.black,
     letterSpacing: -2,
   },
-  logoSpark: { position: 'absolute', top: 10, right: 10 },
   brandName: {
     fontSize: 34,
     fontWeight: TYPOGRAPHY.fontWeights.black,
