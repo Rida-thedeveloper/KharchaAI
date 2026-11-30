@@ -105,7 +105,7 @@ export const PressableScale: React.FC<PressableScaleProps> = ({
     <AnimatedPressable
       {...rest}
       disabled={disabled}
-      style={[style, { transform: [{ scale }] }, disabled && styles.disabled]}
+      style={[styles.noOutline, style, { transform: [{ scale }] }, disabled && styles.disabled]}
       onPressIn={(event: any) => {
         animateTo(scaleTo);
         onPressIn?.(event);
@@ -477,4 +477,6 @@ export function useShake() {
 
 const styles = StyleSheet.create({
   disabled: { opacity: 0.5 },
+  // Touch UI: hide the browser's click outline on the web build.
+  noOutline: Platform.OS === 'web' ? ({ outlineStyle: 'none' } as unknown as ViewStyle) : {},
 });

@@ -66,7 +66,7 @@ const NavItem: React.FC<{
           ],
         }}
       >
-        <Ionicons name={active ? activeIcon : icon} size={21} color={active ? colors.primaryText : colors.textTertiary} />
+        <Ionicons name={active ? activeIcon : icon} size={21} color={active ? colors.primaryText : colors.textSecondary} />
       </Animated.View>
       <Animated.Text
         numberOfLines={1}
@@ -104,11 +104,18 @@ export const BottomNav: React.FC<BottomNavProps> = ({ currentTab, onSelectTab, o
 
   return (
     <View style={styles.wrapper} pointerEvents="box-none">
+      {/* Fade content out behind the bar so it reads as a separate layer */}
+      <LinearGradient
+        pointerEvents="none"
+        colors={[`${colors.background}00`, `${colors.background}E6`, colors.background]}
+        locations={[0, 0.55, 1]}
+        style={styles.scrim}
+      />
       <View
         style={[
           styles.bar,
           { backgroundColor: colors.navBackground, borderColor: colors.navBorder },
-          shadow(isDark ? '#000' : colors.shadow, 16, isDark ? 0.5 : 0.14),
+          shadow(isDark ? '#000' : colors.shadow, 18, isDark ? 0.7 : 0.16),
         ]}
       >
         {renderTab(0)}
@@ -150,6 +157,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingBottom: 14,
     paddingHorizontal: 14,
+  },
+  scrim: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: 120,
   },
   bar: {
     width: '100%',

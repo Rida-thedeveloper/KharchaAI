@@ -87,8 +87,8 @@ export const DARK_COLORS: ThemeColors = {
   skySoft: 'rgba(76,201,240,0.15)',
   pink: '#FF7AC6',
 
-  navBackground: 'rgba(20,23,41,0.94)',
-  navBorder: 'rgba(255,255,255,0.09)',
+  navBackground: '#1F2342',
+  navBorder: 'rgba(255,255,255,0.14)',
 
   inputBackground: '#0F1222',
   placeholder: '#5D6386',
@@ -124,8 +124,8 @@ export const LIGHT_COLORS: ThemeColors = {
   skySoft: 'rgba(14,165,216,0.11)',
   pink: '#E0489E',
 
-  navBackground: 'rgba(255,255,255,0.96)',
-  navBorder: 'rgba(30,24,80,0.08)',
+  navBackground: '#FFFFFF',
+  navBorder: 'rgba(30,24,80,0.12)',
 
   inputBackground: '#F4F3FB',
   placeholder: '#A9A6C4',
