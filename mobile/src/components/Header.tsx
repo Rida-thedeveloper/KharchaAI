@@ -51,7 +51,7 @@ export const Header: React.FC<HeaderProps> = ({
   // Sun/moon spin
   const spin = useRef(new Animated.Value(isDark ? 1 : 0)).current;
   useEffect(() => {
-    Animated.timing(spin, { toValue: isDark ? 1 : 0, duration: 450, easing: Easing.out(Easing.cubic), useNativeDriver: ND }).start();
+    Animated.timing(spin, { toValue: isDark ? 1 : 0, duration: 450, easing: Easing.out(Easing.back(1.6)), useNativeDriver: ND }).start();
   }, [isDark, spin]);
 
   // Title cross-fade when the tab changes
@@ -60,7 +60,7 @@ export const Header: React.FC<HeaderProps> = ({
   useEffect(() => {
     Animated.timing(titleAnim, { toValue: 0, duration: 110, useNativeDriver: ND }).start(() => {
       setShownTitle({ title, subtitle, isHome });
-      Animated.timing(titleAnim, { toValue: 1, duration: 200, useNativeDriver: ND }).start();
+      Animated.spring(titleAnim, { toValue: 1, useNativeDriver: ND, speed: 20, bounciness: 6 }).start();
     });
   }, [title, subtitle, isHome, titleAnim]);
 
@@ -105,6 +105,7 @@ export const Header: React.FC<HeaderProps> = ({
           <LinearGradient colors={gradients.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.avatar}>
             <Text style={styles.avatarText}>{profileInitials}</Text>
           </LinearGradient>
+          <View style={[styles.onlineDot, { backgroundColor: colors.mint, borderColor: colors.background }]} />
         </PressableScale>
 
         <Animated.View
@@ -119,7 +120,7 @@ export const Header: React.FC<HeaderProps> = ({
           {shownTitle.isHome ? (
             <>
               <Text style={[styles.greeting, { color: colors.textSecondary }]} numberOfLines={1}>
-                {greeting(currentLanguage)}
+                {greeting(currentLanguage)} 👋
               </Text>
               <Text style={[styles.title, { color: colors.text }]} numberOfLines={1}>
                 {displayName ?? shownTitle.title}
@@ -163,7 +164,7 @@ export const Header: React.FC<HeaderProps> = ({
             haptic="press"
             accessibilityRole="button"
             accessibilityLabel="Add expense"
-            style={styles.addButton}
+            style={[styles.addButton, shadow(gradients.brand[0], 8, 0.4)]}
           >
             <LinearGradient colors={gradients.brand} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.addGradient}>
               <Ionicons name="add" size={22} color="#FFFFFF" />
@@ -237,7 +238,7 @@ const styles = StyleSheet.create({
   avatar: {
     width: 46,
     height: 46,
-    borderRadius: 23,
+    borderRadius: 17,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -265,9 +266,9 @@ const styles = StyleSheet.create({
     fontWeight: TYPOGRAPHY.fontWeights.semibold,
   },
   title: {
-    fontSize: 21,
+    fontSize: 23,
     fontWeight: TYPOGRAPHY.fontWeights.black,
-    letterSpacing: -0.4,
+    letterSpacing: -0.6,
   },
   iconButton: {
     width: 42,

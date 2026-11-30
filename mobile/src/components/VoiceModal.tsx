@@ -292,7 +292,7 @@ export const VoiceModal: React.FC<VoiceModalProps> = ({ visible, onClose, onAddT
       setMerchant(parsed.merchant ?? '');
     }
     if ((!parsed.amount || !parsed.title) && items.length === 0) {
-      setError('The note was transcribed, but an item and amount could not both be detected. Please review the fields below.');
+      setError('AI ne alfaaz sun liye, lekin cheez aur amount dono nahi mile. Neeche check kar lein.');
     }
   };
 
@@ -309,7 +309,7 @@ export const VoiceModal: React.FC<VoiceModalProps> = ({ visible, onClose, onAddT
           savedCount++;
         }
         if (savedCount === 0) {
-          fail('No valid expense could be saved. Check each title and amount.');
+          fail('Koi bhi valid expense save nahi ho saka. Title aur amount check karein.');
           setState('idle');
           return;
         }
@@ -350,7 +350,7 @@ export const VoiceModal: React.FC<VoiceModalProps> = ({ visible, onClose, onAddT
 
   const recording = state === 'recording';
   const processing = state === 'processing';
-  const orbGradient = recording ? gradients.coral : gradients.brand;
+  const orbGradient = recording ? gradients.coral : processing ? gradients.brand : gradients.mint;
   const meta = getCategoryMeta(category);
 
   return (
@@ -358,14 +358,14 @@ export const VoiceModal: React.FC<VoiceModalProps> = ({ visible, onClose, onAddT
       visible={visible}
       onClose={close}
       dismissable={!processing && state !== 'saving'}
-      title="Voice entry"
-      subtitle="Speak in Urdu, Roman Urdu or English"
-      icon={<IconBadge icon="mic" gradient={gradients.brand} size={42} />}
+      title="Bol Kar Likhein"
+      subtitle="Urdu, Roman Urdu ya English — AI samajh lega"
+      icon={<IconBadge icon="mic" gradient={gradients.mint} size={42} color="#062A1E" />}
     >
       {/* Mic orb */}
       <View style={styles.orbSection}>
         <View style={styles.orbWrap}>
-          <PulseRings size={112} color={colors.coral} active={recording} rings={2} />
+          <PulseRings size={128} color={recording ? colors.coral : colors.mint} active={recording || processing} rings={3} />
           <PressableScale
             accessibilityRole="button"
             accessibilityLabel={recording ? 'Stop recording' : 'Start recording'}
@@ -373,43 +373,43 @@ export const VoiceModal: React.FC<VoiceModalProps> = ({ visible, onClose, onAddT
             haptic="none"
             scaleTo={0.9}
             onPress={() => (recording ? void stopAndProcess() : void startRecording())}
-            style={[styles.orb, shadow('#000', 12, 0.3)]}
+            style={[styles.orb, shadow(orbGradient[0], 18, 0.6)]}
           >
             <LinearGradient colors={orbGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.orbGradient}>
               {processing ? (
                 <TypingDots color="#FFFFFF" size={9} />
               ) : (
-                <Ionicons name={recording ? 'stop' : 'mic'} size={38} color="#FFFFFF" />
+                <Ionicons name={recording ? 'stop' : 'mic'} size={46} color={recording ? '#FFFFFF' : '#062A1E'} />
               )}
             </LinearGradient>
           </PressableScale>
         </View>
 
         <View style={styles.wave}>
-          <Waveform colors={recording ? [colors.coral, colors.coral] : [colors.textTertiary, colors.textTertiary]} active={recording} height={28} bars={22} />
+          <Waveform colors={recording ? [colors.coral, colors.saffron] : [colors.mint, colors.primary]} active={recording} height={34} bars={22} />
         </View>
 
         <Text style={[styles.status, { color: colors.text }]}>
           {recording
-            ? `Recording ${formatTimer(secondsRecorded)} / ${formatTimer(MAX_SECONDS)}`
+            ? `Sun raha hoon… ${formatTimer(secondsRecorded)} / ${formatTimer(MAX_SECONDS)}`
             : processing
-            ? 'Transcribing and categorising…'
+            ? 'AI samajh raha hai…'
             : state === 'saving'
-            ? 'Saving…'
-            : 'Tap to start recording'}
+            ? 'Save ho raha hai…'
+            : 'Mic dabayein aur boliye'}
         </Text>
         <Text style={[styles.statusSub, { color: colors.textTertiary }]}>
-          {recording ? 'Tap again to stop' : 'e.g. "Mainay 500 ka petrol dalwaya"'}
+          {recording ? 'Rokne ke liye dobara tap karein' : 'Jaise: "Mainay 500 ka petrol dalwaya"'}
         </Text>
       </View>
 
       {/* Type instead */}
-      <Text style={[styles.label, { color: colors.textSecondary }]}>Or type it</Text>
+      <Text style={[styles.label, { color: colors.textSecondary }]}>Ya likh kar batayein</Text>
       <View style={styles.inputRow}>
         <TextField
           value={voiceText}
           onChangeText={setVoiceText}
-          placeholder="Type an expense in Roman Urdu or English"
+          placeholder="Roman Urdu / English…"
           icon="chatbubble-ellipses"
           onSubmitEditing={() => void handleProcessText()}
           containerStyle={{ flex: 1, marginBottom: 0 }}
@@ -432,7 +432,7 @@ export const VoiceModal: React.FC<VoiceModalProps> = ({ visible, onClose, onAddT
           <Chip
             key={sample}
             label={sample}
-            icon="chatbox-ellipses-outline"
+            icon="flash"
             disabled={processing}
             onPress={() => {
               setVoiceText(sample);
@@ -457,11 +457,11 @@ export const VoiceModal: React.FC<VoiceModalProps> = ({ visible, onClose, onAddT
         <FadeIn from="up" delay={120}>
           <View style={[styles.result, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             <View style={styles.resultHeader}>
-              <IconBadge icon="checkmark-done" gradient={gradients.mint} size={34} />
+              <IconBadge icon="checkmark-done" gradient={gradients.mint} size={34} color="#062A1E" />
               <Text style={[styles.resultTitle, { color: colors.text }]}>
-                {multiExpenses.length > 1 ? `${multiExpenses.length} expenses detected` : 'Expense detected'}
+                {multiExpenses.length > 1 ? `AI ne ${multiExpenses.length} kharchay pakar liye!` : 'AI ne kharcha pakar liya!'}
               </Text>
-              <Tag label={`${Math.round(draft.confidence * 100)}% confidence`} color={colors.mint} />
+              <Tag label={`${Math.round(draft.confidence * 100)}%`} color={colors.mint} icon="pulse" />
             </View>
 
             {draft.warnings.map((warning, index) => (
@@ -484,7 +484,7 @@ export const VoiceModal: React.FC<VoiceModalProps> = ({ visible, onClose, onAddT
                       <TextField
                         value={exp.title}
                         onChangeText={(v) => setMultiExpenses((prev) => prev.map((e, i) => (i === idx ? { ...e, title: v } : e)))}
-                        placeholder="Item"
+                        placeholder="Cheez ka naam"
                         containerStyle={{ flex: 1.4 }}
                       />
                       <TextField
@@ -502,17 +502,17 @@ export const VoiceModal: React.FC<VoiceModalProps> = ({ visible, onClose, onAddT
             ) : (
               <>
                 <View style={styles.row}>
-                  <TextField label="Item" icon="pricetag" value={title} onChangeText={setTitle} placeholder="Petrol, Biryani…" containerStyle={{ flex: 1.3 }} />
+                  <TextField label="Cheez" icon="pricetag" value={title} onChangeText={setTitle} placeholder="Petrol, Biryani…" containerStyle={{ flex: 1.3 }} />
                   <TextField label="Amount" prefix="Rs" value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder="500" containerStyle={{ flex: 1 }} />
                 </View>
-                <Text style={[styles.label, { color: colors.textSecondary }]}>Category</Text>
+                <Text style={[styles.label, { color: colors.textSecondary }]}>Category (auto)</Text>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.samples}>
                   {CATEGORIES.map((item) => {
                     const m = getCategoryMeta(item);
                     return <Chip key={item} label={m.label} icon={m.icon} color={m.color} selected={category === item} onPress={() => setCategory(item)} />;
                   })}
                 </ScrollView>
-                <TextField label="Merchant (optional)" icon="storefront" value={merchant} onChangeText={setMerchant} placeholder="Shell, D-Watson, Naheed" />
+                <TextField label="Dukan (optional)" icon="storefront" value={merchant} onChangeText={setMerchant} placeholder="Shell, D-Watson, Naheed" />
               </>
             )}
 
@@ -522,11 +522,11 @@ export const VoiceModal: React.FC<VoiceModalProps> = ({ visible, onClose, onAddT
                   state === 'saving'
                     ? 'Saving…'
                     : multiExpenses.length > 1
-                    ? `Save ${multiExpenses.length} expenses`
-                    : `Save expense · Rs ${amount || '0'}`
+                    ? `Sab ${multiExpenses.length} Save Karein`
+                    : `Save · Rs ${amount || '0'}`
                 }
                 icon="checkmark-circle"
-                gradient={gradients.brand}
+                gradient={multiExpenses.length > 1 ? gradients.brand : (meta.gradient as [string, string])}
                 loading={state === 'saving'}
                 onPress={() => void saveExpense()}
                 size="lg"
@@ -559,15 +559,17 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   orb: {
-    width: 96,
-    height: 96,
-    borderRadius: 48,
+    width: 118,
+    height: 118,
+    borderRadius: 59,
   },
   orbGradient: {
     flex: 1,
-    borderRadius: 48,
+    borderRadius: 59,
     alignItems: 'center',
     justifyContent: 'center',
+    borderWidth: 4,
+    borderColor: 'rgba(255,255,255,0.22)',
   },
   wave: {
     marginTop: SPACING.lg,
@@ -622,7 +624,8 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 14,
     lineHeight: 20,
-    fontWeight: TYPOGRAPHY.fontWeights.medium,
+    fontStyle: 'italic',
+    fontWeight: TYPOGRAPHY.fontWeights.semibold,
   },
   result: {
     borderWidth: 1,

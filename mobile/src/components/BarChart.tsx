@@ -31,7 +31,7 @@ const Bar: React.FC<{
   const grow = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     grow.setValue(0);
-    Animated.spring(grow, { toValue: 1, delay: 120 + index * 70, useNativeDriver: ND, speed: 12, bounciness: 2 }).start();
+    Animated.spring(grow, { toValue: 1, delay: 120 + index * 70, useNativeDriver: ND, speed: 9, bounciness: 9 }).start();
   }, [height, grow, index]);
 
   return (
@@ -138,7 +138,7 @@ export const BarChart: React.FC<BarChartProps> = ({ data, maxHeight = 150 }) => 
       {target > 0 && (
         <View style={styles.legend}>
           <View style={[styles.legendDash, { backgroundColor: colors.saffron }]} />
-          <Text style={[styles.legendText, { color: colors.textTertiary }]}>Daily target {compactMoney(target)}</Text>
+          <Text style={[styles.legendText, { color: colors.textTertiary }]}>Roz ka target {compactMoney(target)}</Text>
         </View>
       )}
     </View>

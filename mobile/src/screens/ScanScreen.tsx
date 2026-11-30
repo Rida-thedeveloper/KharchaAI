@@ -293,7 +293,7 @@ export const ScanScreen: React.FC<ScanScreenProps> = ({ onConfirmReceipt, onOpen
       setCategory(detectedCat && (CATEGORIES as readonly string[]).includes(detectedCat) ? detectedCat : 'Groceries');
       const detectedPay = (result.extracted_data.payment_method as PaymentMethod) || null;
       setPaymentMethod(detectedPay && (PAYMENT_METHODS as readonly string[]).includes(detectedPay) ? detectedPay : 'Cash');
-      setNotice('Category, totals and line items were extracted. Review the details before saving.');
+      setNotice('✨ AI ne Category, Subtotal, Tax aur Total detect kar liya hai. Ek dafa check karke Confirm karein.');
     } catch (caught) {
       setError(safeErrorMessage(caught, 'Receipt upload or OCR failed. Check your connection and retry.'));
       if (caught instanceof ApiError && caught.status === 429 && caught.retryAfterMs) {
@@ -358,7 +358,7 @@ export const ScanScreen: React.FC<ScanScreenProps> = ({ onConfirmReceipt, onOpen
           <View style={[styles.segmentTab, styles.segmentActive, shadow(gradients.brand[0], 8, 0.35)]}>
             <LinearGradient colors={gradients.brand} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, { borderRadius: RADIUS.full }]} />
             <Ionicons name="scan" size={14} color="#FFFFFF" />
-            <Text style={[styles.segmentText, { color: '#FFFFFF' }]}>Scan</Text>
+            <Text style={[styles.segmentText, { color: '#FFFFFF' }]}>AI Scanner</Text>
           </View>
           <PressableScale onPress={onOpenVoice} style={styles.segmentTab} accessibilityRole="button">
             <Ionicons name="mic" size={14} color={colors.textSecondary} />
@@ -376,9 +376,11 @@ export const ScanScreen: React.FC<ScanScreenProps> = ({ onConfirmReceipt, onOpen
             <React.Fragment key={step.label}>
               <View style={styles.step}>
                 {active ? (
-                  <IconBadge icon={step.icon} gradient={gradients.brand} size={34} soft={false} />
+                  <Breathe min={0.92} max={1.08} duration={1400}>
+                    <IconBadge icon={step.icon} gradient={gradients.brand} size={34} />
+                  </Breathe>
                 ) : (
-                  <IconBadge icon={done ? 'checkmark' : step.icon} gradient={done ? gradients.mint : [colors.surfaceRaised, colors.surfaceAlt]} color={done ? '#FFFFFF' : colors.textTertiary} size={34} soft={!done} />
+                  <IconBadge icon={done ? 'checkmark' : step.icon} gradient={done ? gradients.mint : [colors.surfaceRaised, colors.surfaceAlt]} color={done ? '#062A1E' : colors.textTertiary} size={34} />
                 )}
                 <Text style={[styles.stepLabel, { color: active || done ? colors.text : colors.textTertiary }]}>{step.label}</Text>
               </View>
@@ -393,14 +395,14 @@ export const ScanScreen: React.FC<ScanScreenProps> = ({ onConfirmReceipt, onOpen
       {/* Viewfinder */}
       <FadeIn delay={120} from="scale" style={styles.hPad}>
         <View style={[styles.viewfinder, shadow('#000', 14, 0.35)]}>
-          <LinearGradient colors={['#161B28', '#0E121B']} style={StyleSheet.absoluteFill} />
+          <LinearGradient colors={['#15132E', '#0B0A1A']} style={StyleSheet.absoluteFill} />
           <Breathe min={0.985} max={1.015} duration={2600} style={StyleSheet.absoluteFill}>
             {(['tl', 'tr', 'bl', 'br'] as const).map((corner) => (
               <View
                 key={corner}
                 style={[
                   styles.bracket,
-                  { borderColor: draft ? '#34C38F' : '#8E6CF0' },
+                  { borderColor: draft ? '#2EE6A6' : '#8B6CFF' },
                   corner === 'tl' && { top: 14, left: 14, borderTopWidth: 4, borderLeftWidth: 4, borderTopLeftRadius: 14 },
                   corner === 'tr' && { top: 14, right: 14, borderTopWidth: 4, borderRightWidth: 4, borderTopRightRadius: 14 },
                   corner === 'bl' && { bottom: 14, left: 14, borderBottomWidth: 4, borderLeftWidth: 4, borderBottomLeftRadius: 14 },
@@ -414,22 +416,22 @@ export const ScanScreen: React.FC<ScanScreenProps> = ({ onConfirmReceipt, onOpen
             <View style={styles.vfInner}>
               <View style={styles.vfHeader}>
                 <Tag
-                  label={draft ? 'EXTRACTED' : scanning ? 'READING RECEIPT' : 'IMAGE READY'}
-                  color={draft ? '#34C38F' : '#BBA6FA'}
+                  label={draft ? 'AI NE PARH LIYA' : scanning ? 'AI PARH RAHA HAI' : 'PHOTO READY'}
+                  color={draft ? '#2EE6A6' : '#B6A4FF'}
                   icon={draft ? 'checkmark-circle' : 'scan'}
                 />
                 {draft ? <Text style={[styles.vfTotal, NUMERIC]}>Rs {draft.total}</Text> : null}
               </View>
               <View style={styles.imageWrap}>
                 <Image source={{ uri: asset.uri }} style={styles.image} resizeMode="contain" />
-                <ScanLine height={220} color="#34C38F" active={scanning} />
+                <ScanLine height={220} color="#2EE6A6" active={scanning} />
               </View>
 
               {busy && (
                 <View style={styles.processing}>
-                  <TypingDots color="#34C38F" size={7} />
+                  <TypingDots color="#2EE6A6" size={7} />
                   <Text style={styles.processingText}>
-                    {busy === 'upload' ? 'Uploading securely…' : busy === 'extract' ? 'Extracting receipt details…' : busy === 'save' ? 'Saving to your ledger…' : 'Processing…'}
+                    {busy === 'upload' ? 'Receipt upload ho rahi hai…' : busy === 'extract' ? 'AI receipt parh raha hai…' : busy === 'save' ? 'Khaate mein save ho raha hai…' : 'Processing…'}
                   </Text>
                 </View>
               )}
@@ -438,37 +440,40 @@ export const ScanScreen: React.FC<ScanScreenProps> = ({ onConfirmReceipt, onOpen
                 <View style={styles.vfActions}>
                   {!error && (
                     <GradientButton
-                      label={uploadId ? 'Retry extraction' : 'Extract details'}
+                      label={uploadId ? 'Dobara scan karein' : 'AI se scan karein'}
                       icon="sparkles"
-                      gradient={gradients.brand}
-                                            onPress={() => void uploadAndExtract()}
+                      gradient={gradients.mint}
+                      textStyle={{ color: '#062A1E' }}
+                      onPress={() => void uploadAndExtract()}
                       size="lg"
                       style={{ alignSelf: 'stretch' }}
                     />
                   )}
                   <PressableScale onPress={clearSelection} style={styles.linkButton}>
                     <Ionicons name="images" size={14} color="rgba(255,255,255,0.7)" />
-                    <Text style={styles.linkText}>Choose another image</Text>
+                    <Text style={styles.linkText}>Doosri photo chunein</Text>
                   </PressableScale>
                 </View>
               )}
             </View>
           ) : (
             <View style={styles.vfEmpty}>
-                            <Tag label="READY TO SCAN" color="#34C38F" icon="radio-button-on" />
+              <ScanLine height={300} color="#8B6CFF" active />
+              <Tag label="AI SCANNER READY" color="#2EE6A6" icon="radio-button-on" />
               <Float distance={8} style={{ marginVertical: SPACING.lg }}>
                 <View style={styles.cameraHalo}>
-                  <Ionicons name="receipt-outline" size={36} color="#FFFFFF" />
+                  <Ionicons name="receipt" size={44} color="#FFFFFF" />
                 </View>
               </Float>
-              <Text style={styles.vfTitle}>Scan a receipt or bill</Text>
-              <Text style={styles.vfHint}>Groceries, fuel, utilities and handwritten slips. JPEG, PNG or WebP up to 10 MB.</Text>
+              <Text style={styles.vfTitle}>Receipt ki photo lein</Text>
+              <Text style={styles.vfHint}>Rashan, petrol, bijli, gas — koi bhi Pakistani bill ya kachi parchi</Text>
               <View style={styles.vfButtons}>
                 <GradientButton
                   label="Camera"
                   icon="camera"
-                  gradient={gradients.brand}
-                                    onPress={() => void captureWithCamera()}
+                  gradient={gradients.mint}
+                  textStyle={{ color: '#062A1E' }}
+                  onPress={() => void captureWithCamera()}
                   disabled={busy !== null}
                   style={{ flex: 1 }}
                 />
@@ -506,7 +511,7 @@ export const ScanScreen: React.FC<ScanScreenProps> = ({ onConfirmReceipt, onOpen
                 <Text style={[styles.reviewKicker, { color: colors.textTertiary }]}>EXTRACTED TOTAL</Text>
                 <Text style={[styles.reviewTotal, NUMERIC, { color: colors.text }]}>Rs {draft.total}</Text>
               </View>
-              <Tag label="AI EXTRACTED" color={colors.mint} icon="sparkles" />
+              <Tag label="AUTO-FILLED" color={colors.mint} icon="sparkles" />
             </View>
 
             {notice && (
@@ -515,7 +520,7 @@ export const ScanScreen: React.FC<ScanScreenProps> = ({ onConfirmReceipt, onOpen
               </View>
             )}
 
-            <TextField label="Merchant" icon="storefront" value={draft.merchant} onChangeText={(value) => updateDraft('merchant', value)} placeholder="Store name" />
+            <TextField label="Dukan / Merchant" icon="storefront" value={draft.merchant} onChangeText={(value) => updateDraft('merchant', value)} placeholder="Store name" />
             <View style={styles.twoFields}>
               <TextField label="Date" icon="calendar" value={draft.date} onChangeText={(value) => updateDraft('date', value)} placeholder="YYYY-MM-DD" containerStyle={{ flex: 1.3 }} />
               <TextField label="Currency" value={draft.currency} onChangeText={(value) => updateDraft('currency', value)} placeholder="PKR" containerStyle={{ flex: 1 }} />
@@ -580,10 +585,11 @@ export const ScanScreen: React.FC<ScanScreenProps> = ({ onConfirmReceipt, onOpen
             ))}
 
             <GradientButton
-              label="Save to ledger"
+              label="Khaate mein save karein"
               icon="lock-closed"
-              gradient={gradients.brand}
-                            onPress={() => void confirmAndSave()}
+              gradient={gradients.mint}
+              textStyle={{ color: '#062A1E' }}
+              onPress={() => void confirmAndSave()}
               loading={busy === 'save'}
               disabled={busy !== null}
               size="lg"
@@ -599,13 +605,14 @@ export const ScanScreen: React.FC<ScanScreenProps> = ({ onConfirmReceipt, onOpen
           <PressableScale onPress={onOpenVoice} scaleTo={0.97} haptic="press">
             <Card style={styles.voiceCard}>
               <View style={styles.voiceHead}>
-                <IconBadge icon="mic" gradient={gradients.brand} size={40} />
+                <IconBadge icon="mic" gradient={gradients.mint} color="#062A1E" size={40} />
                 <View style={{ flex: 1 }}>
-                  <Text style={[styles.voiceTitle, { color: colors.text }]}>No receipt? Use voice entry</Text>
-                  <Text style={[styles.voiceSub, { color: colors.textSecondary }]}>e.g. “Imtiaz se 850 ka rashan liya”</Text>
+                  <Text style={[styles.voiceTitle, { color: colors.text }]}>Receipt nahi hai? Bol dein!</Text>
+                  <Text style={[styles.voiceSub, { color: colors.textSecondary }]}>“Imtiaz se 850 ka rashan liya”</Text>
                 </View>
-                <Ionicons name="chevron-forward" size={20} color={colors.textTertiary} />
+                <Ionicons name="arrow-forward-circle" size={26} color={colors.mint} />
               </View>
+              <Waveform colors={[colors.mint, colors.primary]} active height={26} bars={28} />
             </Card>
           </PressableScale>
         </FadeIn>
@@ -679,12 +686,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING.xl,
   },
   cameraHalo: {
-    width: 76,
-    height: 76,
-    borderRadius: 22,
+    width: 92,
+    height: 92,
+    borderRadius: 30,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(142,108,240,0.18)',
+    backgroundColor: 'rgba(139,108,255,0.25)',
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.18)',
   },
@@ -718,7 +725,7 @@ const styles = StyleSheet.create({
     marginBottom: SPACING.md,
   },
   vfTotal: {
-    color: '#34C38F',
+    color: '#2EE6A6',
     fontSize: 18,
     fontWeight: TYPOGRAPHY.fontWeights.black,
   },

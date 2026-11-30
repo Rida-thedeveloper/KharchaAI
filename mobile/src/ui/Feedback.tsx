@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
-import { Animated, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useTheme } from '../theme/ThemeContext';
@@ -24,26 +24,61 @@ const FeedbackContext = createContext<FeedbackApi>({ toast: () => undefined, cel
 
 export const useFeedback = () => useContext(FeedbackContext);
 
+const CONFETTI_COLORS = ['#8B6CFF', '#2EE6A6', '#FFB84D', '#FF5C7C', '#4CC9F0', '#FF7AC6', '#FFFFFF'];
+const PIECES = 42;
+
+interface Piece {
+  x: number;
+  drift: number;
+  rotate: number;
+  delay: number;
+  size: number;
+  color: string;
+  round: boolean;
+}
+
 export const FeedbackProvider: React.FC<React.PropsWithChildren> = ({ children }) => {
   const { colors, gradients } = useTheme();
+  const { width, height } = useWindowDimensions();
 
   const [toast, setToast] = useState<ToastOptions | null>(null);
   const toastAnim = useRef(new Animated.Value(0)).current;
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  const [burst, setBurst] = useState(0);
+  const confettiAnim = useRef(new Animated.Value(0)).current;
+  const pieces = useMemo<Piece[]>(
+    () =>
+      Array.from({ length: PIECES }).map((_, index) => ({
+        x: (Math.random() - 0.5) * 0.9,
+        drift: (Math.random() - 0.5) * 160,
+        rotate: (Math.random() - 0.5) * 900,
+        delay: Math.random() * 0.15,
+        size: 6 + Math.random() * 7,
+        color: CONFETTI_COLORS[index % CONFETTI_COLORS.length],
+        round: index % 3 === 0,
+      })),
+    // regenerate on every burst so it never looks identical
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [burst],
+  );
+
   const hideToast = useCallback(() => {
     Animated.timing(toastAnim, { toValue: 0, duration: 220, useNativeDriver: ND }).start(() => setToast(null));
   }, [toastAnim]);
 
-  // Kept for API compatibility; the professional theme confirms saves with a toast + haptic only.
-  const celebrate = useCallback(() => undefined, []);
+  const celebrate = useCallback(() => {
+    setBurst((value) => value + 1);
+    confettiAnim.setValue(0);
+    Animated.timing(confettiAnim, { toValue: 1, duration: 2200, easing: Easing.out(Easing.quad), useNativeDriver: ND }).start();
+  }, [confettiAnim]);
 
   const showToast = useCallback(
     (options: ToastOptions) => {
       if (hideTimer.current) clearTimeout(hideTimer.current);
       setToast(options);
       toastAnim.setValue(0);
-      Animated.spring(toastAnim, { toValue: 1, useNativeDriver: ND, damping: 20, stiffness: 220 }).start();
+      Animated.spring(toastAnim, { toValue: 1, useNativeDriver: ND, damping: 14, stiffness: 170 }).start();
       if (options.kind === 'error') hapticError();
       else if (options.kind === 'success') hapticSuccess();
       else hapticTap();
@@ -57,11 +92,41 @@ export const FeedbackProvider: React.FC<React.PropsWithChildren> = ({ children }
 
   const kind = toast?.kind ?? 'info';
   const accent = kind === 'success' ? gradients.mint : kind === 'error' ? gradients.coral : gradients.brand;
-  const icon = kind === 'success' ? 'checkmark' : kind === 'error' ? 'alert' : 'information';
+  const icon = kind === 'success' ? 'checkmark' : kind === 'error' ? 'alert' : 'sparkles';
 
   return (
     <FeedbackContext.Provider value={api}>
       {children}
+
+      {/* Confetti */}
+      {burst > 0 && (
+        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+          {pieces.map((piece, index) => {
+            const start = piece.delay;
+            const t = confettiAnim.interpolate({ inputRange: [0, start, 1], outputRange: [0, 0, 1], extrapolate: 'clamp' });
+            return (
+              <Animated.View
+                key={`${burst}-${index}`}
+                style={{
+                  position: 'absolute',
+                  top: height * 0.18,
+                  left: width / 2 + piece.x * width * 0.25,
+                  width: piece.size,
+                  height: piece.round ? piece.size : piece.size * 0.45,
+                  borderRadius: piece.round ? piece.size / 2 : 2,
+                  backgroundColor: piece.color,
+                  opacity: t.interpolate({ inputRange: [0, 0.05, 0.75, 1], outputRange: [0, 1, 1, 0] }),
+                  transform: [
+                    { translateX: t.interpolate({ inputRange: [0, 1], outputRange: [0, piece.x * width * 1.1 + piece.drift] }) },
+                    { translateY: t.interpolate({ inputRange: [0, 0.25, 1], outputRange: [0, -height * 0.12, height * 0.75] }) },
+                    { rotate: t.interpolate({ inputRange: [0, 1], outputRange: ['0deg', `${piece.rotate}deg`] }) },
+                  ],
+                }}
+              />
+            );
+          })}
+        </View>
+      )}
 
       {/* Toast */}
       {toast && (

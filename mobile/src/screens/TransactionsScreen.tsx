@@ -101,16 +101,16 @@ export const TransactionsScreen: React.FC<TransactionsScreenProps> = ({
     >
       {/* Summary banner */}
       <FadeIn from="scale" style={styles.hPad}>
-        <View style={[styles.bannerShell, shadow('#000', 12, 0.22)]}>
+        <View style={[styles.bannerShell, shadow((selectedMeta?.gradient ?? gradients.hero)[0], 14, 0.35)]}>
           <LinearGradient
-            colors={gradients.hero}
+            colors={selectedMeta ? selectedMeta.gradient : gradients.hero}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
-            style={[styles.banner, { borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' }]}
+            style={styles.banner}
           >
             <View style={styles.bannerOrb} />
             <View style={{ flex: 1 }}>
-              <Text style={styles.bannerLabel}>{selectedMeta ? selectedMeta.label.toUpperCase() : 'ALL TRANSACTIONS'}</Text>
+              <Text style={styles.bannerLabel}>{selectedMeta ? selectedMeta.label.toUpperCase() : 'SAB KHARCHAY'}</Text>
               {loading && transactions.length === 0 ? (
                 <Skeleton height={32} width={150} color="rgba(255,255,255,0.25)" style={{ marginTop: 6 }} />
               ) : (
@@ -121,7 +121,7 @@ export const TransactionsScreen: React.FC<TransactionsScreenProps> = ({
                 {searchQuery ? ` · “${searchQuery}”` : ''}
               </Text>
             </View>
-            <View style={styles.bannerIcon}><Ionicons name={selectedMeta?.icon ?? 'receipt-outline'} size={22} color="#FFFFFF" /></View>
+            <IconBadge icon={selectedMeta?.icon ?? 'receipt'} gradient={['rgba(255,255,255,0.28)', 'rgba(255,255,255,0.12)']} size={52} />
           </LinearGradient>
         </View>
       </FadeIn>
@@ -129,7 +129,7 @@ export const TransactionsScreen: React.FC<TransactionsScreenProps> = ({
       <FadeIn delay={80} style={[styles.hPad, { marginTop: SPACING.base }]}>
         <TextField
           icon="search"
-          placeholder="Search merchant or expense"
+          placeholder="Dukan ya kharcha dhoondein…"
           value={searchQuery}
           onChangeText={setSearchQuery}
           returnKeyType="search"
@@ -150,9 +150,9 @@ export const TransactionsScreen: React.FC<TransactionsScreenProps> = ({
           <EmptyState
             icon={transactions.length === 0 ? 'wallet' : 'search'}
             gradient={transactions.length === 0 ? gradients.mint : gradients.sky}
-            title={transactions.length === 0 ? 'No transactions yet' : 'No matching transactions'}
-            message={transactions.length === 0 ? 'Add an expense manually, by voice, or by scanning a receipt.' : 'Try a different category or search term.'}
-            actionLabel={transactions.length === 0 ? 'Add expense' : undefined}
+            title={transactions.length === 0 ? 'Khaata abhi khaali hai' : 'Kuch nahi mila'}
+            message={transactions.length === 0 ? 'Pehla kharcha add karein ya mic dabakar bolein.' : 'Filter ya search badal kar dekhein.'}
+            actionLabel={transactions.length === 0 ? 'Kharcha add karein' : undefined}
             onAction={transactions.length === 0 ? onOpenAddExpense : undefined}
           />
         ) : (
@@ -181,7 +181,7 @@ export const TransactionsScreen: React.FC<TransactionsScreenProps> = ({
         )}
         {filtered.length > 0 && (
           <Text style={[styles.hint, { color: colors.textTertiary }]}>
-            Tap a transaction to edit it
+            <Ionicons name="hand-left" size={11} color={colors.textTertiary} /> Edit karne ke liye kisi bhi kharchay par tap karein
           </Text>
         )}
       </View>
@@ -192,11 +192,11 @@ export const TransactionsScreen: React.FC<TransactionsScreenProps> = ({
           if (!deleteInProgress) setPendingDelete(null);
         }}
         icon={<IconBadge icon="trash" gradient={gradients.coral} size={56} />}
-        title="Delete this expense?"
-        message={pendingDelete ? `“${pendingDelete.title}” · ${money(pendingDelete.amount, 2)}\nThis cannot be undone.` : undefined}
+        title="Ye kharcha delete karein?"
+        message={pendingDelete ? `“${pendingDelete.title}” · ${money(pendingDelete.amount, 2)}\nYe wapas nahi aa sakta.` : undefined}
         actions={
           <>
-            <GradientButton label="Cancel" variant="outline" onPress={() => setPendingDelete(null)} disabled={deleteInProgress} style={{ flex: 1 }} />
+            <GradientButton label="Rehne dein" variant="outline" onPress={() => setPendingDelete(null)} disabled={deleteInProgress} style={{ flex: 1 }} />
             <GradientButton label="Delete" icon="trash" gradient={gradients.coral} onPress={() => void confirmDelete()} loading={deleteInProgress} style={{ flex: 1 }} />
           </>
         }
@@ -234,15 +234,7 @@ const styles = StyleSheet.create({
     borderRadius: 90,
     right: -50,
     top: -70,
-    backgroundColor: 'rgba(255,255,255,0.03)',
-  },
-  bannerIcon: {
-    width: 46,
-    height: 46,
-    borderRadius: 14,
     backgroundColor: 'rgba(255,255,255,0.1)',
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   bannerLabel: {
     color: 'rgba(255,255,255,0.85)',

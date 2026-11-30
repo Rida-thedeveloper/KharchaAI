@@ -193,7 +193,7 @@ const FormattedAuditorContent: React.FC<{ content: string }> = ({ content }) => 
             <View key={idx} style={[styles.ctaBox, { backgroundColor: colors.saffronSoft, borderColor: `${colors.saffron}55` }]}>
               <View style={styles.ctaHeader}>
                 <Ionicons name="help-circle" size={14} color={colors.saffron} />
-                <Text style={[styles.ctaBadge, { color: colors.saffron }]}>ACTION NEEDED</Text>
+                <Text style={[styles.ctaBadge, { color: colors.saffron }]}>AUDITOR KA SAWAL</Text>
               </View>
               <InlineBold text={b.text} color={colors.text} strongColor={colors.text} />
             </View>
@@ -403,8 +403,8 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
 
   const comparison =
     comparisonPeriod === 'week'
-      ? { a: 'This week', b: 'Last week', aVal: currentWeekTotal, bVal: prevWeekTotal, aCount: currentWeekTx.length, bCount: prevWeekTx.length, diff: weekDiff, pct: weekPercentChange }
-      : { a: 'This month', b: 'Last month', aVal: currentMonthTotal, bVal: prevMonthTotal, aCount: currentMonthTx.length, bCount: prevMonthTx.length, diff: monthDiff, pct: monthPercentChange };
+      ? { a: 'Is hafte', b: 'Pichle hafte', aVal: currentWeekTotal, bVal: prevWeekTotal, aCount: currentWeekTx.length, bCount: prevWeekTx.length, diff: weekDiff, pct: weekPercentChange }
+      : { a: 'Is mahine', b: 'Pichle mahine', aVal: currentMonthTotal, bVal: prevMonthTotal, aCount: currentMonthTx.length, bCount: prevMonthTx.length, diff: monthDiff, pct: monthPercentChange };
   const compMax = Math.max(comparison.aVal, comparison.bVal, 1);
 
   return (
@@ -426,17 +426,18 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
     >
       {/* ── AI Auditor hero ─────────────────────────────────────────────── */}
       <FadeIn from="scale" style={styles.hPad}>
-        <View style={[styles.heroShell, shadow('#000', 14, 0.25)]}>
-          <LinearGradient colors={gradients.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.hero, { borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' }]}>
+        <View style={[styles.heroShell, shadow(gradients.hero[0], 18, 0.45)]}>
+          <LinearGradient colors={gradients.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
             <View style={[styles.heroOrb, { top: -80, right: -60 }]} />
             <View style={[styles.heroOrb, { bottom: -90, left: -50, width: 160, height: 160 }]} />
 
             <View style={styles.heroTop}>
               <View style={styles.liveTag}>
                 <View style={styles.liveDotWrap}>
+                  <PulseRings size={8} color="#2EE6A6" rings={2} />
                   <View style={styles.liveDot} />
                 </View>
-                <Text style={styles.liveText}>AUDITOR AGENT · ONLINE</Text>
+                <Text style={styles.liveText}>AUDITOR AGENT LIVE</Text>
               </View>
               <PressableScale
                 onPress={() => {
@@ -453,12 +454,12 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
             <View style={styles.heroBody}>
               <Float distance={7}>
                 <View style={styles.botFace}>
-                  <Ionicons name="shield-checkmark" size={26} color="#FFFFFF" />
+                  <Text style={styles.botEmoji}>🤖</Text>
                 </View>
               </Float>
               <View style={{ flex: 1 }}>
-                <Text style={styles.heroTitle}>Financial Auditor</Text>
-                <Text style={styles.heroSub}>Evidence-based review of spending, budgets and anomalies — using only your records.</Text>
+                <Text style={styles.heroTitle}>Aapka AI Auditor</Text>
+                <Text style={styles.heroSub}>Kharchay, budget aur anomalies ka jaiza — sirf aapke records se.</Text>
               </View>
             </View>
 
@@ -488,8 +489,8 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
                   scaleTo={0.96}
                   style={styles.heroCta}
                 >
-                  {agentLoading ? <TypingDots color={gradients.hero[0]} /> : <Ionicons name="analytics" size={18} color={gradients.hero[0]} />}
-                  <Text style={[styles.heroCtaText, { color: gradients.hero[0] }]}>{agentLoading ? 'Analysing your records…' : 'Run full audit'}</Text>
+                  {agentLoading ? <TypingDots color={gradients.hero[0]} /> : <Ionicons name="sparkles" size={18} color={gradients.hero[0]} />}
+                  <Text style={[styles.heroCtaText, { color: gradients.hero[0] }]}>{agentLoading ? 'Jaiza ho raha hai…' : 'Mera poora jaiza lo'}</Text>
                 </PressableScale>
               </>
             )}
@@ -514,7 +515,7 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
                 <View style={[styles.botBubble, { backgroundColor: colors.surface, borderColor: colors.border }]}>
                   <View style={styles.botHead}>
                     <View style={[styles.botMini, { backgroundColor: colors.primarySoft }]}>
-                      <Ionicons name="shield-checkmark" size={14} color={colors.primaryText} />
+                      <Text style={{ fontSize: 14 }}>🤖</Text>
                     </View>
                     <Text style={[styles.botName, { color: colors.text }]}>Financial Auditor</Text>
                     <Tag label="GROUNDED" color={colors.mint} icon="shield-checkmark" />
@@ -535,8 +536,10 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
           {agentLoading && (
             <FadeIn from="left">
               <View style={[styles.thinking, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                <Ionicons name="shield-checkmark" size={16} color={colors.primaryText} />
-                <Text style={[styles.thinkingText, { color: colors.textSecondary }]}>Running financial checks</Text>
+                <Breathe>
+                  <Text style={{ fontSize: 18 }}>🤖</Text>
+                </Breathe>
+                <Text style={[styles.thinkingText, { color: colors.textSecondary }]}>Auditor tools chala raha hai</Text>
                 <TypingDots color={colors.primary} />
               </View>
             </FadeIn>
@@ -551,7 +554,7 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
           <View style={[styles.replyBar, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             <TextInput
               style={[styles.replyInput, { color: colors.text }]}
-              placeholder="Reply or ask a follow-up…"
+              placeholder="Apna jawab likhein ya sawal poochein…"
               placeholderTextColor={colors.placeholder}
               value={replyInput}
               onChangeText={setReplyInput}
@@ -580,7 +583,7 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
             style={styles.resetBtn}
           >
             <Ionicons name="refresh" size={13} color={colors.textTertiary} />
-            <Text style={[styles.resetText, { color: colors.textTertiary }]}>Start a new review</Text>
+            <Text style={[styles.resetText, { color: colors.textTertiary }]}>Naya jaiza shuru karein</Text>
           </PressableScale>
         </View>
       )}
@@ -592,12 +595,12 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
       )}
 
       {/* ── This week ───────────────────────────────────────────────────── */}
-      <SectionHeader title="This week" subtitle="Last 7 days · tap a bar for details" />
+      <SectionHeader title="Is hafte ka kharcha" subtitle="Pichle 7 din · tap karein tafseel ke liye" />
       <FadeIn delay={100} style={styles.hPad}>
         <Card>
           <View style={styles.cardTopRow}>
             <View>
-              <Text style={[styles.kicker, { color: colors.textTertiary }]}>7-DAY TOTAL</Text>
+              <Text style={[styles.kicker, { color: colors.textTertiary }]}>7 DIN KA TOTAL</Text>
               <Text style={[styles.bigValue, NUMERIC, { color: colors.text }]}>{money(currentWeekTotal)}</Text>
             </View>
             {weekPercentChange !== null && (
@@ -612,7 +615,7 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
       </FadeIn>
 
       {/* ── Monthly breakdown ───────────────────────────────────────────── */}
-      <SectionHeader title="Monthly breakdown" subtitle={summary ? `${summary.total_transactions} transactions · ${summary.month}/${summary.year}` : undefined} />
+      <SectionHeader title="Mahana tafseel" subtitle={summary ? `${summary.total_transactions} kharchay · ${summary.month}/${summary.year}` : undefined} />
       <FadeIn delay={140} style={styles.hPad}>
         <Card>
           {dataLoading && !summary ? (
@@ -620,10 +623,10 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
           ) : !summary ? (
             <ErrorBanner message={dataError ?? 'Monthly spending summary is unavailable.'} onRetry={onRetryData} />
           ) : donutSegments.length === 0 ? (
-            <EmptyState compact icon="pie-chart" title="No spending this month" message="The breakdown appears once expenses are recorded." />
+            <EmptyState compact icon="pie-chart" title="Is mahine koi kharcha nahi" message="Kharchay add hotay hi yahan chart ban jaye ga." />
           ) : (
             <>
-              <DonutChart segments={donutSegments} totalAmount={summary.total_expense_pkr} size={140} strokeWidth={17} centerLabel="This month" />
+              <DonutChart segments={donutSegments} totalAmount={summary.total_expense_pkr} size={140} strokeWidth={17} centerLabel="Is mahine" />
               <View style={[styles.catList, { borderTopColor: colors.border }]}>
                 {Object.entries(summary.category_breakdown)
                   .sort((a, b) => b[1].amount_pkr - a[1].amount_pkr)
@@ -645,7 +648,7 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
                             delay={200 + index * 80}
                             style={{ marginTop: 6 }}
                           />
-                          <Text style={[styles.catCount, { color: colors.textTertiary }]}>{data.transaction_count} transactions</Text>
+                          <Text style={[styles.catCount, { color: colors.textTertiary }]}>{data.transaction_count} kharchay</Text>
                         </View>
                       </View>
                     );
@@ -653,7 +656,7 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
               </View>
               {summary.month_over_month_comparison && (
                 <Text style={[styles.mutedText, { color: colors.textTertiary }]}>
-                  {summary.month_over_month_comparison.previous_period.month}/{summary.month_over_month_comparison.previous_period.year} comparison:{' '}
+                  {summary.month_over_month_comparison.previous_period.month}/{summary.month_over_month_comparison.previous_period.year} ke muqable mein:{' '}
                   {summary.month_over_month_comparison.percentage_change === null
                     ? summary.month_over_month_comparison.comparison_status.replaceAll('_', ' ')
                     : `${summary.month_over_month_comparison.percentage_change > 0 ? '+' : ''}${summary.month_over_month_comparison.percentage_change.toFixed(1)}%`}
@@ -665,7 +668,7 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
       </FadeIn>
 
       {/* ── Budget health ───────────────────────────────────────────────── */}
-      <SectionHeader title="Budget health" />
+      <SectionHeader title="Budget ki sehat" />
       <FadeIn delay={180} style={styles.hPad}>
         {dataLoading && !budgetStatus ? (
           <Skeleton height={110} radius={RADIUS.xl} color={colors.surface} />
@@ -674,15 +677,15 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
         ) : !hasBudget ? (
           <Card tone="saffron">
             <View style={styles.healthHead}>
-              <IconBadge icon="flag" gradient={gradients.saffron} size={42} />
+              <Text style={{ fontSize: 26 }}>🎯</Text>
               <View style={{ flex: 1 }}>
                 <Text style={[styles.healthTitle, { color: colors.text }]}>
-                  {budgetStatus.overall_status === 'zero_limit' ? 'Budget limit is zero' : 'No budget set'}
+                  {budgetStatus.overall_status === 'zero_limit' ? 'Budget limit zero hai' : 'Abhi budget set nahi'}
                 </Text>
                 <Text style={[styles.mutedText, { color: colors.textSecondary, marginTop: 2 }]}>
                   {budgetStatus.overall_status === 'zero_limit'
                     ? 'A zero-limit budget is not treated as healthy.'
-                    : 'Spending cannot be assessed as on track without a budget. Ask the auditor for a suggested budget.'}
+                    : 'Budget ke baghair “on track” nahi kaha ja sakta. Auditor se suggested budget poochein!'}
                 </Text>
               </View>
             </View>
@@ -711,7 +714,7 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
               <View key={`over-${item.budget_id ?? index}`} style={[styles.alertRow, { backgroundColor: colors.coralSoft }]}>
                 <Ionicons name="flame" size={14} color={colors.coral} />
                 <Text style={[styles.alertText, { color: colors.coral }]}>
-                  {item.category ?? 'Uncategorized'} over budget · {money(item.spent_pkr)} / {money(item.limit_pkr)}
+                  {item.category ?? 'Uncategorized'} budget se bahar · {money(item.spent_pkr)} / {money(item.limit_pkr)}
                 </Text>
               </View>
             ))}
@@ -719,14 +722,14 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
               <View key={`pace-${item.budget_id ?? index}`} style={[styles.alertRow, { backgroundColor: colors.saffronSoft }]}>
                 <Ionicons name="speedometer" size={14} color={colors.saffron} />
                 <Text style={[styles.alertText, { color: colors.saffron }]}>
-                  {item.category ?? 'Uncategorized'} ahead of pace · {item.utilization_percentage.toFixed(1)}% used
+                  {item.category ?? 'Uncategorized'} tez chal raha hai · {item.utilization_percentage.toFixed(1)}% used
                 </Text>
               </View>
             ))}
             {budgetStatus.overspent_categories.length === 0 && budgetStatus.pacing_alerts.length === 0 && (
               <View style={[styles.alertRow, { backgroundColor: colors.mintSoft }]}>
                 <Ionicons name="checkmark-circle" size={14} color={colors.mint} />
-                <Text style={[styles.alertText, { color: colors.mint }]}>No overspending or pacing alerts this period.</Text>
+                <Text style={[styles.alertText, { color: colors.mint }]}>Koi overspending ya pacing alert nahi — shabash! 🎉</Text>
               </View>
             )}
           </Card>
@@ -734,7 +737,7 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
       </FadeIn>
 
       {/* ── Comparison ──────────────────────────────────────────────────── */}
-      <SectionHeader title="Period comparison" />
+      <SectionHeader title="Muqabla" subtitle="Pehle vs ab" />
       <FadeIn delay={200} style={styles.hPad}>
         <Card>
           <View style={[styles.toggle, { backgroundColor: colors.surfaceAlt }]}>
@@ -745,7 +748,7 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
                 style={[styles.toggleBtn, comparisonPeriod === period && { backgroundColor: colors.surfaceRaised }]}
               >
                 <Text style={[styles.toggleText, { color: comparisonPeriod === period ? colors.text : colors.textTertiary }]}>
-                  {period === 'week' ? 'Week' : 'Month'}
+                  {period === 'week' ? 'Hafta' : 'Mahina'}
                 </Text>
               </PressableScale>
             ))}
@@ -761,26 +764,26 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
                 <Text style={[styles.compValue, NUMERIC, { color: colors.text }]}>{money(row.value)}</Text>
               </View>
               <AnimatedProgressBar progress={row.value / compMax} colors={row.gradient} trackColor={colors.surfaceAlt} height={10} delay={index * 120} />
-              <Text style={[styles.catCount, { color: colors.textTertiary }]}>{row.count} transactions</Text>
+              <Text style={[styles.catCount, { color: colors.textTertiary }]}>{row.count} kharchay</Text>
             </View>
           ))}
 
           <View style={[styles.diffBox, { backgroundColor: comparison.diff > 0 ? colors.coralSoft : colors.mintSoft }]}>
-            <Ionicons name={comparison.diff > 0 ? 'trending-up' : comparison.diff < 0 ? 'trending-down' : 'remove'} size={18} color={comparison.diff > 0 ? colors.coral : colors.mint} />
+            <Text style={{ fontSize: 18 }}>{comparison.diff > 0 ? '📈' : comparison.diff < 0 ? '📉' : '➖'}</Text>
             <Text style={[styles.diffText, { color: comparison.diff > 0 ? colors.coral : colors.mint }]}>
               {comparison.diff > 0
-                ? `${compactMoney(comparison.diff)} more spent`
+                ? `${compactMoney(comparison.diff)} zyada kharch hua`
                 : comparison.diff < 0
-                ? `${compactMoney(Math.abs(comparison.diff))} less spent`
-                : 'No change'}
-              {comparison.pct !== null ? ` (${Number(comparison.pct) > 0 ? '+' : ''}${comparison.pct}%)` : ' · no prior data'}
+                ? `${compactMoney(Math.abs(comparison.diff))} ki bachat!`
+                : 'Bilkul barabar'}
+              {comparison.pct !== null ? ` (${Number(comparison.pct) > 0 ? '+' : ''}${comparison.pct}%)` : ' · pehle ka data nahi'}
             </Text>
           </View>
         </Card>
       </FadeIn>
 
       {/* ── Anomalies ───────────────────────────────────────────────────── */}
-      <SectionHeader title="Unusual transactions" subtitle="Compared with your own history" />
+      <SectionHeader title="Ajeeb kharchay" subtitle="Aapki apni history se muqabla" />
       <FadeIn delay={220} style={styles.hPad}>
         {anomaliesLoading ? (
           <Skeleton height={90} radius={RADIUS.xl} color={colors.surface} />
@@ -789,12 +792,12 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
         ) : anomalyReport ? (
           <Card>
             {anomalyReport.total_evaluated === 0 ? (
-              <EmptyState compact icon="search" gradient={gradients.sky} title="Nothing to assess yet" message="Patterns appear once you have recorded expenses." />
+              <EmptyState compact icon="search" gradient={gradients.sky} title="Abhi check karne ko kuch nahi" message="Kharchay record hon ge to yahan pattern nazar aayein ge." />
             ) : anomalyReport.anomalies.length === 0 ? (
               <View style={styles.healthHead}>
-                <IconBadge icon="checkmark-circle" gradient={gradients.mint} size={42} />
+                <Text style={{ fontSize: 26 }}>✅</Text>
                 <Text style={[styles.mutedText, { color: colors.textSecondary, flex: 1 }]}>
-                  {anomalyReport.total_evaluated} records reviewed — no unusual transactions found.
+                  {anomalyReport.total_evaluated} records check kiye — koi ajeeb kharcha nahi mila.
                 </Text>
               </View>
             ) : (
@@ -809,7 +812,7 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
                         <Tag label={item.severity.toUpperCase()} color={item.severity === 'high' || item.severity === 'critical' ? colors.coral : colors.saffron} />
                       </View>
                       <Text style={[styles.mutedText, { color: colors.textSecondary }]}>
-                        {money(item.amount_pkr)} · {item.percentage_above_median.toFixed(0)}% above category median
+                        {money(item.amount_pkr)} · median se {item.percentage_above_median.toFixed(0)}% zyada
                       </Text>
                       <Text style={[styles.catCount, { color: colors.textTertiary }]}>{item.explanation}</Text>
                     </View>
@@ -819,7 +822,7 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
             )}
             {anomalyReport.insufficient_history_categories.length > 0 && (
               <View style={[styles.historyBox, { backgroundColor: colors.surfaceAlt }]}>
-                <Text style={[styles.catName, { color: colors.text }]}>More history needed</Text>
+                <Text style={[styles.catName, { color: colors.text }]}>Thori aur history chahiye</Text>
                 {anomalyReport.insufficient_history_categories.map((item) => (
                   <View key={item.category} style={styles.historyRow}>
                     <Text style={[styles.catCount, { color: colors.textSecondary, flex: 1 }]}>{getCategoryMeta(item.category).label}</Text>
@@ -832,7 +835,7 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
               </View>
             )}
             <Text style={[styles.disclaimer, { color: colors.textTertiary }]}>
-              These checks compare your household records with their own history. A price change alone does not establish national inflation or prove a shop overcharged.
+              Ye checks sirf aapke ghar ke records ko unki apni history se milate hain. Kisi cheez ka daam badalna national inflation ya dukandar ki zyadati ka saboot nahi.
             </Text>
           </Card>
         ) : null}
@@ -860,7 +863,7 @@ const styles = StyleSheet.create({
     width: 200,
     height: 200,
     borderRadius: 100,
-    backgroundColor: 'rgba(255,255,255,0.03)',
+    backgroundColor: 'rgba(255,255,255,0.08)',
   },
   heroTop: {
     flexDirection: 'row',
@@ -871,13 +874,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: 'rgba(10,8,30,0.3)',
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: RADIUS.full,
   },
   liveDotWrap: { width: 8, height: 8, alignItems: 'center', justifyContent: 'center' },
-  liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#34C38F' },
+  liveDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#2EE6A6' },
   liveText: {
     color: '#FFFFFF',
     fontSize: 10,
@@ -899,15 +902,16 @@ const styles = StyleSheet.create({
     marginTop: SPACING.lg,
   },
   botFace: {
-    width: 52,
-    height: 52,
-    borderRadius: 16,
-    backgroundColor: 'rgba(255,255,255,0.1)',
+    width: 64,
+    height: 64,
+    borderRadius: 22,
+    backgroundColor: 'rgba(255,255,255,0.2)',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.14)',
+    borderColor: 'rgba(255,255,255,0.3)',
     alignItems: 'center',
     justifyContent: 'center',
   },
+  botEmoji: { fontSize: 34 },
   heroTitle: {
     color: '#FFFFFF',
     fontSize: 22,

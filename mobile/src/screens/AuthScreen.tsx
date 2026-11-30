@@ -19,6 +19,13 @@ import { RADIUS, SPACING, TYPOGRAPHY, shadow } from '../theme/tokens';
 import { Breathe, FadeIn, Float, ND, PressableScale, hapticError, useShake } from '../motion';
 import { AmbientBackground, GradientButton, TextField } from '../ui';
 
+const FLOATERS: Array<{ emoji: string; top: string; left: string; size: number; delay: number }> = [
+  { emoji: '🪙', top: '8%', left: '10%', size: 26, delay: 0 },
+  { emoji: '🧾', top: '14%', left: '80%', size: 24, delay: 400 },
+  { emoji: '🎙️', top: '36%', left: '6%', size: 20, delay: 800 },
+  { emoji: '📊', top: '30%', left: '86%', size: 22, delay: 1200 },
+];
+
 export const AuthScreen: React.FC = () => {
   const { signIn, signUp, isLoading, configurationError, operationError, clearError } = useAuth();
   const { colors, gradients, isDark } = useTheme();
@@ -75,27 +82,40 @@ export const AuthScreen: React.FC = () => {
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]}>
       <StatusBar style={isDark ? 'light' : 'dark'} />
       <AmbientBackground />
+      {FLOATERS.map((floater) => (
+        <View key={floater.emoji} pointerEvents="none" style={[styles.floater, { top: floater.top as any, left: floater.left as any }]}>
+          <FadeIn delay={floater.delay} from="scale">
+            <Float distance={10} duration={3000 + floater.delay}>
+              <Text style={{ fontSize: floater.size, opacity: 0.85 }}>{floater.emoji}</Text>
+            </Float>
+          </FadeIn>
+        </View>
+      ))}
+
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           <FadeIn from="scale" duration={600} style={styles.brand}>
             <Breathe min={0.97} max={1.04}>
-              <View style={shadow('#000', 14, 0.3)}>
+              <View style={shadow(gradients.hero[0], 20, 0.6)}>
                 <LinearGradient colors={gradients.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.logo}>
                   <Text style={styles.logoText}>K</Text>
+                  <View style={styles.logoSpark}>
+                    <Ionicons name="sparkles" size={16} color="#2EE6A6" />
+                  </View>
                 </LinearGradient>
               </View>
             </Breathe>
             <Text style={[styles.brandName, { color: colors.text }]}>
               Kharcha<Text style={{ color: colors.primaryText }}>AI</Text>
             </Text>
-            <Text style={[styles.tagline, { color: colors.textSecondary }]}>Smart household finance for Pakistan</Text>
+            <Text style={[styles.tagline, { color: colors.textSecondary }]}>Har kharchay ka smart hisaab ✨</Text>
           </FadeIn>
 
           <FadeIn delay={150} style={styles.features}>
             {[
-              { icon: 'mic' as const, label: 'Voice entry', color: colors.mint },
-              { icon: 'scan' as const, label: 'Receipt scan', color: colors.primaryText },
-              { icon: 'shield-checkmark' as const, label: 'AI audit', color: colors.saffron },
+              { icon: 'mic' as const, label: 'Bol kar', color: colors.mint },
+              { icon: 'scan' as const, label: 'Scan', color: colors.primaryText },
+              { icon: 'sparkles' as const, label: 'AI Audit', color: colors.saffron },
             ].map((feature) => (
               <View key={feature.label} style={[styles.feature, { backgroundColor: colors.surface, borderColor: colors.border }]}>
                 <Ionicons name={feature.icon} size={13} color={feature.color} />
@@ -133,15 +153,15 @@ export const AuthScreen: React.FC = () => {
                 {[false, true].map((create) => (
                   <PressableScale key={String(create)} onPress={() => switchMode(create)} style={styles.segmentTab} accessibilityRole="tab" accessibilityState={{ selected: isCreatingAccount === create }}>
                     <Text style={[styles.segmentText, { color: isCreatingAccount === create ? '#FFFFFF' : colors.textSecondary }]}>
-                      {create ? 'Create account' : 'Sign in'}
+                      {create ? 'Naya account' : 'Sign in'}
                     </Text>
                   </PressableScale>
                 ))}
               </View>
 
-              <Text style={[styles.heading, { color: colors.text }]}>{isCreatingAccount ? 'Create your account' : 'Welcome back'}</Text>
+              <Text style={[styles.heading, { color: colors.text }]}>{isCreatingAccount ? 'Khush aamdeed! 🎉' : 'Wapas aagaye! 👋'}</Text>
               <Text style={[styles.subheading, { color: colors.textSecondary }]}>
-                {isCreatingAccount ? 'Start tracking your household finances.' : 'Sign in to access your household records securely.'}
+                {isCreatingAccount ? 'Apne ghar ka hisab shuru karein — 30 second mein.' : 'Apne ghar ke records tak mehfooz pohanch.'}
               </Text>
 
               {configurationError ? (
@@ -192,7 +212,7 @@ export const AuthScreen: React.FC = () => {
                     clearError();
                   }}
                   onSubmitEditing={handleSubmit}
-                  placeholder={isCreatingAccount ? 'At least 6 characters' : 'Enter your password'}
+                  placeholder={isCreatingAccount ? 'Kam az kam 6 characters' : 'Apna password'}
                   secureTextEntry={!showPassword}
                   textContentType={isCreatingAccount ? 'newPassword' : 'password'}
                   value={password}
@@ -216,8 +236,8 @@ export const AuthScreen: React.FC = () => {
               ) : null}
 
               <GradientButton
-                label={isCreatingAccount ? 'Create account' : 'Sign in'}
-                icon={isCreatingAccount ? 'person-add' : 'log-in'}
+                label={isCreatingAccount ? 'Account banayein' : 'Sign in'}
+                icon={isCreatingAccount ? 'rocket' : 'arrow-forward-circle'}
                 onPress={() => void handleSubmit()}
                 loading={isSubmitting}
                 disabled={unavailable}
@@ -229,7 +249,7 @@ export const AuthScreen: React.FC = () => {
 
           <FadeIn delay={400} style={styles.privacy}>
             <Ionicons name="shield-checkmark" size={13} color={colors.mint} />
-            <Text style={[styles.privacyText, { color: colors.textTertiary }]}>Your records are tied to your verified account.</Text>
+            <Text style={[styles.privacyText, { color: colors.textTertiary }]}>Aapka data sirf aapke verified account se juda hai.</Text>
           </FadeIn>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -252,25 +272,25 @@ const styles = StyleSheet.create({
   },
   brand: { alignItems: 'center' },
   logo: {
-    width: 72,
-    height: 72,
-    borderRadius: 22,
+    width: 88,
+    height: 88,
+    borderRadius: 30,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.12)',
+    borderWidth: 2,
+    borderColor: 'rgba(255,255,255,0.25)',
   },
   logoText: {
     color: '#FFFFFF',
-    fontSize: 34,
+    fontSize: 44,
     fontWeight: TYPOGRAPHY.fontWeights.black,
-    letterSpacing: -1,
+    letterSpacing: -2,
   },
   logoSpark: { position: 'absolute', top: 10, right: 10 },
   brandName: {
-    fontSize: 28,
+    fontSize: 34,
     fontWeight: TYPOGRAPHY.fontWeights.black,
-    letterSpacing: -0.6,
+    letterSpacing: -1.2,
     marginTop: SPACING.lg,
   },
   tagline: { fontSize: 14.5, fontWeight: TYPOGRAPHY.fontWeights.semibold, marginTop: 4 },

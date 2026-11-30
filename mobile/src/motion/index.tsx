@@ -89,7 +89,7 @@ interface PressableScaleProps extends Omit<PressableProps, 'style' | 'children'>
 export const PressableScale: React.FC<PressableScaleProps> = ({
   style,
   children,
-  scaleTo = 0.97,
+  scaleTo = 0.96,
   haptic = 'tap',
   onPressIn,
   onPressOut,
@@ -99,7 +99,7 @@ export const PressableScale: React.FC<PressableScaleProps> = ({
 }) => {
   const scale = useRef(new Animated.Value(1)).current;
   const animateTo = (value: number) =>
-    Animated.spring(scale, { toValue: value, useNativeDriver: ND, speed: 40, bounciness: value === 1 ? 4 : 0 }).start();
+    Animated.spring(scale, { toValue: value, useNativeDriver: ND, speed: 40, bounciness: value === 1 ? 10 : 0 }).start();
 
   return (
     <AnimatedPressable
@@ -360,20 +360,28 @@ export const PulseRings: React.FC<{ size: number; color: string; active?: boolea
   );
 };
 
-/**
- * Float / Breathe were decorative idle loops. The professional theme keeps the
- * app calm at rest, so they now render their children statically. Motion is
- * reserved for feedback: entrances, presses, data reveals and live states.
- */
 export const Float: React.FC<{ distance?: number; duration?: number; style?: StyleProp<ViewStyle>; children?: React.ReactNode }> = ({
+  distance = 6,
+  duration = 2600,
   style,
   children,
-}) => <View style={style}>{children}</View>;
+}) => {
+  const loop = useLoop(duration);
+  const translateY = loop.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, -distance, 0] });
+  return <Animated.View style={[style, { transform: [{ translateY }] }]}>{children}</Animated.View>;
+};
 
 export const Breathe: React.FC<{ min?: number; max?: number; duration?: number; style?: StyleProp<ViewStyle>; children?: React.ReactNode }> = ({
+  min = 0.94,
+  max = 1.06,
+  duration = 2400,
   style,
   children,
-}) => <View style={style}>{children}</View>;
+}) => {
+  const loop = useLoop(duration);
+  const scale = loop.interpolate({ inputRange: [0, 0.5, 1], outputRange: [min, max, min] });
+  return <Animated.View style={[style, { transform: [{ scale }] }]}>{children}</Animated.View>;
+};
 
 export const TypingDots: React.FC<{ color: string; size?: number }> = ({ color, size = 7 }) => {
   const loop = useLoop(1200, true, Easing.linear);

@@ -106,11 +106,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       )}
 
       {/* Quick actions */}
-      <SectionHeader title={L('Quick actions', 'Quick actions', 'فوری کام')} />
+      <SectionHeader title={L('Kya karna hai?', 'Quick actions', 'فوری کام')} />
       <FadeIn delay={120} style={[styles.actions, styles.hPad]}>
-        <ActionTile title={L('Voice entry', 'Voice entry', 'بول کر لکھیں')} urduSubtitle={L('Urdu ya English', 'Urdu or English', 'اردو یا انگریزی')} icon="mic" gradient={gradients.mint} badge="AI" onPress={onOpenVoice} />
-        <ActionTile title={L('Scan receipt', 'Scan receipt', 'رسید اسکین')} urduSubtitle={L('Bill ya receipt', 'Bills & receipts', 'بل یا رسید')} icon="scan" gradient={gradients.brand} badge="AI" onPress={onOpenScan} />
-        <ActionTile title={L('Grocery plan', 'Grocery plan', 'راشن پلان')} urduSubtitle={L('Mahana list', 'Monthly list', 'ماہانہ فہرست')} icon="basket" gradient={gradients.saffron} onPress={onOpenGrocery} />
+        <ActionTile title={L('Bol kar likho', 'Voice entry', 'بول کر لکھیں')} urduSubtitle={L('Urdu mein boliye', 'Speak in Urdu', 'اردو میں بولیں')} icon="mic" gradient={gradients.mint} badge="AI" onPress={onOpenVoice} />
+        <ActionTile title={L('Bill scan', 'Scan bill', 'بل اسکین')} urduSubtitle={L('Receipt ki photo', 'Snap a receipt', 'رسید کی تصویر')} icon="scan" gradient={gradients.brand} badge="AI" onPress={onOpenScan} />
+        <ActionTile title={L('Rashan list', 'Grocery plan', 'راشن پلان')} urduSubtitle={L('Sauda plan karein', 'Plan the pantry', 'سودا پلان')} icon="basket" gradient={gradients.saffron} onPress={onOpenGrocery} />
       </FadeIn>
 
       {/* Today + streak */}
@@ -131,9 +131,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         <Card style={styles.duoCard}>
           <View style={styles.duoHead}>
             <View style={[styles.duoIcon, { backgroundColor: colors.saffronSoft }]}>
-              <Ionicons name="flame" size={15} color={colors.saffron} />
+              <Text style={{ fontSize: 13 }}>🔥</Text>
             </View>
-            <Text style={[styles.duoLabel, { color: colors.textSecondary }]}>{L('Logging streak', 'Logging streak', 'تسلسل')}</Text>
+            <Text style={[styles.duoLabel, { color: colors.textSecondary }]}>{L('Hisab streak', 'Logging streak', 'تسلسل')}</Text>
           </View>
           <Text style={[styles.duoValue, NUMERIC, { color: colors.text }]}>
             {streak} <Text style={[styles.duoUnit, { color: colors.textTertiary }]}>{L(streak === 1 ? 'din' : 'din', streak === 1 ? 'day' : 'days', 'دن')}</Text>
@@ -143,7 +143,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
       {/* Where did the money go */}
       <SectionHeader
-        title={L('Spending breakdown', 'Spending breakdown', 'اخراجات کی تفصیل')}
+        title={L('Paisa kahan gaya?', 'Where it went', 'پیسہ کہاں گیا؟')}
         subtitle={summary ? `${summary.total_transactions} ${L('kharchay is mahine', 'expenses this month', 'اخراجات اس ماہ')}` : undefined}
         actionLabel={onOpenInsights ? L('Tafseel', 'Details', 'تفصیل') : undefined}
         onAction={onOpenInsights}
@@ -160,13 +160,13 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               </View>
             </View>
           ) : segments.length > 0 ? (
-            <DonutChart segments={segments} totalAmount={summary?.total_expense_pkr} size={148} strokeWidth={18} centerLabel={L('Total', 'Total', 'کل')} />
+            <DonutChart segments={segments} totalAmount={summary?.total_expense_pkr} size={148} strokeWidth={18} centerLabel={L('Kul', 'Total', 'کل')} />
           ) : (
             <EmptyState
               compact
               icon="pie-chart"
-              title={L('Is mahine koi kharcha nahi', 'No spending this month', 'ابھی کوئی خرچہ نہیں')}
-              message={L('Pehla kharcha add karein, breakdown yahan nazar aaye ga.', 'Add your first expense to see the breakdown.', 'پہلا خرچہ شامل کریں')}
+              title={L('Abhi koi kharcha nahi', 'No spending yet', 'ابھی کوئی خرچہ نہیں')}
+              message={L('Pehla kharcha add karein — chart khud ban jaye ga ✨', 'Add your first expense and the chart builds itself ✨', 'پہلا خرچہ شامل کریں')}
               actionLabel={onOpenAddExpense ? L('Kharcha add karein', 'Add expense', 'خرچہ شامل کریں') : undefined}
               onAction={onOpenAddExpense}
             />
@@ -179,18 +179,18 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         <FadeIn delay={320} style={styles.hPad}>
           <PressableScale onPress={onOpenInsights} disabled={!onOpenInsights} scaleTo={0.98} style={styles.tipShell}>
             <LinearGradient
-              colors={[colors.surface, colors.surface]}
+              colors={[`${topCategory.meta.color}33`, `${colors.primary}1A`]}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
-              style={[styles.tip, { borderColor: colors.border }]}
+              style={[styles.tip, { borderColor: `${topCategory.meta.color}55` }]}
             >
               <Float distance={4}>
-                <View style={[styles.tipBot, { backgroundColor: colors.primarySoft }]}>
-                  <Ionicons name="sparkles" size={20} color={colors.primaryText} />
+                <View style={[styles.tipBot, { backgroundColor: colors.surface }]}>
+                  <Text style={{ fontSize: 22 }}>🤖</Text>
                 </View>
               </Float>
               <View style={{ flex: 1 }}>
-                <Text style={[styles.tipKicker, { color: colors.primaryText }]}>{L('AI INSIGHT', 'AI INSIGHT', 'اے آئی مشورہ')}</Text>
+                <Text style={[styles.tipKicker, { color: topCategory.meta.color }]}>{L('KHARCHAAI MASHWARA', 'KHARCHAAI TIP', 'خرچہ اے آئی مشورہ')}</Text>
                 <Text style={[styles.tipText, { color: colors.text }]}>
                   {L(
                     `Is mahine sab se zyada ${topCategory.meta.roman} par — ${topCategory.pct}% (${money(topCategory.amount)}). AI auditor se poora jaiza lein?`,
@@ -207,8 +207,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
       {/* Recent */}
       <SectionHeader
-        title={L('Recent transactions', 'Recent transactions', 'حالیہ اخراجات')}
-        actionLabel={transactions.length > 0 ? `${L('View all', 'View all', 'تمام')} (${transactions.length})` : undefined}
+        title={L('Taza kharchay', 'Recent activity', 'حالیہ اخراجات')}
+        actionLabel={transactions.length > 0 ? `${L('Sab', 'All', 'تمام')} (${transactions.length})` : undefined}
         onAction={onOpenTransactions}
       />
       <View style={styles.hPad}>
@@ -221,8 +221,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               compact
               icon="receipt"
               gradient={gradients.mint}
-              title={L('Abhi koi transaction nahi', 'No transactions yet', 'ابھی کوئی ٹرانزیکشن نہیں')}
-              message={L('Mic se bolein, receipt scan karein, ya manually add karein.', 'Speak, scan a receipt, or add one manually.', 'بول کر، رسید اسکین کر کے یا خود شامل کریں')}
+              title={L('Khaata khaali hai', 'Nothing logged yet', 'کھاتہ خالی ہے')}
+              message={L('Mic dabayein aur boliye "500 ka petrol" — bas!', 'Tap the mic and say "500 for petrol" — done!', 'مائیک دبائیں اور بولیں')}
             />
           </Card>
         )}
