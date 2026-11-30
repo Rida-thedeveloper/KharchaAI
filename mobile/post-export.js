@@ -33,13 +33,13 @@ const indexPath = path.join(distDir, 'index.html');
 if (fs.existsSync(indexPath) && fs.existsSync(sourceFont)) {
   let html = fs.readFileSync(indexPath, 'utf8');
   const fontBase64 = fs.readFileSync(sourceFont).toString('base64');
-  const dataUri = `data:font/truetype;charset=utf-8;base64,${fontBase64}`;
 
   const fontStyle = `
     <style id="expo-vector-icons-fonts">
       @font-face {
         font-family: 'ionicons';
-        src: url('${dataUri}') format('truetype'),
+        src: url('data:font/ttf;base64,${fontBase64}') format('truetype'),
+             url('data:application/x-font-ttf;base64,${fontBase64}') format('truetype'),
              url('/fonts/Ionicons.ttf') format('truetype');
         font-weight: normal;
         font-style: normal;
@@ -47,7 +47,8 @@ if (fs.existsSync(indexPath) && fs.existsSync(sourceFont)) {
       }
       @font-face {
         font-family: 'Ionicons';
-        src: url('${dataUri}') format('truetype'),
+        src: url('data:font/ttf;base64,${fontBase64}') format('truetype'),
+             url('data:application/x-font-ttf;base64,${fontBase64}') format('truetype'),
              url('/fonts/Ionicons.ttf') format('truetype');
         font-weight: normal;
         font-style: normal;
@@ -56,7 +57,6 @@ if (fs.existsSync(indexPath) && fs.existsSync(sourceFont)) {
     </style>
   `;
 
-  // Always replace or inject the latest fontStyle
   if (html.includes('<style id="expo-vector-icons-fonts">')) {
     html = html.replace(/<style id="expo-vector-icons-fonts">[\s\S]*?<\/style>/, fontStyle.trim());
     console.log('Updated existing @font-face with Base64 in dist/index.html');

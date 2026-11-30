@@ -14,26 +14,25 @@ interface DonutChartProps {
   totalAmount?: number;
   size?: number;
   strokeWidth?: number;
+  showBadges?: boolean;
 }
 
 export const DonutChart: React.FC<DonutChartProps> = ({
   segments,
   size = 140,
-  strokeWidth = 26,
+  strokeWidth = 28,
+  showBadges = true,
 }) => {
   const validSegments = segments.filter((s) => s.amount > 0 || s.percentage > 0);
 
-  // If only 1 category has spending (e.g. 97%), distribute visually so that other categories
-  // don't collapse into invisible 0.5% slivers, while displaying their actual real numbers!
+  // If one category is 90%+ dominant, give other categories minimum visual slices so all colors are clearly visible
   const hasExtremeDominance =
-    validSegments.length > 1 &&
-    validSegments.some((s) => s.percentage > 70);
+    validSegments.length > 1 && validSegments.some((s) => s.percentage > 70);
 
   const normalizedSegments = validSegments.map((s) => {
     let visualPct = s.percentage;
     if (hasExtremeDominance) {
-      // Give smaller categories a minimum visual arc (at least 15%) so the chart looks rich and multicolored
-      visualPct = Math.max(15, s.percentage);
+      visualPct = Math.max(16, s.percentage);
     }
     return {
       ...s,
@@ -43,49 +42,80 @@ export const DonutChart: React.FC<DonutChartProps> = ({
 
   const visualTotal = normalizedSegments.reduce((sum, s) => sum + s.visualPct, 0);
 
-  // Build conic-gradient for web
+  // Build conic-gradient for web and calculate middle angles for badges
   let cumulative = 0;
+  const badgePositions: Array<{ x: number; y: number; pct: number }> = [];
+  const radius = size / 2 - strokeWidth / 2;
+  const center = size / 2;
+
   const gradientStops = normalizedSegments.map((s) => {
     const slicePct = visualTotal > 0 ? (s.visualPct / visualTotal) * 100 : 0;
     const start = cumulative;
+    const mid = start + slicePct / 2;
     cumulative += slicePct;
+
+    // Angle in radians (conic-gradient starts at top: -PI/2)
+    const angle = (mid / 100) * 2 * Math.PI - Math.PI / 2;
+    const badgeX = center + radius * Math.cos(angle);
+    const badgeY = center + radius * Math.sin(angle);
+    badgePositions.push({ x: badgeX, y: badgeY, pct: Math.round(s.percentage) });
+
     return `${s.color} ${start.toFixed(1)}% ${cumulative.toFixed(1)}%`;
   });
 
   const conicBg =
     gradientStops.length > 0
       ? `conic-gradient(${gradientStops.join(', ')})`
-      : 'conic-gradient(#5E48E8 0% 40%, #E8CF38 40% 60%, #4ADE80 60% 100%)';
+      : 'conic-gradient(#4339F2 0% 40%, #E8CF38 40% 60%, #4ADE80 60% 100%)';
 
   const innerSize = size - strokeWidth * 2;
 
   return (
     <View style={styles.container}>
-      {/* Donut Ring */}
-      <View
-        style={[
-          styles.outerCircle,
-          {
-            width: size,
-            height: size,
-            borderRadius: size / 2,
-            ...(Platform.OS === 'web'
-              ? ({ backgroundImage: conicBg } as any)
-              : { backgroundColor: '#5E48E8' }),
-          },
-        ]}
-      >
-        {/* White Center Hole */}
+      {/* Donut Ring with Floating Badges */}
+      <View style={{ width: size, height: size, position: 'relative' }}>
         <View
           style={[
-            styles.innerCircle,
+            styles.outerCircle,
             {
-              width: innerSize,
-              height: innerSize,
-              borderRadius: innerSize / 2,
+              width: size,
+              height: size,
+              borderRadius: size / 2,
+              ...(Platform.OS === 'web'
+                ? ({ backgroundImage: conicBg } as any)
+                : { backgroundColor: '#4339F2' }),
             },
           ]}
-        />
+        >
+          {/* White Center Hole */}
+          <View
+            style={[
+              styles.innerCircle,
+              {
+                width: innerSize,
+                height: innerSize,
+                borderRadius: innerSize / 2,
+              },
+            ]}
+          />
+        </View>
+
+        {/* Floating Percentage Badges matching Reference Images 5 & 6 */}
+        {showBadges &&
+          badgePositions.map((pos, idx) => (
+            <View
+              key={idx}
+              style={[
+                styles.badgePill,
+                {
+                  left: pos.x - 14,
+                  top: pos.y - 10,
+                },
+              ]}
+            >
+              <Text style={styles.badgePillText}>{pos.pct}%</Text>
+            </View>
+          ))}
       </View>
 
       {/* Legend Column */}
@@ -113,13 +143,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: 10,
+    paddingVertical: 12,
   },
   outerCircle: {
     alignItems: 'center',
     justifyContent: 'center',
     position: 'relative',
-    shadowColor: '#5E48E8',
+    shadowColor: '#4339F2',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.1,
     shadowRadius: 10,
@@ -128,6 +158,28 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  badgePill: {
+    position: 'absolute',
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 5,
+    paddingVertical: 2,
+    borderRadius: 8,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.18,
+    shadowRadius: 4,
+    elevation: 4,
+    borderWidth: 1,
+    borderColor: '#ECEAFB',
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 10,
+  },
+  badgePillText: {
+    fontSize: 9.5,
+    fontWeight: TYPOGRAPHY.fontWeights.bold,
+    color: '#1A1A2E',
   },
   legendContainer: {
     flex: 1,

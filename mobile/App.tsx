@@ -204,6 +204,7 @@ interface AuthenticatedAppProps {
 
 function AuthenticatedApp({ user, onSignOut }: AuthenticatedAppProps) {
   // Navigation & Modal State
+  const [appLanguage, setAppLanguage] = useState<'roman_urdu' | 'english' | 'urdu'>('roman_urdu');
   const [currentTab, setCurrentTab] = useState<NavTab>('home');
   const [isScanActive, setIsScanActive] = useState(false);
   const [isVoiceModalOpen, setIsVoiceModalOpen] = useState(false);
@@ -566,12 +567,22 @@ function AuthenticatedApp({ user, onSignOut }: AuthenticatedAppProps) {
     <SafeAreaView style={styles.safeContainer}>
       <StatusBar style="dark" />
 
-      {/* Deep Navy Top Header */}
+      {/* Header matching Reference Image 3 */}
       <Header
-        title={currentTab === 'home' ? `Hi, ${displayName}!` : getHeaderTitle()}
-        subtitle={currentTab === 'home' ? getTodayLabel() : undefined}
+        title={currentTab === 'home' ? 'KharchaAI' : getHeaderTitle()}
+        subtitle={
+          currentTab === 'home'
+            ? appLanguage === 'roman_urdu'
+              ? `Khush Aamdeed, ${displayName}!`
+              : appLanguage === 'urdu'
+              ? `خوش آمدید، ${displayName}!`
+              : `Hi welcome back, ${displayName}!`
+            : undefined
+        }
         showDetails={currentTab === 'home'}
         profileInitials={profileInitials}
+        currentLanguage={appLanguage}
+        onSelectLanguage={setAppLanguage}
         onOpenNotifications={() => {
           showAppAlert(
             'KharchaAI Notifications',
@@ -592,6 +603,7 @@ function AuthenticatedApp({ user, onSignOut }: AuthenticatedAppProps) {
           <ScanScreen
             onConfirmReceipt={handleConfirmReceipt}
             onOpenVoice={() => setIsVoiceModalOpen(true)}
+            onOpenManualEntry={() => setIsAddExpenseModalOpen(true)}
           />
         ) : (
           <>
@@ -608,6 +620,7 @@ function AuthenticatedApp({ user, onSignOut }: AuthenticatedAppProps) {
                 onOpenVoice={() => setIsVoiceModalOpen(true)}
                 onOpenGrocery={() => setCurrentTab('grocery')}
                 onOpenTransactions={() => setCurrentTab('transactions')}
+                language={appLanguage}
               />
             )}
 
@@ -674,6 +687,7 @@ function AuthenticatedApp({ user, onSignOut }: AuthenticatedAppProps) {
           setCurrentTab(tab);
         }}
         onOpenAddExpense={() => setIsVoiceModalOpen(true)}
+        language={appLanguage}
       />
 
       {/* Urdu Voice Modal */}
@@ -743,7 +757,7 @@ const styles = StyleSheet.create({
   },
   safeContainer: {
     flex: 1,
-    backgroundColor: COLORS.deepNavy,
+    backgroundColor: '#F6F6FC',
   },
   contentContainer: {
     flex: 1,

@@ -30,6 +30,7 @@ import type {
 interface ScanScreenProps {
   onConfirmReceipt: (uploadId: string, request: ReceiptConfirmationRequest) => Promise<void>;
   onOpenVoice: () => void;
+  onOpenManualEntry?: () => void;
 }
 
 const CATEGORIES: ExpenseCategory[] = [
@@ -137,7 +138,7 @@ function safeErrorMessage(error: unknown, fallback: string): string {
   return fallback;
 }
 
-export const ScanScreen: React.FC<ScanScreenProps> = ({ onConfirmReceipt, onOpenVoice }) => {
+export const ScanScreen: React.FC<ScanScreenProps> = ({ onConfirmReceipt, onOpenVoice, onOpenManualEntry }) => {
   const [asset, setAsset] = useState<ImagePicker.ImagePickerAsset | null>(null);
   const [uploadId, setUploadId] = useState<string | null>(null);
   const [extraction, setExtraction] = useState<ReceiptExtractionResponse | null>(null);
@@ -338,17 +339,27 @@ export const ScanScreen: React.FC<ScanScreenProps> = ({ onConfirmReceipt, onOpen
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
       {/* 1. Top Segmented Navigation (ScanAdd matching reference) */}
       <View style={styles.topSegmentedBar}>
-        <TouchableOpacity style={styles.segmentedTab} onPress={onOpenVoice} activeOpacity={0.8}>
+        <TouchableOpacity
+          style={styles.segmentedTab}
+          onPress={() => {
+            if (onOpenManualEntry) {
+              onOpenManualEntry();
+            } else {
+              onOpenVoice();
+            }
+          }}
+          activeOpacity={0.8}
+        >
           <Text style={styles.segmentedTabText}>Manual Entry</Text>
         </TouchableOpacity>
 
         <View style={[styles.segmentedTab, styles.segmentedTabActive]}>
-          <Ionicons name="sparkles" size={13} color="#E3BE6A" />
+          <Ionicons name="sparkles" size={13} color="#FFFFFF" />
           <Text style={[styles.segmentedTabText, styles.segmentedTabTextActive]}>OCR Scanner</Text>
         </View>
 
         <TouchableOpacity style={styles.segmentedTab} onPress={onOpenVoice} activeOpacity={0.8}>
-          <Ionicons name="mic-outline" size={13} color={COLORS.charcoalMuted} />
+          <Ionicons name="mic-outline" size={13} color="#8E94A5" />
           <Text style={styles.segmentedTabText}>Voice</Text>
         </TouchableOpacity>
       </View>
@@ -591,8 +602,8 @@ function ChoiceChip({ value, selected, onPress }: { value: string; selected: boo
 const styles = StyleSheet.create({
   topSegmentedBar: {
     flexDirection: 'row',
-    backgroundColor: '#E5EBE1',
-    borderRadius: RADIUS.full,
+    backgroundColor: '#ECEAFB',
+    borderRadius: 20,
     padding: 3,
     marginBottom: SPACING.md,
   },
@@ -603,43 +614,48 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 5,
     paddingVertical: 8,
-    borderRadius: RADIUS.full,
+    borderRadius: 18,
   },
   segmentedTabActive: {
-    backgroundColor: COLORS.royalBlue,
+    backgroundColor: '#4339F2',
   },
   segmentedTabText: {
-    fontSize: 11.5,
+    fontSize: 12,
     fontWeight: TYPOGRAPHY.fontWeights.medium,
-    color: COLORS.charcoalMuted,
+    color: '#8E94A5',
   },
   segmentedTabTextActive: {
     color: '#FFFFFF',
     fontWeight: TYPOGRAPHY.fontWeights.bold,
   },
   viewfinderCard: {
-    backgroundColor: '#092217',
-    borderRadius: RADIUS.lg,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 24,
     padding: SPACING.base,
     position: 'relative',
     borderWidth: 1,
-    borderColor: '#123D28',
+    borderColor: '#ECEAFB',
     overflow: 'hidden',
+    shadowColor: '#4339F2',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.06,
+    shadowRadius: 12,
+    elevation: 3,
   },
   targetBracket: {
     position: 'absolute',
-    width: 18,
-    height: 18,
-    borderColor: '#34D399',
+    width: 22,
+    height: 22,
+    borderColor: '#4339F2',
   },
-  bracketTopLeft: { top: 10, left: 10, borderTopWidth: 2, borderLeftWidth: 2 },
-  bracketTopRight: { top: 10, right: 10, borderTopWidth: 2, borderRightWidth: 2 },
-  bracketBottomLeft: { bottom: 10, left: 10, borderBottomWidth: 2, borderLeftWidth: 2 },
-  bracketBottomRight: { bottom: 10, right: 10, borderBottomWidth: 2, borderRightWidth: 2 },
+  bracketTopLeft: { top: 12, left: 12, borderTopWidth: 2.5, borderLeftWidth: 2.5, borderTopLeftRadius: 4 },
+  bracketTopRight: { top: 12, right: 12, borderTopWidth: 2.5, borderRightWidth: 2.5, borderTopRightRadius: 4 },
+  bracketBottomLeft: { bottom: 12, left: 12, borderBottomWidth: 2.5, borderLeftWidth: 2.5, borderBottomLeftRadius: 4 },
+  bracketBottomRight: { bottom: 12, right: 12, borderBottomWidth: 2.5, borderRightWidth: 2.5, borderBottomRightRadius: 4 },
   emptyViewfinder: {
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: SPACING.xl,
+    paddingVertical: SPACING.lg,
   },
   viewfinderBadgeRow: {
     flexDirection: 'row',
@@ -648,23 +664,23 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    backgroundColor: 'rgba(52, 211, 153, 0.15)',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
+    backgroundColor: '#F0EDFF',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
     borderRadius: RADIUS.full,
   },
   activeTagText: {
-    color: '#34D399',
-    fontSize: 9.5,
-    fontWeight: TYPOGRAPHY.fontWeights.heavy,
+    color: '#4339F2',
+    fontSize: 10,
+    fontWeight: TYPOGRAPHY.fontWeights.bold,
     letterSpacing: 0.5,
   },
   viewfinderHint: {
-    color: 'rgba(255, 255, 255, 0.65)',
-    fontSize: 11,
+    color: '#8E94A5',
+    fontSize: 12,
     textAlign: 'center',
     paddingHorizontal: SPACING.lg,
-    lineHeight: 16,
+    lineHeight: 18,
     marginBottom: SPACING.base,
   },
   viewfinderButtonsRow: {
@@ -675,20 +691,20 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: '#FFFFFF',
-    paddingHorizontal: 14,
-    paddingVertical: 9,
+    backgroundColor: '#4339F2',
+    paddingHorizontal: 16,
+    paddingVertical: 10,
     borderRadius: RADIUS.md,
   },
   vfButtonSecondary: {
-    backgroundColor: 'rgba(255, 255, 255, 0.12)',
+    backgroundColor: '#F0EDFF',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.25)',
+    borderColor: '#ECEAFB',
   },
   vfButtonText: {
-    fontSize: 11.5,
+    fontSize: 12,
     fontWeight: TYPOGRAPHY.fontWeights.bold,
-    color: '#0B291A',
+    color: '#FFFFFF',
   },
   viewfinderInner: {
     alignItems: 'center',

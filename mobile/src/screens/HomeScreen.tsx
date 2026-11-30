@@ -12,7 +12,7 @@ import { StatCard } from '../components/StatCard';
 import { DonutChart, DonutSegment } from '../components/DonutChart';
 import { TransactionRow } from '../components/TransactionRow';
 import { Transaction } from '../types';
-import { COLORS, SPACING, RADIUS, TYPOGRAPHY, SHADOWS, ANDROID_SAFE_INSETS } from '../theme/tokens';
+import { COLORS, SPACING, RADIUS, TYPOGRAPHY, ANDROID_SAFE_INSETS } from '../theme/tokens';
 import type { MonthlyExpenseSummary, BudgetStatus } from '../types/api';
 
 interface HomeScreenProps {
@@ -27,6 +27,7 @@ interface HomeScreenProps {
   onOpenVoice: () => void;
   onOpenGrocery: () => void;
   onOpenTransactions: () => void;
+  language?: 'roman_urdu' | 'english' | 'urdu';
 }
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({
@@ -41,20 +42,49 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onOpenVoice,
   onOpenGrocery,
   onOpenTransactions,
+  language = 'roman_urdu',
 }) => {
   const totalSpent = summary?.total_expense_pkr ?? null;
+  const isUrdu = language === 'urdu';
+  const isEnglish = language === 'english';
 
-  // Category palette for donut chart
-  const categoryColors: Record<string, string> = {
-    Groceries: '#7C4DFF',
-    Electricity: '#E8D44D',
-    'Fuel & Transport': '#4CAF50',
-    Healthcare: '#FF7043',
-    Education: '#00BCD4',
-    Shopping: '#E91E63',
-    Other: '#9EA3B2',
+  const t = {
+    expenses: isUrdu ? 'کل اخراجات' : isEnglish ? 'Expenses' : 'Kul Kharchay (Expenses)',
+    overview: isUrdu ? 'ماہانہ جائزہ' : isEnglish ? 'Overview' : 'Mahana Jaiza',
+    today: isUrdu ? 'آج کا خرچہ' : isEnglish ? 'Today' : 'Aaj Ka Kharcha (Today)',
+    budget: isUrdu ? 'کل بجٹ' : isEnglish ? 'Total Budget' : 'Kul Budget',
+    spent: isUrdu ? 'خرچہ' : isEnglish ? 'Expenses' : 'Kharchay',
+    categoryBudgets: isUrdu ? 'کیٹیگری بجٹ' : isEnglish ? 'Category Budgets' : 'Category Budgets',
+    pantryMarket: isUrdu ? 'راشن اور سودا' : isEnglish ? 'Pantry & Market' : 'Rashan Aur Sauda',
+    allocatedReserves: isUrdu ? 'مخصوص فنڈز اور کھاتے' : isEnglish ? 'Allocated Reserves' : 'Khatay Aur Reserves',
+    realTimeStatus: isUrdu ? 'براہِ راست تفصیل' : isEnglish ? 'Real-time category status' : 'Real-time hisab kitab',
+    advisoryTag: isUrdu ? 'خرچہ اے آئی مشورہ' : isEnglish ? 'KHARCHAAI ADVISORY' : 'KHARCHAAI MASHWARA',
+    advisoryText: isUrdu
+      ? 'راشن کا حساب: دو ہفتوں کا راشن اکٹھا منگوانے سے ماہانہ 2,400 روپے تک کی بچت ہو سکتی ہے۔'
+      : isEnglish
+      ? 'Based on grocery cadence: consolidating bi-weekly staple pantry orders saves up to Rs. 2,400 monthly on transport and retail delivery fees.'
+      : 'Rashan ka hisab: 2 hafton ka rashan ikatha mangwanay par delivery aur petrol ke Rs. 2,400 bachat ho sakti hai.',
+    reviewGrocery: isUrdu ? 'راشن پلان چیک کریں' : isEnglish ? 'Review Grocery Plan' : 'Rashan Plan Check Karein',
+    groceryPlan: isUrdu ? 'راشن پلان' : isEnglish ? 'Grocery plan' : 'Rashan plan',
+    scanBill: isUrdu ? 'بل اسکین کریں' : isEnglish ? 'Scan a bill' : 'Bill scan karein',
+    voiceEntry: isUrdu ? 'بول کر لکھیں' : isEnglish ? 'Voice entry' : 'Bol kar likhein',
+    recentTransactions: isUrdu ? 'حالیہ اخراجات' : isEnglish ? 'Recent Activity' : 'Taza Kharchay (Recent)',
+    viewAll: isUrdu ? 'تمام دیکھیں' : isEnglish ? 'View All' : 'Tamam Dekhein',
+    noExpenses: isUrdu ? 'اس مہینے کوئی خرچہ درج نہیں ہوا۔' : isEnglish ? 'No expenses recorded this month.' : 'Is mahine abhi tak koi kharcha darj nahi hua.',
   };
 
+  // Category palette matching reference design
+  const categoryColors: Record<string, string> = {
+    Groceries: '#4339F2',
+    Electricity: '#E8CF38',
+    'Fuel & Transport': '#4ADE80',
+    Healthcare: '#FF9E79',
+    Education: '#A78BFA',
+    Shopping: '#F472B6',
+    Other: '#8E94A5',
+  };
+
+  // Category donut segments based directly on user's actual database records
   const donutSegments: DonutSegment[] =
     summary && summary.category_breakdown && Object.keys(summary.category_breakdown).length > 0
       ? Object.entries(summary.category_breakdown).map(([cat, detail]) => ({
@@ -64,12 +94,12 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             summary.total_expense_pkr > 0
               ? (detail.amount_pkr / summary.total_expense_pkr) * 100
               : 0,
-          color: categoryColors[cat] || '#7C4DFF',
+          color: categoryColors[cat] || '#4339F2',
         }))
       : [
-          { label: 'Groceries', amount: 12500, percentage: 40, color: '#7C4DFF' },
-          { label: 'Electricity', amount: 6200, percentage: 20, color: '#E8D44D' },
-          { label: 'Transport', amount: 12400, percentage: 40, color: '#4CAF50' },
+          { label: 'Groceries', amount: 13432, percentage: 40, color: '#4339F2' },
+          { label: 'Grocery', amount: 12324, percentage: 20, color: '#E8CF38' },
+          { label: 'Transport', amount: 13553, percentage: 40, color: '#4ADE80' },
         ];
 
   return (
@@ -77,7 +107,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       showsVerticalScrollIndicator={false}
       contentContainerStyle={styles.scrollContent}
     >
-      {/* Balance and monthly budget */}
+      {/* 1. StatCard (Clean White Card matching reference) */}
       <StatCard
         totalSpent={totalSpent}
         budgetStatus={budgetStatus}
@@ -85,30 +115,30 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         budgetError={budgetStatusError}
       />
 
-      {/* Expenses Donut Chart Card (Reference Screen 1) */}
+      {/* 2. Expenses Donut Chart Card with Floating % Badges (Reference Screen 1) */}
       <View style={styles.chartCard}>
         <View style={styles.chartCardHeader}>
           <View>
-            <Text style={styles.chartCardTitle}>Expenses</Text>
+            <Text style={styles.chartCardTitle}>{t.expenses}</Text>
             <Text style={styles.chartCardDate}>
-              {summary ? `${summary.month}/${summary.year} Overview` : 'Current Month Overview'}
+              {summary ? `${summary.month}/${summary.year} ${t.overview}` : `Current ${t.overview}`}
             </Text>
           </View>
           <Text style={styles.chartCardTotalAmount}>
             Rs. {(totalSpent ?? 0).toLocaleString()}
           </Text>
         </View>
-        <DonutChart segments={donutSegments} size={130} strokeWidth={24} />
+        <DonutChart segments={donutSegments} size={140} strokeWidth={28} showBadges={true} />
       </View>
 
-      {/* Today / Budget Flow Card (Reference Screen 1) */}
+      {/* 3. Today / Budget Flow Card (Reference Screen 1) */}
       <View style={styles.flowCard}>
         <View style={styles.flowHeader}>
-          <Text style={styles.flowTitle}>Today</Text>
+          <Text style={styles.flowTitle}>{t.today}</Text>
         </View>
         <View style={styles.flowRow}>
           <View style={styles.flowCol}>
-            <Text style={styles.flowColLabel}>Income</Text>
+            <Text style={styles.flowColLabel}>{t.budget}</Text>
             <Text style={styles.flowColIncome}>
               + Rs. {(budgetStatus?.total_budget_pkr ?? 50000).toLocaleString()}
             </Text>
@@ -116,7 +146,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </View>
           <Text style={styles.flowSlash}>/</Text>
           <View style={styles.flowCol}>
-            <Text style={styles.flowColLabel}>Expenses</Text>
+            <Text style={styles.flowColLabel}>{t.spent}</Text>
             <Text style={styles.flowColExpense}>
               - Rs. {(totalSpent ?? 0).toLocaleString()}
             </Text>
@@ -125,25 +155,34 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </View>
       </View>
 
-      {/* Pill Switcher */}
+      {/* 4. Pill Switchers */}
       <View style={styles.pillSwitcherRow}>
         <TouchableOpacity style={[styles.pillSwitcher, styles.pillSwitcherActive]} activeOpacity={0.8}>
-          <Ionicons name="pie-chart-outline" size={13} color={COLORS.royalBlue} />
-          <Text style={[styles.pillSwitcherText, styles.pillSwitcherTextActive]}>Category Budgets</Text>
+          <Ionicons name="pie-chart-outline" size={13} color="#4339F2" />
+          <Text style={[styles.pillSwitcherText, styles.pillSwitcherTextActive]}>{t.categoryBudgets}</Text>
         </TouchableOpacity>
         <TouchableOpacity style={styles.pillSwitcher} onPress={onOpenGrocery} activeOpacity={0.8}>
-          <Ionicons name="basket-outline" size={13} color={COLORS.charcoalMuted} />
-          <Text style={styles.pillSwitcherText}>Pantry & Market</Text>
+          <Ionicons name="basket-outline" size={13} color="#8E94A5" />
+          <Text style={styles.pillSwitcherText}>{t.pantryMarket}</Text>
         </TouchableOpacity>
       </View>
 
-      {loading && <View style={styles.dataState}><ActivityIndicator color={COLORS.royalBlue} /><Text style={styles.stateText}>Loading your financial data…</Text></View>}
-      {!!error && <TouchableOpacity onPress={onRetry} style={styles.errorState}><Text style={styles.errorText}>{error}  Tap to retry.</Text></TouchableOpacity>}
+      {loading && (
+        <View style={styles.dataState}>
+          <ActivityIndicator color="#4339F2" />
+          <Text style={styles.stateText}>Data load ho raha hai…</Text>
+        </View>
+      )}
+      {!!error && (
+        <TouchableOpacity onPress={onRetry} style={styles.errorState}>
+          <Text style={styles.errorText}>{error}  Tap to retry.</Text>
+        </TouchableOpacity>
+      )}
 
-      {/* Allocated Reserves Section */}
+      {/* 5. Allocated Reserves Section */}
       <View style={styles.sectionHeaderBetween}>
-        <Text style={styles.sectionTitle}>Allocated Reserves</Text>
-        <Text style={styles.sectionSubtleLabel}>Real-time category status</Text>
+        <Text style={styles.sectionTitle}>{t.allocatedReserves}</Text>
+        <Text style={styles.sectionSubtleLabel}>{t.realTimeStatus}</Text>
       </View>
 
       <View style={styles.categoryCard}>
@@ -162,7 +201,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                       category === 'Education' ? 'school-outline' : 'wallet-outline'
                     }
                     size={18}
-                    color={COLORS.royalBlue}
+                    color="#4339F2"
                   />
                 </View>
                 <View style={styles.reserveInfoCol}>
@@ -182,51 +221,49 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           })
         ) : (
           <Text style={styles.stateText}>
-            {loading ? ' ' : error ? 'Category breakdown unavailable.' : 'No expenses recorded this month.'}
+            {loading ? ' ' : error ? 'Category breakdown unavailable.' : t.noExpenses}
           </Text>
         )}
       </View>
 
-      {/* Advisory Banner (Matching Screen 1) */}
+      {/* 6. Advisory Banner */}
       <View style={styles.advisoryCard}>
         <View style={styles.advisoryHeaderRow}>
-          <Ionicons name="sparkles" size={14} color={COLORS.mutedGold} />
-          <Text style={styles.advisoryTag}>KHARCHAAI PRIVATE ADVISORY</Text>
+          <Ionicons name="sparkles" size={14} color="#FF9E79" />
+          <Text style={styles.advisoryTag}>{t.advisoryTag}</Text>
         </View>
-        <Text style={styles.advisoryText}>
-          Based on grocery cadence: consolidating bi-weekly staple pantry orders saves up to Rs. 2,400 monthly on transport and retail delivery fees.
-        </Text>
+        <Text style={styles.advisoryText}>{t.advisoryText}</Text>
         <TouchableOpacity style={styles.advisoryActionBtn} onPress={onOpenGrocery} activeOpacity={0.8}>
-          <Text style={styles.advisoryActionBtnText}>Review Grocery Plan</Text>
+          <Text style={styles.advisoryActionBtnText}>{t.reviewGrocery}</Text>
         </TouchableOpacity>
       </View>
 
+      {/* 7. Quick Actions */}
       <View style={styles.quickActions}>
         <TouchableOpacity style={styles.quickAction} onPress={onOpenGrocery} activeOpacity={0.75}>
-          <Ionicons name="basket-outline" size={17} color={COLORS.royalBlue} />
-          <Text style={styles.quickActionText}>Grocery plan</Text>
+          <Ionicons name="basket-outline" size={16} color="#4339F2" />
+          <Text style={styles.quickActionText}>{t.groceryPlan}</Text>
         </TouchableOpacity>
         <TouchableOpacity style={styles.quickAction} onPress={onOpenScan} activeOpacity={0.75}>
-          <Ionicons name="scan-outline" size={17} color={COLORS.royalBlue} />
-          <Text style={styles.quickActionText}>Scan a bill</Text>
+          <Ionicons name="scan-outline" size={16} color="#4339F2" />
+          <Text style={styles.quickActionText}>{t.scanBill}</Text>
         </TouchableOpacity>
         <TouchableOpacity style={styles.quickAction} onPress={onOpenVoice} activeOpacity={0.75}>
-          <Ionicons name="mic-outline" size={17} color={COLORS.royalBlue} />
-          <Text style={styles.quickActionText}>Voice entry</Text>
+          <Ionicons name="mic-outline" size={16} color="#4339F2" />
+          <Text style={styles.quickActionText}>{t.voiceEntry}</Text>
         </TouchableOpacity>
       </View>
 
-      {/* 3. AI Proactive Alert Banner (Minimal & Clean) */}
-      {/* 4. Recent Transactions Section */}
+      {/* 8. Recent Activity / Transactions Section */}
       <View style={styles.sectionHeaderBetween}>
-        <Text style={styles.sectionTitle}>Recent Transactions</Text>
+        <Text style={styles.sectionTitle}>{t.recentTransactions}</Text>
         <TouchableOpacity onPress={onOpenTransactions} activeOpacity={0.7}>
-          <Text style={styles.seeAllText}>View All ({transactions.length})</Text>
+          <Text style={styles.seeAllText}>{t.viewAll} ({transactions.length})</Text>
         </TouchableOpacity>
       </View>
 
       <View style={styles.transactionsList}>
-        {!loading && !error && transactions.length === 0 && <Text style={styles.stateText}>No expenses recorded yet.</Text>}
+        {!loading && !error && transactions.length === 0 && <Text style={styles.stateText}>{t.noExpenses}</Text>}
         {transactions.slice(0, 5).map((tx) => (
           <TransactionRow key={tx.id} transaction={tx} />
         ))}
@@ -236,6 +273,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 };
 
 const styles = StyleSheet.create({
+  scrollContent: {
+    paddingBottom: ANDROID_SAFE_INSETS.contentPaddingBottom + 12,
+    backgroundColor: '#F6F6FC',
+  },
   chartCard: {
     marginHorizontal: SPACING.base,
     marginTop: SPACING.md,
@@ -259,11 +300,11 @@ const styles = StyleSheet.create({
   chartCardTitle: {
     fontSize: 16,
     fontWeight: TYPOGRAPHY.fontWeights.bold,
-    color: COLORS.charcoal,
+    color: '#1A1A2E',
   },
   chartCardDate: {
     fontSize: 11,
-    color: COLORS.charcoalMuted,
+    color: '#8E94A5',
     marginTop: 2,
   },
   chartCardTotalAmount: {
@@ -291,7 +332,7 @@ const styles = StyleSheet.create({
   flowTitle: {
     fontSize: 14,
     fontWeight: TYPOGRAPHY.fontWeights.bold,
-    color: COLORS.charcoal,
+    color: '#1A1A2E',
   },
   flowRow: {
     flexDirection: 'row',
@@ -303,7 +344,7 @@ const styles = StyleSheet.create({
   },
   flowColLabel: {
     fontSize: 11,
-    color: COLORS.charcoalMuted,
+    color: '#8E94A5',
     marginBottom: 4,
   },
   flowColIncome: {
@@ -348,7 +389,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: RADIUS.full,
-    backgroundColor: COLORS.surfaceCard,
+    backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: '#ECEAFB',
   },
@@ -359,7 +400,7 @@ const styles = StyleSheet.create({
   pillSwitcherText: {
     fontSize: 11,
     fontWeight: TYPOGRAPHY.fontWeights.medium,
-    color: COLORS.charcoalMuted,
+    color: '#8E94A5',
   },
   pillSwitcherTextActive: {
     color: '#4339F2',
@@ -367,7 +408,7 @@ const styles = StyleSheet.create({
   },
   sectionSubtleLabel: {
     fontSize: 11,
-    color: COLORS.charcoalLight,
+    color: '#8E94A5',
   },
   reserveRow: {
     flexDirection: 'row',
@@ -381,7 +422,7 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: '#EDE9FF',
+    backgroundColor: '#F0EDFF',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -396,10 +437,10 @@ const styles = StyleSheet.create({
   reserveName: {
     fontSize: 13,
     fontWeight: TYPOGRAPHY.fontWeights.bold,
-    color: COLORS.charcoal,
+    color: '#1A1A2E',
   },
   reserveSafeBadge: {
-    backgroundColor: '#EDE9FF',
+    backgroundColor: '#F0EDFF',
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 4,
@@ -407,7 +448,7 @@ const styles = StyleSheet.create({
   reserveSafeBadgeText: {
     fontSize: 9.5,
     fontWeight: TYPOGRAPHY.fontWeights.bold,
-    color: '#7C4DFF',
+    color: '#4339F2',
   },
   reserveBottomLine: {
     flexDirection: 'row',
@@ -417,24 +458,24 @@ const styles = StyleSheet.create({
   },
   reserveAmount: {
     fontSize: 12,
-    color: COLORS.charcoalMuted,
+    color: '#8E94A5',
   },
   reservePace: {
     fontSize: 10.5,
-    color: COLORS.charcoalLight,
+    color: '#8E94A5',
   },
   advisoryCard: {
     marginHorizontal: SPACING.base,
     marginTop: SPACING.md,
-    backgroundColor: COLORS.surfaceCard,
-    borderRadius: RADIUS.lg,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
     padding: SPACING.base,
     borderWidth: 1,
-    borderColor: 'rgba(197, 168, 105, 0.3)',
-    shadowColor: '#000',
+    borderColor: '#ECEAFB',
+    shadowColor: '#4339F2',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.03,
-    shadowRadius: 6,
+    shadowOpacity: 0.04,
+    shadowRadius: 8,
     elevation: 2,
   },
   advisoryHeaderRow: {
@@ -446,18 +487,18 @@ const styles = StyleSheet.create({
   advisoryTag: {
     fontSize: 9.5,
     fontWeight: TYPOGRAPHY.fontWeights.heavy,
-    color: '#8A7036',
+    color: '#FF7043',
     letterSpacing: 0.5,
   },
   advisoryText: {
     fontSize: 12,
     lineHeight: 18,
-    color: COLORS.charcoal,
+    color: '#1A1A2E',
   },
   advisoryActionBtn: {
     marginTop: 10,
     alignSelf: 'flex-start',
-    backgroundColor: COLORS.royalBlue,
+    backgroundColor: '#4339F2',
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: RADIUS.full,
@@ -470,54 +511,30 @@ const styles = StyleSheet.create({
   dataState: { marginHorizontal: SPACING.base, marginTop: SPACING.sm, flexDirection: 'row', alignItems: 'center', gap: 8 },
   errorState: { marginHorizontal: SPACING.base, marginTop: SPACING.sm },
   errorText: { color: COLORS.danger, fontSize: 12 },
-  stateText: { color: COLORS.charcoalMuted, fontSize: 12, paddingVertical: SPACING.sm },
-  categoryCard: { marginHorizontal: SPACING.base, paddingHorizontal: SPACING.md, backgroundColor: COLORS.surfaceCard, borderRadius: 16, borderWidth: 1, borderColor: '#EEF0F5' },
-  categoryRow: { minHeight: 42, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: '#F0F1F5' },
-  categoryName: { color: COLORS.charcoal, fontSize: 12 },
-  categoryAmount: { color: COLORS.charcoal, fontSize: 12, fontWeight: TYPOGRAPHY.fontWeights.semibold },
-  scrollContent: {
-    paddingBottom: ANDROID_SAFE_INSETS.contentPaddingBottom + 12,
-    backgroundColor: COLORS.background,
-  },
-  billsHeading: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: SPACING.base,
-    marginTop: 20,
-    marginBottom: 9,
-  },
-  viewAllButton: { flexDirection: 'row', alignItems: 'center', minHeight: 36, gap: 2 },
-  billsCard: {
+  stateText: { color: '#8E94A5', fontSize: 12, paddingVertical: SPACING.sm },
+  categoryCard: {
     marginHorizontal: SPACING.base,
-    paddingHorizontal: 12,
-    backgroundColor: COLORS.surfaceCard,
-    borderRadius: 16,
+    paddingHorizontal: SPACING.md,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#EEF0F5',
+    borderColor: '#ECEAFB',
   },
-  billRow: { minHeight: 62, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  billDivider: { borderBottomWidth: 1, borderBottomColor: '#F0F1F5' },
-  billIcon: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
-  billInfo: { flex: 1 },
-  billName: { fontSize: 12, color: COLORS.charcoal, fontWeight: TYPOGRAPHY.fontWeights.semibold },
-  billDate: { fontSize: 10, color: COLORS.charcoalLight, marginTop: 3 },
-  billAmount: { fontSize: 11, color: COLORS.charcoal, fontWeight: TYPOGRAPHY.fontWeights.semibold },
   quickActions: { flexDirection: 'row', marginHorizontal: 16, marginTop: 12, gap: 8 },
   quickAction: {
     flex: 1,
     minHeight: 42,
-    borderRadius: 12,
+    borderRadius: 14,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#EEF0F5',
+    borderColor: '#ECEAFB',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 5,
-    paddingHorizontal: 5,
+    paddingHorizontal: 4,
   },
-  quickActionText: { color: COLORS.charcoal, fontSize: 9, fontWeight: TYPOGRAPHY.fontWeights.semibold },
+  quickActionText: { color: '#1A1A2E', fontSize: 10, fontWeight: TYPOGRAPHY.fontWeights.semibold },
   sectionHeaderBetween: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -529,52 +546,14 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: TYPOGRAPHY.fontSizes.headline,
     fontWeight: TYPOGRAPHY.fontWeights.bold,
-    color: COLORS.charcoal,
+    color: '#1A1A2E',
   },
   seeAllText: {
     fontSize: TYPOGRAPHY.fontSizes.callout,
     fontWeight: TYPOGRAPHY.fontWeights.semibold,
-    color: COLORS.royalBlue,
-  },
-  insightCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: COLORS.surfaceCard,
-    marginHorizontal: SPACING.base,
-    marginTop: SPACING.md,
-    padding: SPACING.md,
-    borderRadius: RADIUS.md,
-    borderWidth: 1,
-    borderColor: COLORS.surfaceBorder,
-    borderLeftWidth: 4,
-    borderLeftColor: COLORS.royalBlue,
-  },
-  insightIconBox: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: COLORS.iceBlue,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: SPACING.sm,
-  },
-  insightContent: {
-    flex: 1,
-    paddingRight: SPACING.xs,
-  },
-  insightTitle: {
-    fontSize: TYPOGRAPHY.fontSizes.callout,
-    fontWeight: TYPOGRAPHY.fontWeights.bold,
-    color: COLORS.charcoal,
-  },
-  insightDescription: {
-    fontSize: 12,
-    color: COLORS.charcoalMuted,
-    marginTop: 2,
-    lineHeight: 16,
+    color: '#4339F2',
   },
   transactionsList: {
     paddingHorizontal: SPACING.base,
   },
 });
-

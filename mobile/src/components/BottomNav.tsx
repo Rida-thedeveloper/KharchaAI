@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { NavIcon } from './NavIcon';
 import { TYPOGRAPHY, SHADOWS } from '../theme/tokens';
 
 export type NavTab = 'home' | 'transactions' | 'grocery' | 'insights' | 'settings';
@@ -9,13 +9,25 @@ interface BottomNavProps {
   currentTab: NavTab;
   onSelectTab: (tab: NavTab) => void;
   onOpenAddExpense: () => void;
+  language?: 'roman_urdu' | 'english' | 'urdu';
 }
 
 export const BottomNav: React.FC<BottomNavProps> = ({
   currentTab,
   onSelectTab,
   onOpenAddExpense,
+  language = 'roman_urdu',
 }) => {
+  const isUrdu = language === 'urdu';
+  const isRoman = language === 'roman_urdu';
+
+  const labels = {
+    home: isUrdu ? 'ہوم' : isRoman ? 'Home' : 'Home',
+    statistic: isUrdu ? 'اعداد' : isRoman ? 'Hisab' : 'Statistic',
+    history: isUrdu ? 'ریکارڈ' : isRoman ? 'History' : 'History',
+    profile: isUrdu ? 'پروفائل' : isRoman ? 'Profile' : 'Profile',
+  };
+
   return (
     <View style={styles.fixedWrapper} pointerEvents="box-none">
       <View style={[styles.bottomBarContainer, SHADOWS.floating]}>
@@ -26,13 +38,13 @@ export const BottomNav: React.FC<BottomNavProps> = ({
           activeOpacity={0.8}
           accessibilityLabel="Home"
         >
-          <Ionicons
-            name={currentTab === 'home' ? 'home' : 'home-outline'}
+          <NavIcon
+            name="home"
             size={18}
             color={currentTab === 'home' ? '#FFFFFF' : '#8E94A5'}
           />
           {currentTab === 'home' && (
-            <Text style={styles.navLabelActive}>Home</Text>
+            <Text style={styles.navLabelActive}>{labels.home}</Text>
           )}
         </TouchableOpacity>
 
@@ -43,24 +55,24 @@ export const BottomNav: React.FC<BottomNavProps> = ({
           activeOpacity={0.8}
           accessibilityLabel="Analytics"
         >
-          <Ionicons
-            name={currentTab === 'insights' ? 'trending-up' : 'trending-up-outline'}
+          <NavIcon
+            name="statistic"
             size={19}
             color={currentTab === 'insights' ? '#FFFFFF' : '#8E94A5'}
           />
           {currentTab === 'insights' && (
-            <Text style={styles.navLabelActive}>Statistic</Text>
+            <Text style={styles.navLabelActive}>{labels.statistic}</Text>
           )}
         </TouchableOpacity>
 
-        {/* 3. Center Voice Audio Pill (Floating Purple Button with Mic icon per user request) */}
+        {/* 3. Center Voice Audio Floating Button (Mic) */}
         <TouchableOpacity
           style={styles.centerMicButton}
           onPress={onOpenAddExpense}
           activeOpacity={0.85}
           accessibilityLabel="Voice Multi-Modal"
         >
-          <Ionicons name="mic" size={24} color="#FFFFFF" />
+          <NavIcon name="mic" size={24} color="#FFFFFF" />
         </TouchableOpacity>
 
         {/* 4. Transactions / History Tab */}
@@ -70,13 +82,13 @@ export const BottomNav: React.FC<BottomNavProps> = ({
           activeOpacity={0.8}
           accessibilityLabel="Transactions"
         >
-          <Ionicons
-            name={currentTab === 'transactions' ? 'time' : 'time-outline'}
-            size={20}
+          <NavIcon
+            name="history"
+            size={19}
             color={currentTab === 'transactions' ? '#FFFFFF' : '#8E94A5'}
           />
           {currentTab === 'transactions' && (
-            <Text style={styles.navLabelActive}>History</Text>
+            <Text style={styles.navLabelActive}>{labels.history}</Text>
           )}
         </TouchableOpacity>
 
@@ -87,13 +99,13 @@ export const BottomNav: React.FC<BottomNavProps> = ({
           activeOpacity={0.8}
           accessibilityLabel="Profile"
         >
-          <Ionicons
-            name={currentTab === 'settings' ? 'person' : 'person-outline'}
+          <NavIcon
+            name="profile"
             size={18}
             color={currentTab === 'settings' ? '#FFFFFF' : '#8E94A5'}
           />
           {currentTab === 'settings' && (
-            <Text style={styles.navLabelActive}>Profile</Text>
+            <Text style={styles.navLabelActive}>{labels.profile}</Text>
           )}
         </TouchableOpacity>
       </View>
@@ -148,17 +160,17 @@ const styles = StyleSheet.create({
     fontWeight: TYPOGRAPHY.fontWeights.bold,
   },
   centerMicButton: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     backgroundColor: '#4339F2',
     alignItems: 'center',
     justifyContent: 'center',
     marginHorizontal: 2,
     shadowColor: '#4339F2',
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
+    shadowOpacity: 0.35,
     shadowRadius: 8,
-    elevation: 5,
+    elevation: 6,
   },
 });
