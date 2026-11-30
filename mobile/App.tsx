@@ -691,7 +691,7 @@ function AuthenticatedApp({ user, onSignOut }: AuthenticatedAppProps) {
 
       {/* Floating Bottom Navigation (Center button triggers Urdu Voice Audio) */}
       <BottomNav
-        currentTab={currentTab}
+        currentTab={isScanActive || currentTab === 'grocery' ? null : currentTab}
         onSelectTab={(tab) => {
           setIsScanActive(false);
           setCurrentTab(tab);

@@ -10,7 +10,8 @@ import type { AppLanguage } from '../utils/format';
 export type NavTab = 'home' | 'transactions' | 'grocery' | 'insights' | 'settings';
 
 interface BottomNavProps {
-  currentTab: NavTab;
+  /** null when the open screen isn't a tab (Bill Scan, Grocery Plan) — nothing is highlighted. */
+  currentTab: NavTab | null;
   onSelectTab: (tab: NavTab) => void;
   onOpenAddExpense: () => void;
   language?: AppLanguage;
