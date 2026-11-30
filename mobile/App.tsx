@@ -583,6 +583,7 @@ function AuthenticatedApp({ user, onSignOut }: AuthenticatedAppProps) {
           setIsScanActive(false);
           setCurrentTab('settings');
         }}
+        onOpenAddExpense={() => setIsAddExpenseModalOpen(true)}
       />
 
       {/* Main Screen Content View */}
@@ -665,14 +666,14 @@ function AuthenticatedApp({ user, onSignOut }: AuthenticatedAppProps) {
         )}
       </View>
 
-      {/* Floating Bottom Navigation */}
+      {/* Floating Bottom Navigation (Center button triggers Urdu Voice Audio) */}
       <BottomNav
         currentTab={currentTab}
         onSelectTab={(tab) => {
           setIsScanActive(false);
           setCurrentTab(tab);
         }}
-        onOpenAddExpense={() => setIsAddExpenseModalOpen(true)}
+        onOpenAddExpense={() => setIsVoiceModalOpen(true)}
       />
 
       {/* Urdu Voice Modal */}

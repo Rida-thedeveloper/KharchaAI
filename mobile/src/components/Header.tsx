@@ -6,6 +6,7 @@ import { COLORS, SPACING, TYPOGRAPHY, ANDROID_SAFE_INSETS } from '../theme/token
 interface HeaderProps {
   onOpenNotifications?: () => void;
   onOpenProfile?: () => void;
+  onOpenAddExpense?: () => void;
   title?: string;
   subtitle?: string;
   showDetails?: boolean;
@@ -15,6 +16,7 @@ interface HeaderProps {
 export const Header: React.FC<HeaderProps> = ({
   onOpenNotifications,
   onOpenProfile,
+  onOpenAddExpense,
   title = 'KharchaAI',
   subtitle = 'Your AI-Powered Household Financial Agent',
   showDetails = true,
@@ -49,6 +51,18 @@ export const Header: React.FC<HeaderProps> = ({
 
         {/* Right: Actions */}
         <View style={styles.actionsRow}>
+          {onOpenAddExpense && (
+            <TouchableOpacity
+              style={styles.addExpensePill}
+              onPress={onOpenAddExpense}
+              activeOpacity={0.8}
+              accessibilityLabel="Add manual expense"
+            >
+              <Ionicons name="add" size={16} color="#FFFFFF" />
+              <Text style={styles.addExpensePillText}>Add</Text>
+            </TouchableOpacity>
+          )}
+
           <TouchableOpacity
             style={styles.iconButton}
             onPress={onOpenNotifications}
@@ -178,6 +192,20 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.royalBlue,
     borderWidth: 1.5,
     borderColor: COLORS.background,
+  },
+  addExpensePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.royalBlue,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    borderRadius: 18,
+    gap: 3,
+  },
+  addExpensePillText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: TYPOGRAPHY.fontWeights.bold,
   },
 });
 

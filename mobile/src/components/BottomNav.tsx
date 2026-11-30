@@ -61,19 +61,19 @@ export const BottomNav: React.FC<BottomNavProps> = ({
           </Text>
         </TouchableOpacity>
 
-        {/* Center add expense button */}
+        {/* Center Audio / Voice Expense Button */}
         <View style={styles.fabAnchor}>
           <TouchableOpacity
             style={styles.centerFab}
             onPress={onOpenAddExpense}
             activeOpacity={0.85}
-            accessibilityLabel="Add expense"
+            accessibilityLabel="Audio voice entry"
           >
             <View style={styles.fabInnerRing}>
-              <Ionicons name="add" size={28} color="#FFFFFF" />
+              <Ionicons name="mic" size={26} color="#FFFFFF" />
             </View>
           </TouchableOpacity>
-          <Text style={styles.fabSubLabel}>Add</Text>
+          <Text style={styles.fabSubLabel}>Voice</Text>
         </View>
 
         {/* Insights tab */}

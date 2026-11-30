@@ -40,14 +40,16 @@ RECEIPT_EXTRACTION_SYSTEM_PROMPT = """Read this receipt, invoice, utility bill, 
 Understand printed receipts, thermal bills, utility bills (electricity, gas, water), and handwritten expense slips / parchi in English, Urdu script, or Roman Urdu.
 Accept all receipts, bills, and handwritten grocery/expense notes. Set is_receipt: true for any financial receipt, bill, or purchase slip. Set is_receipt: false only for non-financial images with no text or amounts.
 Infer the expense category from: "Groceries", "Electricity", "Gas", "Water", "Fuel & Transport", "Education", "Healthcare", "Home Maintenance", "Entertainment", "Other".
-Preserve item names in clean Roman Urdu or English; never use Hindi or Devanagari script.
+IMPORTANT LANGUAGE & TRANSLATION RULE:
+- For line item names and titles written in Urdu script (e.g. آٹا, چینی, دودھ, انڈے, چائے, گھی, تیل, دال, صابن) or Roman Urdu, provide the clean accurate English equivalent or standard English grocery label in 'name' (e.g. 'Wheat Flour (Atta)', 'Sugar (Chini)', 'Milk (Doodh)', 'Eggs (Anday)', 'Tea (Chai)', 'Cooking Oil / Ghee', 'Lentils (Daal)', 'Soap'). If the item is already in English, keep it as is.
+- NEVER use Hindi or Devanagari script.
 Calculate or extract: subtotal, tax, discount, and grand_total.
 Never guess: use null for unreadable or absent values.
 Schema: {"is_receipt":true,"rejection_reason":null,"category":"Groceries","merchant_name":null,"receipt_date":null,"currency":"PKR","subtotal":null,"tax":null,"discount":null,"grand_total":null,"line_items":[{"name":"","quantity":null,"unit_price":null,"line_total":null,"confidence":0.0}],"payment_method":"Cash","notes":null,"overall_confidence":0.0,"warnings":[]}. Add concise warnings for ambiguity or cropped content."""
 
 RECEIPT_SUMMARY_PROMPT = """Read this complete receipt and return ONLY JSON, no prose. Do not guess; null if unclear. Preserve original script/text for merchant and notes, including Urdu, Roman Urdu, and English; do not translate. This is the receipt-level pass: return all fields, but set line_items to []. Schema: {"is_receipt":true,"rejection_reason":null,"merchant_name":null,"receipt_date":null,"currency":null,"subtotal":null,"tax":null,"discount":null,"grand_total":null,"line_items":[],"payment_method":null,"notes":null,"overall_confidence":0.0,"warnings":[]}."""
 
-RECEIPT_ITEMS_PROMPT = """Extract every visible purchased line item from this receipt section. Return ONLY JSON, no prose: {"line_items":[{"name":"","quantity":null,"unit_price":null,"line_total":null,"confidence":0.0}],"overall_confidence":0.0,"warnings":[]}. Preserve each item name in clean Roman Urdu or English; never use Hindi or Devanagari script. Do not include subtotal, tax, or totals as items."""
+RECEIPT_ITEMS_PROMPT = """Extract every visible purchased line item from this receipt section. Return ONLY JSON, no prose: {"line_items":[{"name":"","quantity":null,"unit_price":null,"line_total":null,"confidence":0.0}],"overall_confidence":0.0,"warnings":[]}. For any items in Urdu script or Roman Urdu, provide the proper English name (e.g. 'Wheat Flour / Atta', 'Cooking Oil / Ghee', 'Sugar', 'Milk', 'Eggs'). Never use Hindi or Devanagari script. Do not include subtotal, tax, or totals as items."""
 
 
 def repair_truncated_json(text: str) -> Optional[dict]:
