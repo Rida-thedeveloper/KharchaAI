@@ -96,7 +96,7 @@ export const AuthScreen: React.FC = () => {
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           <FadeIn from="scale" duration={600} style={styles.brand}>
             <Breathe min={0.97} max={1.04}>
-              <View style={shadow(gradients.hero[0], 20, 0.6)}>
+              <View style={[styles.logoShadow, shadow(gradients.hero[0], 20, 0.6)]}>
                 <LinearGradient colors={gradients.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.logo}>
                   <Text style={styles.logoText}>K</Text>
                   <View style={styles.logoSpark}>
@@ -271,6 +271,9 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   brand: { alignItems: 'center' },
+  logoShadow: {
+    borderRadius: 30,
+  },
   logo: {
     width: 88,
     height: 88,
