@@ -152,17 +152,19 @@ export const AuthScreen: React.FC = () => {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  safeArea: { flex: 1, backgroundColor: COLORS.deepNavy },
+  // Soft lavender-white background (matches app theme — NOT solid purple)
+  safeArea: { flex: 1, backgroundColor: COLORS.background },
   scrollContent: {
     flexGrow: 1,
     justifyContent: 'center',
     paddingHorizontal: SPACING.xl,
     paddingVertical: SPACING.xxl,
   },
+  // Purple K badge — purple accent on light background
   brandMark: {
     alignSelf: 'center',
-    width: 54,
-    height: 54,
+    width: 56,
+    height: 56,
     borderRadius: 18,
     backgroundColor: COLORS.royalBlue,
     alignItems: 'center',
@@ -170,10 +172,24 @@ const styles = StyleSheet.create({
     marginBottom: SPACING.sm,
   },
   brandMarkText: { color: COLORS.textInverse, fontSize: 28, fontWeight: TYPOGRAPHY.fontWeights.heavy },
-  brandName: { color: COLORS.textInverse, fontSize: TYPOGRAPHY.fontSizes.title1, fontWeight: TYPOGRAPHY.fontWeights.bold, textAlign: 'center' },
-  tagline: { color: COLORS.iceBlue, fontSize: TYPOGRAPHY.fontSizes.body, textAlign: 'center', marginTop: SPACING.xs, marginBottom: SPACING.xl },
-  card: { backgroundColor: COLORS.surfaceCard, borderRadius: RADIUS.xl, padding: SPACING.xl },
-  heading: { color: COLORS.deepNavy, fontSize: TYPOGRAPHY.fontSizes.title2, fontWeight: TYPOGRAPHY.fontWeights.bold },
+  // Dark brand name on light bg
+  brandName: { color: COLORS.textPrimary, fontSize: TYPOGRAPHY.fontSizes.title1, fontWeight: TYPOGRAPHY.fontWeights.bold, textAlign: 'center' },
+  tagline: { color: COLORS.charcoalMuted, fontSize: TYPOGRAPHY.fontSizes.body, textAlign: 'center', marginTop: SPACING.xs, marginBottom: SPACING.xl },
+  // White card with lavender border
+  card: {
+    backgroundColor: COLORS.surfaceCard,
+    borderRadius: RADIUS.xl,
+    padding: SPACING.xl,
+    borderWidth: 1,
+    borderColor: COLORS.surfaceBorder,
+    // subtle shadow
+    shadowColor: '#4339F2',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.07,
+    shadowRadius: 16,
+    elevation: 3,
+  },
+  heading: { color: COLORS.royalBlue, fontSize: TYPOGRAPHY.fontSizes.title2, fontWeight: TYPOGRAPHY.fontWeights.bold },
   subheading: { color: COLORS.charcoalMuted, fontSize: TYPOGRAPHY.fontSizes.body, lineHeight: TYPOGRAPHY.lineHeights.body, marginTop: SPACING.xs, marginBottom: SPACING.lg },
   notice: { backgroundColor: COLORS.infoLight, borderRadius: RADIUS.sm, padding: SPACING.md, marginBottom: SPACING.base },
   noticeTitle: { color: COLORS.deepNavy, fontWeight: TYPOGRAPHY.fontWeights.bold, fontSize: TYPOGRAPHY.fontSizes.callout },
@@ -181,7 +197,8 @@ const styles = StyleSheet.create({
   loadingRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm, marginBottom: SPACING.base },
   loadingText: { color: COLORS.charcoalMuted, fontSize: TYPOGRAPHY.fontSizes.caption },
   label: { color: COLORS.charcoal, fontSize: TYPOGRAPHY.fontSizes.callout, fontWeight: TYPOGRAPHY.fontWeights.semibold, marginBottom: SPACING.xs, marginTop: SPACING.sm },
-  input: { backgroundColor: COLORS.background, borderColor: COLORS.surfaceBorder, borderWidth: 1, borderRadius: RADIUS.sm, color: COLORS.charcoal, minHeight: 48, paddingHorizontal: SPACING.md, fontSize: TYPOGRAPHY.fontSizes.body },
+  // Inputs: soft lavender-tinted bg with hairline purple border
+  input: { backgroundColor: COLORS.surfaceSubtle, borderColor: COLORS.surfaceBorder, borderWidth: 1, borderRadius: RADIUS.sm, color: COLORS.textPrimary, minHeight: 48, paddingHorizontal: SPACING.md, fontSize: TYPOGRAPHY.fontSizes.body },
   errorText: { color: COLORS.danger, fontSize: TYPOGRAPHY.fontSizes.caption, lineHeight: TYPOGRAPHY.lineHeights.caption, marginTop: SPACING.md },
   primaryButton: { minHeight: 50, borderRadius: RADIUS.sm, backgroundColor: COLORS.royalBlue, alignItems: 'center', justifyContent: 'center', marginTop: SPACING.lg },
   primaryButtonText: { color: COLORS.textInverse, fontWeight: TYPOGRAPHY.fontWeights.bold, fontSize: TYPOGRAPHY.fontSizes.body },
@@ -190,5 +207,6 @@ const styles = StyleSheet.create({
   toggleRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: SPACING.xs, marginTop: SPACING.lg },
   togglePrompt: { color: COLORS.charcoalMuted, fontSize: TYPOGRAPHY.fontSizes.caption },
   toggleAction: { color: COLORS.royalBlue, fontSize: TYPOGRAPHY.fontSizes.caption, fontWeight: TYPOGRAPHY.fontWeights.bold },
-  privacyNote: { color: COLORS.iceBlue, fontSize: TYPOGRAPHY.fontSizes.caption, textAlign: 'center', marginTop: SPACING.lg },
+  // Privacy note: dark muted text on light bg (not white-on-purple anymore)
+  privacyNote: { color: COLORS.charcoalLight, fontSize: TYPOGRAPHY.fontSizes.caption, textAlign: 'center', marginTop: SPACING.lg },
 });
