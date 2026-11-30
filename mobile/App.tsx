@@ -1,8 +1,39 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View, SafeAreaView, Alert, Text, Platform, useWindowDimensions } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { useFonts } from 'expo-font';
 import type { User } from 'firebase/auth';
+
+// Ensure Ionicons font is registered in browser DOM on web
+if (Platform.OS === 'web' && typeof document !== 'undefined') {
+  try {
+    const fontStyles = `
+      @font-face {
+        font-family: 'ionicons';
+        src: url('/fonts/Ionicons.ttf') format('truetype'),
+             url('/Ionicons.ttf') format('truetype');
+        font-weight: normal;
+        font-style: normal;
+        font-display: block;
+      }
+      @font-face {
+        font-family: 'Ionicons';
+        src: url('/fonts/Ionicons.ttf') format('truetype'),
+             url('/Ionicons.ttf') format('truetype');
+        font-weight: normal;
+        font-style: normal;
+        font-display: block;
+      }
+    `;
+    const styleId = 'expo-vector-icons-fonts';
+    if (!document.getElementById(styleId)) {
+      const style = document.createElement('style');
+      style.id = styleId;
+      style.type = 'text/css';
+      style.appendChild(document.createTextNode(fontStyles));
+      document.head.appendChild(style);
+    }
+  } catch (_) {}
+}
 
 // Design System & Tokens
 import { COLORS } from './src/theme/tokens';
@@ -136,14 +167,6 @@ export default function App() {
 
 function AppContent() {
   const auth = useAuth();
-
-  // Load Ionicons font properly via expo-font so it renders on web
-  useFonts({
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    'ionicons': require('@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/Ionicons.ttf'),
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    'Ionicons': require('@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/Ionicons.ttf'),
-  });
 
   if (auth.isLoading) {
     return (
