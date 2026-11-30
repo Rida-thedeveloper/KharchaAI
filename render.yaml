@@ -1,0 +1,30 @@
+services:
+  - type: web
+    name: kharchaai-backend
+    env: python
+    region: oregon
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.0
+      - key: GROQ_MODEL
+        value: openai/gpt-oss-20b
+      - key: GROQ_VISION_MODEL
+        value: qwen/qwen3.8-27b
+      - key: PROJECT_ID
+        value: gen-lang-client-0154702453
+      - key: FIRESTORE_DATABASE
+        value: ai-studio-b37eb05d-2f45-4588-b1e1-2f8cc6ffd363
+      - key: ALLOW_DEV_AUTH
+        value: "true"
+      - key: CORS_ALLOWED_ORIGINS
+        value: "https://gen-lang-client-0154702453.web.app,https://gen-lang-client-0154702453.firebaseapp.com"
+      - key: RECEIPT_STORAGE_BACKEND
+        value: local
+      - key: UPLOAD_DIR
+        value: /tmp/uploads
+      - key: GROQ_API_KEY
+        sync: false

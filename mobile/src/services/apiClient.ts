@@ -101,7 +101,10 @@ async function performRequest<T>(
   controller: AbortController,
   timeoutMs: number,
 ): Promise<T> {
-  const headers: Record<string, string> = { Accept: 'application/json' };
+  const headers: Record<string, string> = {
+    Accept: 'application/json',
+    'ngrok-skip-browser-warning': 'true',
+  };
   for (const [name, value] of Object.entries(options.headers ?? {})) {
     if (name.toLowerCase() !== 'authorization') headers[name] = value;
   }

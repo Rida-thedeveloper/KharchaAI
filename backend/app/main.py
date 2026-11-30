@@ -59,7 +59,7 @@ def configure_cors(application, allowed_origins=None):
     return CORSMiddleware(
         app=application,
         allow_origins=settings.cors_allowed_origins if allowed_origins is None else allowed_origins,
-        allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$",
+        allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$|^https://.*\.web\.app$|^https://.*\.firebaseapp\.com$|^https://.*\.vercel\.app$",
         allow_credentials=False,
         allow_methods=["*"],
         allow_headers=["*"],
