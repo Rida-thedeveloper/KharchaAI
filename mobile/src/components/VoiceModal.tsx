@@ -1,37 +1,32 @@
 import React, { useEffect, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  Modal,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { Animated, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { COLORS, SPACING, RADIUS, TYPOGRAPHY, SHADOWS } from '../theme/tokens';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useTheme } from '../theme/ThemeContext';
+import { getCategoryMeta } from '../theme/categories';
+import { RADIUS, SPACING, TYPOGRAPHY, shadow } from '../theme/tokens';
+import { FadeIn, PressableScale, PulseRings, TypingDots, Waveform, hapticError, hapticPress, useShake } from '../motion';
+import { Chip, GradientButton, IconBadge, Sheet, Tag, TextField } from '../ui';
 import { ApiError, apiClient } from '../services/apiClient';
-import type { ExpenseCategory, VoiceExpenseParseResponse, VoiceExpenseItem } from '../types/api';
+import type { ExpenseCategory, VoiceExpenseParseResponse } from '../types/api';
 
-// Native expo-audio imports for Android / iOS
+// expo-audio powers recording on Android / iOS. The browser build uses MediaRecorder.
 let AudioModule: any;
 let RecordingPresets: any;
 let setAudioModeAsync: any;
-let useAudioRecorder: any;
-let useAudioRecorderState: any;
-
+let useAudioRecorderHook: any;
 try {
   const expoAudio = require('expo-audio');
   AudioModule = expoAudio.AudioModule;
   RecordingPresets = expoAudio.RecordingPresets;
   setAudioModeAsync = expoAudio.setAudioModeAsync;
-  useAudioRecorder = expoAudio.useAudioRecorder;
-  useAudioRecorderState = expoAudio.useAudioRecorderState;
+  useAudioRecorderHook = expoAudio.useAudioRecorder;
 } catch {
-  // Graceful fallback if expo-audio is absent on certain platforms
+  // expo-audio unavailable — the text box still works.
 }
+// Constant for the lifetime of the app, so the conditional hook call below is stable.
+const NATIVE_RECORDING = Platform.OS !== 'web' && typeof useAudioRecorderHook === 'function' && !!RecordingPresets;
+const MAX_SECONDS = 45;
 
 export interface VoiceExpenseSaveInput {
   title: string;
@@ -47,24 +42,16 @@ interface VoiceModalProps {
 }
 
 const CATEGORIES: ExpenseCategory[] = [
-  'Groceries',
-  'Electricity',
-  'Gas',
-  'Water',
-  'Fuel & Transport',
-  'Education',
-  'Healthcare',
-  'Home Maintenance',
-  'Entertainment',
-  'Other',
+  'Groceries', 'Electricity', 'Gas', 'Water', 'Fuel & Transport',
+  'Education', 'Healthcare', 'Home Maintenance', 'Entertainment', 'Other',
 ];
 
 const SAMPLE_VOICE_PROMPTS = [
   'Mainay 500 ka petrol dalwaya',
   '2000 ki bijli ka bill bhara',
   '1200 ka rashan khareeda',
-  'Bought milk and eggs for 450',
-  'Chai aur samose 180 ke liye',
+  'Chai aur samose 180 ke',
+  'D-Watson se 850 ki dawai li',
 ];
 
 const safeMessage = (error: unknown) => {
@@ -84,193 +71,183 @@ const safeMessage = (error: unknown) => {
   return 'Voice processing failed. Please try again.';
 };
 
+const formatTimer = (seconds: number) => `0:${String(seconds).padStart(2, '0')}`;
+
 export const VoiceModal: React.FC<VoiceModalProps> = ({ visible, onClose, onAddTransaction }) => {
+  const { colors, gradients } = useTheme();
   const [state, setState] = useState<'idle' | 'recording' | 'processing' | 'saving'>('idle');
   const [draft, setDraft] = useState<VoiceExpenseParseResponse | null>(null);
-  // Single-expense edit fields (for when only one expense is detected)
   const [title, setTitle] = useState('');
   const [amount, setAmount] = useState('');
   const [category, setCategory] = useState<ExpenseCategory>('Other');
   const [merchant, setMerchant] = useState('');
-  // Multi-expense list (editable rows when multiple are detected)
   const [multiExpenses, setMultiExpenses] = useState<Array<{ title: string; amount: string; category: ExpenseCategory; merchant: string }>>([]);
   const [error, setError] = useState<string | null>(null);
   const [voiceText, setVoiceText] = useState('');
   const [secondsRecorded, setSecondsRecorded] = useState(0);
+  const { shake, style: shakeStyle } = useShake();
+
+  // Native recorder (Android / iOS)
+  const nativeRecorder = NATIVE_RECORDING ? useAudioRecorderHook(RecordingPresets.HIGH_QUALITY) : null;
 
   // Web MediaRecorder state
   const webMediaRecorderRef = useRef<any>(null);
   const webStreamRef = useRef<any>(null);
   const webAudioChunksRef = useRef<Blob[]>([]);
-  const timerIntervalRef = useRef<any>(null);
+  const timerIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const stoppingRef = useRef(false);
 
-  // Stop recording on modal dismiss
+  const stopTimer = () => {
+    if (timerIntervalRef.current) {
+      clearInterval(timerIntervalRef.current);
+      timerIntervalRef.current = null;
+    }
+  };
+
+  const cleanupRecording = () => {
+    stopTimer();
+    if (webMediaRecorderRef.current && webMediaRecorderRef.current.state === 'recording') {
+      try { webMediaRecorderRef.current.stop(); } catch { /* already stopped */ }
+    }
+    if (webStreamRef.current) {
+      try { webStreamRef.current.getTracks().forEach((track: any) => track.stop()); } catch { /* ignore */ }
+      webStreamRef.current = null;
+    }
+    if (nativeRecorder && state === 'recording') {
+      nativeRecorder.stop().catch(() => undefined);
+    }
+  };
+
   useEffect(() => {
     if (!visible) {
       cleanupRecording();
       setState('idle');
       setSecondsRecorded(0);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible]);
 
-  const cleanupRecording = () => {
-    if (timerIntervalRef.current) {
-      clearInterval(timerIntervalRef.current);
-      timerIntervalRef.current = null;
-    }
-    if (webMediaRecorderRef.current && webMediaRecorderRef.current.state === 'recording') {
-      try {
-        webMediaRecorderRef.current.stop();
-      } catch {}
-    }
-    if (webStreamRef.current) {
-      try {
-        webStreamRef.current.getTracks().forEach((track: any) => track.stop());
-      } catch {}
-      webStreamRef.current = null;
-    }
+  // Auto-stop at the limit.
+  useEffect(() => {
+    if (state === 'recording' && secondsRecorded >= MAX_SECONDS) void stopAndProcess();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [secondsRecorded, state]);
+
+  const startTimer = () => {
+    setSecondsRecorded(0);
+    stopTimer();
+    timerIntervalRef.current = setInterval(() => setSecondsRecorded((prev) => Math.min(MAX_SECONDS, prev + 1)), 1000);
+  };
+
+  const fail = (message: string) => {
+    setError(message);
+    hapticError();
+    shake();
   };
 
   const startRecording = async () => {
     setError(null);
     setDraft(null);
+    stoppingRef.current = false;
+    hapticPress();
 
     if (Platform.OS === 'web') {
       if (typeof navigator === 'undefined' || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        setError('Audio recording is not supported in this browser. Please use the voice note text field below.');
+        fail('Audio recording is not supported in this browser. Type your voice note below instead.');
         return;
       }
-
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
         webStreamRef.current = stream;
         webAudioChunksRef.current = [];
 
-        // Check supported mime type
         let mimeType = 'audio/webm';
         if (typeof MediaRecorder !== 'undefined') {
-          if (MediaRecorder.isTypeSupported('audio/webm;codecs=opus')) {
-            mimeType = 'audio/webm;codecs=opus';
-          } else if (MediaRecorder.isTypeSupported('audio/webm')) {
-            mimeType = 'audio/webm';
-          } else if (MediaRecorder.isTypeSupported('audio/mp4')) {
-            mimeType = 'audio/mp4';
-          } else if (MediaRecorder.isTypeSupported('audio/ogg;codecs=opus')) {
-            mimeType = 'audio/ogg;codecs=opus';
-          } else if (MediaRecorder.isTypeSupported('audio/wav')) {
-            mimeType = 'audio/wav';
-          }
+          const candidates = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus', 'audio/wav'];
+          mimeType = candidates.find((type) => MediaRecorder.isTypeSupported(type)) ?? mimeType;
         }
-
         const mediaRecorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
         webMediaRecorderRef.current = mediaRecorder;
-
         mediaRecorder.ondataavailable = (event: any) => {
-          if (event.data && event.data.size > 0) {
-            webAudioChunksRef.current.push(event.data);
-          }
+          if (event.data && event.data.size > 0) webAudioChunksRef.current.push(event.data);
         };
-
-        // Do not pass a timeslice to start() - Chrome creates a fully valid, well-formed
-        // media file header only when data is emitted as a single complete blob on stop().
+        // No timeslice: Chrome only writes a well-formed header when the blob is emitted on stop().
         mediaRecorder.start();
         setState('recording');
-        setSecondsRecorded(0);
-
-        timerIntervalRef.current = setInterval(() => {
-          setSecondsRecorded((prev) => {
-            if (prev >= 44) {
-              void stopAndProcess();
-              return 45;
-            }
-            return prev + 1;
-          });
-        }, 1000);
+        startTimer();
       } catch (err: any) {
         setState('idle');
-        if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
-          setError('Microphone permission was denied. Allow microphone access in your browser or type your voice note below.');
-        } else if (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError') {
-          setError('No microphone found on your device. You can type or paste your voice note below.');
+        if (err?.name === 'NotAllowedError' || err?.name === 'PermissionDeniedError') {
+          fail('Microphone permission was denied. Allow microphone access or type your voice note below.');
+        } else if (err?.name === 'NotFoundError' || err?.name === 'DevicesNotFoundError') {
+          fail('No microphone found. You can type or paste your voice note below.');
         } else {
-          setError('Could not access microphone: ' + (err.message || 'Unknown error') + '. You can type your voice note below.');
+          fail(`Could not access microphone: ${err?.message || 'Unknown error'}. Type your voice note below.`);
         }
       }
-    } else {
-      // Native iOS / Android fallback using expo-audio if available
-      try {
-        if (!AudioModule) throw new Error('Audio module not available');
-        const permission = await AudioModule.requestRecordingPermissionsAsync();
-        if (!permission.granted) {
-          setError('Microphone permission denied. Enable microphone in device settings.');
-          return;
-        }
-        await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
-        setState('recording');
-      } catch (err: any) {
-        setState('idle');
-        setError(err.message || 'Could not start recording on mobile device.');
+      return;
+    }
+
+    try {
+      if (!nativeRecorder || !AudioModule) throw new Error('Recording is not available on this device. Type your voice note below.');
+      const permission = await AudioModule.requestRecordingPermissionsAsync();
+      if (!permission.granted) {
+        fail('Microphone permission denied. Enable the microphone in device settings.');
+        return;
       }
+      await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
+      await nativeRecorder.prepareToRecordAsync();
+      nativeRecorder.record();
+      setState('recording');
+      startTimer();
+    } catch (err: any) {
+      setState('idle');
+      fail(err?.message || 'Could not start recording on this device.');
     }
   };
 
   const stopAndProcess = async () => {
+    if (stoppingRef.current) return;
+    stoppingRef.current = true;
     setError(null);
     setState('processing');
+    stopTimer();
+    hapticPress();
 
-    if (timerIntervalRef.current) {
-      clearInterval(timerIntervalRef.current);
-      timerIntervalRef.current = null;
-    }
-
-    if (Platform.OS === 'web') {
-      const mediaRecorder = webMediaRecorderRef.current;
-      if (!mediaRecorder) {
-        setState('idle');
-        setError('No active recording found.');
-        return;
-      }
-
-      try {
+    try {
+      const formData = new FormData();
+      if (Platform.OS === 'web') {
+        const mediaRecorder = webMediaRecorderRef.current;
+        if (!mediaRecorder) throw new Error('No active recording found.');
         await new Promise<void>((resolve) => {
           mediaRecorder.ondataavailable = (event: any) => {
-            if (event.data && event.data.size > 0) {
-              webAudioChunksRef.current.push(event.data);
-            }
+            if (event.data && event.data.size > 0) webAudioChunksRef.current.push(event.data);
           };
           mediaRecorder.onstop = () => resolve();
-          try {
-            mediaRecorder.stop();
-          } catch {
-            resolve();
-          }
+          try { mediaRecorder.stop(); } catch { resolve(); }
         });
-
         if (webStreamRef.current) {
           webStreamRef.current.getTracks().forEach((track: any) => track.stop());
           webStreamRef.current = null;
         }
-
-        const audioBlob = new Blob(webAudioChunksRef.current, {
-          type: mediaRecorder.mimeType || 'audio/webm',
-        });
-
-        if (audioBlob.size < 500) {
-          throw new Error('Recording was too short or empty. Speak clearly for at least 2 seconds and tap stop.');
-        }
-
-        const formData = new FormData();
+        const audioBlob = new Blob(webAudioChunksRef.current, { type: mediaRecorder.mimeType || 'audio/webm' });
+        if (audioBlob.size < 500) throw new Error('Recording was too short. Speak for at least 2 seconds, then tap stop.');
         const ext = mediaRecorder.mimeType && mediaRecorder.mimeType.includes('mp4') ? 'm4a' : 'webm';
         formData.append('file', audioBlob, `voice-entry.${ext}`);
-
-        const parsed = await apiClient.upload<VoiceExpenseParseResponse>('expenses/voice/parse', formData);
-        applyParsedResult(parsed);
-      } catch (caught) {
-        setError(safeMessage(caught));
-      } finally {
-        setState('idle');
+      } else {
+        if (!nativeRecorder) throw new Error('No active recording found.');
+        await nativeRecorder.stop();
+        try { await setAudioModeAsync?.({ allowsRecording: false, playsInSilentMode: true }); } catch { /* non-fatal */ }
+        const uri: string | null = nativeRecorder.uri;
+        if (!uri) throw new Error('Recording could not be saved. Try again.');
+        formData.append('file', { uri, name: 'voice-entry.m4a', type: 'audio/m4a' } as unknown as Blob);
       }
-    } else {
+
+      const parsed = await apiClient.upload<VoiceExpenseParseResponse>('expenses/voice/parse', formData);
+      applyParsedResult(parsed);
+    } catch (caught) {
+      fail(safeMessage(caught));
+    } finally {
       setState('idle');
     }
   };
@@ -278,17 +255,16 @@ export const VoiceModal: React.FC<VoiceModalProps> = ({ visible, onClose, onAddT
   const handleProcessText = async (textToProcess?: string) => {
     const text = (textToProcess ?? voiceText).trim();
     if (!text) {
-      setError('Please enter or speak a voice note (e.g. "Mainay 500 ka petrol dalwaya").');
+      fail('Please type a voice note (e.g. "Mainay 500 ka petrol dalwaya").');
       return;
     }
-
     setError(null);
     setState('processing');
     try {
       const parsed = await apiClient.post<VoiceExpenseParseResponse>('expenses/voice/parse-text', { text });
       applyParsedResult(parsed);
     } catch (caught) {
-      setError(safeMessage(caught));
+      fail(safeMessage(caught));
     } finally {
       setState('idle');
     }
@@ -296,7 +272,6 @@ export const VoiceModal: React.FC<VoiceModalProps> = ({ visible, onClose, onAddT
 
   const applyParsedResult = (parsed: VoiceExpenseParseResponse) => {
     setDraft(parsed);
-    // If multiple expenses detected, populate multi-expense list
     const items = parsed.expenses && parsed.expenses.length > 0 ? parsed.expenses : [];
     if (items.length > 1) {
       setMultiExpenses(items.map((e) => ({
@@ -305,7 +280,6 @@ export const VoiceModal: React.FC<VoiceModalProps> = ({ visible, onClose, onAddT
         category: e.category,
         merchant: e.merchant ?? '',
       })));
-      // Also populate first-item fields for display
       setTitle(items[0].title ?? '');
       setAmount(items[0].amount === null ? '' : String(items[0].amount));
       setCategory(items[0].category);
@@ -317,10 +291,8 @@ export const VoiceModal: React.FC<VoiceModalProps> = ({ visible, onClose, onAddT
       setCategory(parsed.category);
       setMerchant(parsed.merchant ?? '');
     }
-    if (!parsed.amount || !parsed.title) {
-      if (items.length === 0) {
-        setError('AI recognized the words, but could not detect both an item and amount. Review or adjust the fields below.');
-      }
+    if ((!parsed.amount || !parsed.title) && items.length === 0) {
+      setError('AI ne alfaaz sun liye, lekin cheez aur amount dono nahi mile. Neeche check kar lein.');
     }
   };
 
@@ -329,43 +301,31 @@ export const VoiceModal: React.FC<VoiceModalProps> = ({ visible, onClose, onAddT
     setState('saving');
     try {
       if (multiExpenses.length > 1) {
-        // Save all detected expenses one by one
         let savedCount = 0;
         for (const exp of multiExpenses) {
           const parsedAmt = Number(exp.amount.replace(/,/g, '').trim());
           if (!exp.title.trim() || !Number.isFinite(parsedAmt) || parsedAmt <= 0) continue;
-          await onAddTransaction({
-            title: exp.title.trim(),
-            amount: parsedAmt,
-            category: exp.category,
-            merchant: exp.merchant.trim() || null,
-          });
+          await onAddTransaction({ title: exp.title.trim(), amount: parsedAmt, category: exp.category, merchant: exp.merchant.trim() || null });
           savedCount++;
         }
         if (savedCount === 0) {
-          setError('Koi bhi valid expense save nahi ho saka. Title aur amount check karein.');
+          fail('Koi bhi valid expense save nahi ho saka. Title aur amount check karein.');
           setState('idle');
           return;
         }
       } else {
-        // Single expense
         const parsedAmount = Number(amount.replace(/,/g, '').trim());
         if (!title.trim()) {
-          setError('Enter what you spent money on.');
+          fail('Enter what you spent money on.');
           setState('idle');
           return;
         }
         if (!Number.isFinite(parsedAmount) || parsedAmount <= 0 || Math.round(parsedAmount * 100) !== parsedAmount * 100) {
-          setError('Enter a valid amount with up to two decimal places.');
+          fail('Enter a valid amount with up to two decimal places.');
           setState('idle');
           return;
         }
-        await onAddTransaction({
-          title: title.trim(),
-          amount: parsedAmount,
-          category,
-          merchant: merchant.trim() || null,
-        });
+        await onAddTransaction({ title: title.trim(), amount: parsedAmount, category, merchant: merchant.trim() || null });
       }
       setDraft(null);
       setMultiExpenses([]);
@@ -376,7 +336,7 @@ export const VoiceModal: React.FC<VoiceModalProps> = ({ visible, onClose, onAddT
       setState('idle');
       onClose();
     } catch (caught) {
-      setError(safeMessage(caught));
+      fail(safeMessage(caught));
       setState('idle');
     }
   };
@@ -388,326 +348,344 @@ export const VoiceModal: React.FC<VoiceModalProps> = ({ visible, onClose, onAddT
     onClose();
   };
 
+  const recording = state === 'recording';
+  const processing = state === 'processing';
+  const orbGradient = recording ? gradients.coral : processing ? gradients.brand : gradients.mint;
+  const meta = getCategoryMeta(category);
+
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={close}>
-      <View style={styles.overlay}>
-        <View style={[styles.modalCard, SHADOWS.floating]}>
-          <View style={styles.headerRow}>
-            <View>
-              <Text style={styles.modalTitle}>AI Voice Expense Entry</Text>
-              <Text style={styles.modalUrduSub}>Urdu, Roman Urdu, ya English mein boliye</Text>
-            </View>
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close voice entry" onPress={close} style={styles.closeBtn}>
-              <Ionicons name="close" size={18} color={COLORS.charcoal} />
-            </TouchableOpacity>
-          </View>
-
-          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
-            {/* Microphone Center Button */}
-            <View style={styles.micCenterSection}>
-              <TouchableOpacity
-                accessibilityRole="button"
-                accessibilityLabel={state === 'recording' ? 'Stop recording' : 'Start recording'}
-                style={[styles.micCircle, state === 'recording' && styles.micRecording]}
-                disabled={state === 'processing' || state === 'saving'}
-                onPress={() => (state === 'recording' ? void stopAndProcess() : void startRecording())}
-              >
-                {state === 'processing' ? (
-                  <ActivityIndicator color={COLORS.textInverse} />
-                ) : (
-                  <Ionicons name={state === 'recording' ? 'stop' : 'mic-outline'} size={32} color={COLORS.textInverse} />
-                )}
-              </TouchableOpacity>
-              <Text style={styles.statusLabel}>
-                {state === 'recording'
-                  ? `Recording Â· ${secondsRecorded}s / 45s (Tap to stop)`
-                  : state === 'processing'
-                  ? 'Transcribing & categorizing with AIâ€¦'
-                  : state === 'saving'
-                  ? 'Saving expenseâ€¦'
-                  : 'Tap microphone to speak'}
-              </Text>
-            </View>
-
-            {/* Direct Voice Note / Roman Urdu Input Option */}
-            <View style={styles.inputContainer}>
-              <Text style={styles.sectionLabel}>Ya voice note yahan likhein (Roman Urdu / English):</Text>
-              <View style={styles.textInputRow}>
-                <TextInput
-                  value={voiceText}
-                  onChangeText={setVoiceText}
-                  placeholder='Jaise: "Mainay 500 ka petrol dalwaya"'
-                  placeholderTextColor={COLORS.charcoalLight}
-                  style={styles.voiceTextInput}
-                  onSubmitEditing={() => void handleProcessText()}
-                />
-                <TouchableOpacity
-                  style={[styles.extractButton, (!voiceText.trim() || state === 'processing') && styles.disabledButton]}
-                  disabled={!voiceText.trim() || state === 'processing'}
-                  onPress={() => void handleProcessText()}
-                >
-                  <Ionicons name="sparkles" size={16} color={COLORS.textInverse} />
-                  <Text style={styles.extractButtonText}>Nikalo</Text>
-                </TouchableOpacity>
-              </View>
-
-              {/* Quick Sample Chips */}
-              <View style={styles.quickChipsRow}>
-                {SAMPLE_VOICE_PROMPTS.map((sample, idx) => (
-                  <TouchableOpacity
-                    key={idx}
-                    style={styles.quickChip}
-                    onPress={() => {
-                      setVoiceText(sample);
-                      void handleProcessText(sample);
-                    }}
-                  >
-                    <Text style={styles.quickChipText}>{sample}</Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
-            </View>
-
-            {/* Transcription Box */}
-            <View style={styles.speechBox}>
-              <Text style={styles.speechKicker}>DETECTED TRANSCRIPT</Text>
-              <Text style={styles.speechText}>
-                {draft?.transcript || 'Aapki boli hui awaz ya voice note yahan nazar aye ga.'}
-              </Text>
-            </View>
-
-            {/* AI Result Card */}
-            {draft && (
-              <View style={styles.resultBox}>
-                <View style={styles.resultHeader}>
-                  <Ionicons name="checkmark-circle-outline" size={18} color={COLORS.royalBlue} />
-                  <Text style={styles.resultAgentTitle}>
-                    {multiExpenses.length > 1
-                      ? `AI Ne ${multiExpenses.length} Expenses Detect Kar Liye!`
-                      : 'AI Ne Expense Detect Kar Liya!'}
-                  </Text>
-                  <Text style={styles.confidenceText}>{Math.round(draft.confidence * 100)}% Confidence</Text>
-                </View>
-
-                {draft.warnings.map((warning, index) => (
-                  <Text key={`${index}-${warning}`} style={styles.warningText}>
-                    {'\u26a0\ufe0f'} {warning}
-                  </Text>
-                ))}
-
-                {multiExpenses.length > 1 ? (
-                  multiExpenses.map((exp, idx) => (
-                    <View key={idx} style={styles.multiExpenseRow}>
-                      <Text style={styles.resLabel}>#{idx + 1} &nbsp; {exp.category}</Text>
-                      <TextInput
-                        value={exp.title}
-                        onChangeText={(v) =>
-                          setMultiExpenses((prev) => prev.map((e, i) => i === idx ? { ...e, title: v } : e))
-                        }
-                        style={styles.input}
-                        placeholder="Cheez ka naam"
-                      />
-                      <TextInput
-                        value={exp.amount}
-                        onChangeText={(v) =>
-                          setMultiExpenses((prev) => prev.map((e, i) => i === idx ? { ...e, amount: v } : e))
-                        }
-                        style={styles.input}
-                        keyboardType="decimal-pad"
-                        placeholder="Amount (PKR)"
-                      />
-                    </View>
-                  ))
-                ) : (
-                  <>
-                    <Text style={styles.resLabel}>Expense Title / Cheez Ka Naam</Text>
-                    <TextInput
-                      value={title}
-                      onChangeText={setTitle}
-                      style={styles.input}
-                      placeholder="e.g. Petrol, Biryani, Bijli ka bill"
-                    />
-
-                    <Text style={styles.resLabel}>Amount (PKR)</Text>
-                    <TextInput
-                      value={amount}
-                      onChangeText={setAmount}
-                      style={styles.input}
-                      keyboardType="decimal-pad"
-                      placeholder="e.g. 500"
-                    />
-
-                    <Text style={[styles.resLabel, styles.categoryLabel]}>Category (Auto-Categorized)</Text>
-                    <View style={styles.categoryWrap}>
-                      {CATEGORIES.map((item) => (
-                        <TouchableOpacity
-                          key={item}
-                          accessibilityRole="button"
-                          onPress={() => setCategory(item)}
-                          style={[styles.categoryChip, category === item && styles.categoryChipSelected]}
-                        >
-                          <Text style={[styles.categoryChipText, category === item && styles.categoryChipTextSelected]}>
-                            {item}
-                          </Text>
-                        </TouchableOpacity>
-                      ))}
-                    </View>
-
-                    <Text style={[styles.resLabel, styles.categoryLabel]}>Merchant / Dukan (Optional)</Text>
-                    <TextInput
-                      value={merchant}
-                      onChangeText={setMerchant}
-                      style={styles.input}
-                      placeholder="e.g. Shell, D-Watson, Naheed"
-                    />
-                  </>
-                )}
-
-                <TouchableOpacity
-                  style={[styles.confirmButton, state === 'saving' && styles.disabledButton]}
-                  disabled={state === 'saving'}
-                  onPress={() => void saveExpense()}
-                >
-                  {state === 'saving' ? (
-                    <ActivityIndicator color={COLORS.textInverse} />
-                  ) : (
-                    <Ionicons name="checkmark-sharp" size={18} color={COLORS.textInverse} />
-                  )}
-                  <Text style={styles.confirmButtonText}>
-                    {state === 'saving'
-                      ? 'Saving Expenses...'
-                      : multiExpenses.length > 1
-                      ? `Save All ${multiExpenses.length} Expenses`
-                      : 'Save Expense (PKR ' + (amount || '0') + ')'}
-                  </Text>
-                </TouchableOpacity>
-              </View>
-            )}
-
-            {!!error && (
-              <View accessibilityRole="alert" style={styles.errorBox}>
-                <Ionicons name="alert-circle-outline" size={16} color={COLORS.danger} style={{ marginRight: 6 }} />
-                <Text style={styles.errorText}>{error}</Text>
-              </View>
-            )}
-
-            <View style={styles.tipsSection}>
-              <Text style={styles.tipsTitle}>Urdu / Roman Urdu Examples</Text>
-              <Text style={styles.tipPhrase}>â€¢ "Mainay 500 ka petrol dalwaya"</Text>
-              <Text style={styles.tipPhrase}>â€¢ "2000 ki bijli ka bill bhara"</Text>
-              <Text style={styles.tipPhrase}>â€¢ "D-Watson se 850 ki dawai li"</Text>
-              <Text style={styles.tipPhrase}>â€¢ "Sabzi mandi se 600 ke aam khareeday"</Text>
-            </View>
-          </ScrollView>
+    <Sheet
+      visible={visible}
+      onClose={close}
+      dismissable={!processing && state !== 'saving'}
+      title="Bol Kar Likhein"
+      subtitle="Urdu, Roman Urdu ya English — AI samajh lega"
+      icon={<IconBadge icon="mic" gradient={gradients.mint} size={42} color="#062A1E" />}
+    >
+      {/* Mic orb */}
+      <View style={styles.orbSection}>
+        <View style={styles.orbWrap}>
+          <PulseRings size={128} color={recording ? colors.coral : colors.mint} active={recording || processing} rings={3} />
+          <PressableScale
+            accessibilityRole="button"
+            accessibilityLabel={recording ? 'Stop recording' : 'Start recording'}
+            disabled={processing || state === 'saving'}
+            haptic="none"
+            scaleTo={0.9}
+            onPress={() => (recording ? void stopAndProcess() : void startRecording())}
+            style={[styles.orb, shadow(orbGradient[0], 18, 0.6)]}
+          >
+            <LinearGradient colors={orbGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.orbGradient}>
+              {processing ? (
+                <TypingDots color="#FFFFFF" size={9} />
+              ) : (
+                <Ionicons name={recording ? 'stop' : 'mic'} size={46} color={recording ? '#FFFFFF' : '#062A1E'} />
+              )}
+            </LinearGradient>
+          </PressableScale>
         </View>
+
+        <View style={styles.wave}>
+          <Waveform colors={recording ? [colors.coral, colors.saffron] : [colors.mint, colors.primary]} active={recording} height={34} bars={22} />
+        </View>
+
+        <Text style={[styles.status, { color: colors.text }]}>
+          {recording
+            ? `Sun raha hoon… ${formatTimer(secondsRecorded)} / ${formatTimer(MAX_SECONDS)}`
+            : processing
+            ? 'AI samajh raha hai…'
+            : state === 'saving'
+            ? 'Save ho raha hai…'
+            : 'Mic dabayein aur boliye'}
+        </Text>
+        <Text style={[styles.statusSub, { color: colors.textTertiary }]}>
+          {recording ? 'Rokne ke liye dobara tap karein' : 'Jaise: "Mainay 500 ka petrol dalwaya"'}
+        </Text>
       </View>
-    </Modal>
+
+      {/* Type instead */}
+      <Text style={[styles.label, { color: colors.textSecondary }]}>Ya likh kar batayein</Text>
+      <View style={styles.inputRow}>
+        <TextField
+          value={voiceText}
+          onChangeText={setVoiceText}
+          placeholder="Roman Urdu / English…"
+          icon="chatbubble-ellipses"
+          onSubmitEditing={() => void handleProcessText()}
+          containerStyle={{ flex: 1, marginBottom: 0 }}
+        />
+        <PressableScale
+          haptic="press"
+          disabled={!voiceText.trim() || processing}
+          onPress={() => void handleProcessText()}
+          accessibilityLabel="Extract expense"
+          style={[styles.sendButton, shadow(gradients.brand[0], 8, 0.35)]}
+        >
+          <LinearGradient colors={gradients.brand} style={styles.sendGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
+            <Ionicons name="sparkles" size={18} color="#FFFFFF" />
+          </LinearGradient>
+        </PressableScale>
+      </View>
+
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.samples}>
+        {SAMPLE_VOICE_PROMPTS.map((sample) => (
+          <Chip
+            key={sample}
+            label={sample}
+            icon="flash"
+            disabled={processing}
+            onPress={() => {
+              setVoiceText(sample);
+              void handleProcessText(sample);
+            }}
+          />
+        ))}
+      </ScrollView>
+
+      {/* Transcript bubble */}
+      {draft?.transcript ? (
+        <FadeIn from="scale">
+          <View style={[styles.bubble, { backgroundColor: colors.primarySoft, borderColor: `${colors.primary}40` }]}>
+            <Ionicons name="chatbubble" size={14} color={colors.primaryText} />
+            <Text style={[styles.bubbleText, { color: colors.text }]}>“{draft.transcript}”</Text>
+          </View>
+        </FadeIn>
+      ) : null}
+
+      {/* AI result */}
+      {draft && (
+        <FadeIn from="up" delay={120}>
+          <View style={[styles.result, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <View style={styles.resultHeader}>
+              <IconBadge icon="checkmark-done" gradient={gradients.mint} size={34} color="#062A1E" />
+              <Text style={[styles.resultTitle, { color: colors.text }]}>
+                {multiExpenses.length > 1 ? `AI ne ${multiExpenses.length} kharchay pakar liye!` : 'AI ne kharcha pakar liya!'}
+              </Text>
+              <Tag label={`${Math.round(draft.confidence * 100)}%`} color={colors.mint} icon="pulse" />
+            </View>
+
+            {draft.warnings.map((warning, index) => (
+              <View key={`${index}-${warning}`} style={[styles.warning, { backgroundColor: colors.saffronSoft }]}>
+                <Ionicons name="warning" size={13} color={colors.saffron} />
+                <Text style={[styles.warningText, { color: colors.saffron }]}>{warning}</Text>
+              </View>
+            ))}
+
+            {multiExpenses.length > 1 ? (
+              multiExpenses.map((exp, idx) => {
+                const m = getCategoryMeta(exp.category);
+                return (
+                  <View key={idx} style={[styles.multiRow, { borderColor: colors.border }]}>
+                    <View style={styles.multiHead}>
+                      <IconBadge icon={m.icon} gradient={m.gradient} size={26} />
+                      <Text style={[styles.multiCat, { color: m.color }]}>#{idx + 1} · {m.label}</Text>
+                    </View>
+                    <View style={styles.row}>
+                      <TextField
+                        value={exp.title}
+                        onChangeText={(v) => setMultiExpenses((prev) => prev.map((e, i) => (i === idx ? { ...e, title: v } : e)))}
+                        placeholder="Cheez ka naam"
+                        containerStyle={{ flex: 1.4 }}
+                      />
+                      <TextField
+                        value={exp.amount}
+                        prefix="Rs"
+                        onChangeText={(v) => setMultiExpenses((prev) => prev.map((e, i) => (i === idx ? { ...e, amount: v } : e)))}
+                        keyboardType="decimal-pad"
+                        placeholder="0"
+                        containerStyle={{ flex: 1 }}
+                      />
+                    </View>
+                  </View>
+                );
+              })
+            ) : (
+              <>
+                <View style={styles.row}>
+                  <TextField label="Cheez" icon="pricetag" value={title} onChangeText={setTitle} placeholder="Petrol, Biryani…" containerStyle={{ flex: 1.3 }} />
+                  <TextField label="Amount" prefix="Rs" value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder="500" containerStyle={{ flex: 1 }} />
+                </View>
+                <Text style={[styles.label, { color: colors.textSecondary }]}>Category (auto)</Text>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.samples}>
+                  {CATEGORIES.map((item) => {
+                    const m = getCategoryMeta(item);
+                    return <Chip key={item} label={m.label} icon={m.icon} color={m.color} selected={category === item} onPress={() => setCategory(item)} />;
+                  })}
+                </ScrollView>
+                <TextField label="Dukan (optional)" icon="storefront" value={merchant} onChangeText={setMerchant} placeholder="Shell, D-Watson, Naheed" />
+              </>
+            )}
+
+            <Animated.View style={shakeStyle}>
+              <GradientButton
+                label={
+                  state === 'saving'
+                    ? 'Saving…'
+                    : multiExpenses.length > 1
+                    ? `Sab ${multiExpenses.length} Save Karein`
+                    : `Save · Rs ${amount || '0'}`
+                }
+                icon="checkmark-circle"
+                gradient={multiExpenses.length > 1 ? gradients.brand : (meta.gradient as [string, string])}
+                loading={state === 'saving'}
+                onPress={() => void saveExpense()}
+                size="lg"
+              />
+            </Animated.View>
+          </View>
+        </FadeIn>
+      )}
+
+      {!!error && (
+        <Animated.View style={[styles.error, { backgroundColor: colors.coralSoft }, shakeStyle]} accessibilityRole="alert">
+          <Ionicons name="alert-circle" size={16} color={colors.coral} />
+          <Text style={[styles.errorText, { color: colors.coral }]}>{error}</Text>
+        </Animated.View>
+      )}
+    </Sheet>
   );
 };
 
 const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: 'rgba(26, 26, 46, 0.65)',
-    justifyContent: Platform.OS === 'web' ? 'center' : 'flex-end',
+  orbSection: {
     alignItems: 'center',
-    padding: Platform.OS === 'web' ? 16 : 0,
+    paddingTop: SPACING.lg,
+    paddingBottom: SPACING.lg,
   },
-  multiExpenseRow: {
-    borderWidth: 1,
-    borderColor: '#ECEAFB',
-    borderRadius: RADIUS.md,
-    padding: SPACING.sm,
-    marginBottom: SPACING.sm,
-    backgroundColor: '#F9F8FE',
-  },
-  modalCard: {
-    width: '100%',
-    maxWidth: 420,
-    maxHeight: '90%',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 24,
-    padding: SPACING.base,
-    paddingBottom: Platform.OS === 'android' ? SPACING.xl : SPACING.xxl,
-    shadowColor: '#4339F2',
-    shadowOffset: { width: 0, height: 12 },
-    shadowOpacity: 0.15,
-    shadowRadius: 24,
-    elevation: 10,
-  },
-  headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: SPACING.md },
-  modalTitle: { fontSize: TYPOGRAPHY.fontSizes.title3, fontWeight: TYPOGRAPHY.fontWeights.bold, color: COLORS.deepNavy },
-  modalUrduSub: { fontSize: TYPOGRAPHY.fontSizes.caption, color: COLORS.charcoalMuted, marginTop: 2 },
-  closeBtn: { width: 32, height: 32, borderRadius: 16, backgroundColor: COLORS.surfaceSubtle, alignItems: 'center', justifyContent: 'center' },
-  content: { paddingBottom: SPACING.xl },
-  micCenterSection: { alignItems: 'center', justifyContent: 'center', marginVertical: SPACING.sm, minHeight: 90 },
-  micCircle: { width: 68, height: 68, borderRadius: 34, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.royalBlue, ...SHADOWS.card },
-  micRecording: { backgroundColor: COLORS.danger },
-  statusLabel: { marginTop: SPACING.sm, textAlign: 'center', fontSize: TYPOGRAPHY.fontSizes.callout, fontWeight: TYPOGRAPHY.fontWeights.semibold, color: COLORS.deepNavy },
-  inputContainer: { marginVertical: SPACING.sm },
-  sectionLabel: { fontSize: 11, fontWeight: TYPOGRAPHY.fontWeights.semibold, color: COLORS.charcoalMuted, marginBottom: 4 },
-  textInputRow: { flexDirection: 'row', gap: SPACING.xs, alignItems: 'center' },
-  voiceTextInput: {
-    flex: 1,
-    minHeight: 40,
-    borderWidth: 1,
-    borderColor: COLORS.surfaceBorder,
-    borderRadius: RADIUS.sm,
-    paddingHorizontal: SPACING.sm,
-    color: COLORS.charcoal,
-    backgroundColor: COLORS.surfaceCard,
-    fontSize: TYPOGRAPHY.fontSizes.callout,
-  },
-  extractButton: {
-    flexDirection: 'row',
+  orbWrap: {
+    width: 128,
+    height: 128,
     alignItems: 'center',
-    gap: 4,
-    backgroundColor: COLORS.royalBlue,
-    paddingHorizontal: SPACING.md,
-    height: 40,
-    borderRadius: RADIUS.sm,
     justifyContent: 'center',
   },
-  extractButtonText: { color: COLORS.textInverse, fontWeight: TYPOGRAPHY.fontWeights.bold, fontSize: 12 },
-  quickChipsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: SPACING.xs },
-  quickChip: {
-    backgroundColor: COLORS.iceBlueSubtle,
-    borderWidth: 1,
-    borderColor: COLORS.iceBlue,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: RADIUS.sm,
+  orb: {
+    width: 118,
+    height: 118,
+    borderRadius: 59,
   },
-  quickChipText: { fontSize: 10, color: COLORS.royalBlue, fontWeight: TYPOGRAPHY.fontWeights.medium },
-  speechBox: {
-    backgroundColor: COLORS.surfaceSubtle,
+  orbGradient: {
+    flex: 1,
+    borderRadius: 59,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 4,
+    borderColor: 'rgba(255,255,255,0.22)',
+  },
+  wave: {
+    marginTop: SPACING.lg,
+  },
+  status: {
+    marginTop: SPACING.md,
+    fontSize: 17,
+    fontWeight: TYPOGRAPHY.fontWeights.heavy,
+    fontVariant: ['tabular-nums'],
+  },
+  statusSub: {
+    marginTop: 3,
+    fontSize: 12.5,
+    fontWeight: TYPOGRAPHY.fontWeights.semibold,
+  },
+  label: {
+    fontSize: 12,
+    fontWeight: TYPOGRAPHY.fontWeights.bold,
+    marginBottom: 8,
+    marginLeft: 4,
+  },
+  inputRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+  },
+  sendButton: {
+    width: 50,
+    height: 50,
+    borderRadius: 16,
+  },
+  sendGradient: {
+    flex: 1,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  samples: {
+    gap: SPACING.sm,
+    paddingVertical: SPACING.md,
+  },
+  bubble: {
+    flexDirection: 'row',
+    gap: 8,
+    padding: SPACING.md,
+    borderRadius: RADIUS.lg,
+    borderTopLeftRadius: 6,
+    borderWidth: 1,
+    marginBottom: SPACING.md,
+  },
+  bubbleText: {
+    flex: 1,
+    fontSize: 14,
+    lineHeight: 20,
+    fontStyle: 'italic',
+    fontWeight: TYPOGRAPHY.fontWeights.semibold,
+  },
+  result: {
+    borderWidth: 1,
+    borderRadius: RADIUS.xl,
+    padding: SPACING.base,
+    marginBottom: SPACING.md,
+  },
+  resultHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+    marginBottom: SPACING.md,
+  },
+  resultTitle: {
+    flex: 1,
+    fontSize: 15,
+    fontWeight: TYPOGRAPHY.fontWeights.heavy,
+  },
+  warning: {
+    flexDirection: 'row',
+    gap: 6,
+    alignItems: 'center',
+    padding: 8,
+    borderRadius: RADIUS.sm,
+    marginBottom: SPACING.sm,
+  },
+  warningText: {
+    flex: 1,
+    fontSize: 12,
+    fontWeight: TYPOGRAPHY.fontWeights.semibold,
+  },
+  multiRow: {
+    borderTopWidth: 1,
+    paddingTop: SPACING.md,
+    marginBottom: SPACING.xs,
+  },
+  multiHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: SPACING.sm,
+  },
+  multiCat: {
+    fontSize: 12,
+    fontWeight: TYPOGRAPHY.fontWeights.heavy,
+  },
+  row: {
+    flexDirection: 'row',
+    gap: SPACING.sm,
+  },
+  error: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
     padding: SPACING.md,
     borderRadius: RADIUS.md,
-    borderWidth: 1,
-    borderColor: COLORS.surfaceBorder,
-    marginVertical: SPACING.xs,
   },
-  speechKicker: { fontSize: 10, fontWeight: TYPOGRAPHY.fontWeights.bold, color: COLORS.charcoalLight, letterSpacing: 0.5, marginBottom: 4 },
-  speechText: { fontSize: TYPOGRAPHY.fontSizes.body, color: COLORS.charcoal, lineHeight: 22 },
-  resultBox: { backgroundColor: COLORS.iceBlueSubtle, borderWidth: 1, borderColor: COLORS.iceBlue, padding: SPACING.md, borderRadius: RADIUS.md, marginVertical: SPACING.xs },
-  resultHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: SPACING.sm },
-  resultAgentTitle: { fontSize: TYPOGRAPHY.fontSizes.micro + 1, fontWeight: TYPOGRAPHY.fontWeights.bold, color: COLORS.deepNavy, flex: 1 },
-  confidenceText: { fontSize: 10, fontWeight: TYPOGRAPHY.fontWeights.semibold, color: COLORS.royalBlue },
-  resLabel: { fontSize: 11, color: COLORS.charcoalMuted, marginTop: SPACING.xs },
-  input: { minHeight: 40, borderWidth: 1, borderColor: COLORS.surfaceBorder, borderRadius: RADIUS.sm, paddingHorizontal: SPACING.sm, color: COLORS.charcoal, backgroundColor: COLORS.surfaceCard },
-  categoryLabel: { marginTop: SPACING.sm },
-  categoryWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.xs, marginTop: SPACING.xs },
-  categoryChip: { borderWidth: 1, borderColor: COLORS.surfaceBorder, backgroundColor: COLORS.surfaceCard, paddingHorizontal: SPACING.sm, paddingVertical: 6, borderRadius: RADIUS.full },
-  categoryChipSelected: { borderColor: COLORS.royalBlue, backgroundColor: COLORS.iceBlue },
-  categoryChipText: { color: COLORS.charcoalMuted, fontSize: TYPOGRAPHY.fontSizes.micro },
-  categoryChipTextSelected: { color: COLORS.deepNavy, fontWeight: TYPOGRAPHY.fontWeights.bold },
-  warningText: { color: COLORS.charcoalMuted, fontSize: TYPOGRAPHY.fontSizes.micro, marginBottom: SPACING.xs },
-  confirmButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.royalBlue, paddingVertical: 12, borderRadius: RADIUS.md, gap: SPACING.xs, marginTop: SPACING.md },
-  confirmButtonText: { color: COLORS.textInverse, fontSize: TYPOGRAPHY.fontSizes.body, fontWeight: TYPOGRAPHY.fontWeights.bold },
-  disabledButton: { opacity: 0.5 },
-  errorBox: { flexDirection: 'row', alignItems: 'center', backgroundColor: COLORS.dangerLight, padding: SPACING.sm, borderRadius: RADIUS.sm, marginTop: SPACING.sm },
-  errorText: { color: COLORS.danger, fontSize: TYPOGRAPHY.fontSizes.callout, flex: 1 },
-  tipsSection: { marginTop: SPACING.sm, paddingTop: SPACING.sm, borderTopWidth: 1, borderTopColor: COLORS.surfaceBorder },
-  tipsTitle: { fontSize: 11, fontWeight: TYPOGRAPHY.fontWeights.semibold, color: COLORS.charcoalMuted, marginBottom: 4 },
-  tipPhrase: { fontSize: 11, color: COLORS.charcoalLight, marginVertical: 1 },
+  errorText: {
+    flex: 1,
+    fontSize: 12.5,
+    fontWeight: TYPOGRAPHY.fontWeights.semibold,
+  },
 });

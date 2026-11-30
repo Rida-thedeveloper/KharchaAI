@@ -1,20 +1,17 @@
-import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TextInput,
-  TouchableOpacity,
-  ActivityIndicator,
-  Modal,
-} from 'react-native';
+import React, { useMemo, useState } from 'react';
+import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { TransactionRow } from '../components/TransactionRow';
-import { ApiError } from '../services/apiClient';
 import { CategoryPills } from '../components/CategoryPills';
+import { ApiError } from '../services/apiClient';
 import { Transaction } from '../types';
-import { COLORS, SPACING, RADIUS, TYPOGRAPHY, SHADOWS, ANDROID_SAFE_INSETS } from '../theme/tokens';
+import { useTheme } from '../theme/ThemeContext';
+import { getCategoryMeta } from '../theme/categories';
+import { ANDROID_SAFE_INSETS, NUMERIC, RADIUS, SPACING, TYPOGRAPHY, shadow } from '../theme/tokens';
+import { AnimatedNumber, FadeIn, Skeleton } from '../motion';
+import { Dialog, EmptyState, ErrorBanner, GradientButton, IconBadge, TextField } from '../ui';
+import { friendlyDate, money, parseDate, startOfDay } from '../utils/format';
 
 interface TransactionsScreenProps {
   transactions: Transaction[];
@@ -37,6 +34,7 @@ export const TransactionsScreen: React.FC<TransactionsScreenProps> = ({
   onDeleteExpense,
   deletingExpenseId,
 }) => {
+  const { colors, gradients } = useTheme();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [pendingDelete, setPendingDelete] = useState<Transaction | null>(null);
@@ -50,206 +48,240 @@ export const TransactionsScreen: React.FC<TransactionsScreenProps> = ({
     try {
       await onDeleteExpense(pendingDelete);
       setPendingDelete(null);
-    } catch (error) {
-      setDeleteError(error instanceof ApiError ? `${error.message} The expense remains in your list.` : 'Could not delete this expense. It remains in your list. Please try again.');
+    } catch (caught) {
+      setDeleteError(
+        caught instanceof ApiError
+          ? `${caught.message} The expense remains in your list.`
+          : 'Could not delete this expense. It remains in your list. Please try again.',
+      );
     } finally {
       setDeleteInProgress(false);
     }
   };
 
+  const query = searchQuery.toLowerCase();
   const filtered = transactions.filter((tx) => {
-    const matchesCategory =
-      selectedCategory === 'all' || tx.category === selectedCategory;
+    const matchesCategory = selectedCategory === 'all' || tx.category === selectedCategory;
     const matchesSearch =
-      tx.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (tx.merchant && tx.merchant.toLowerCase().includes(searchQuery.toLowerCase())) ||
-      (tx.notes && tx.notes.toLowerCase().includes(searchQuery.toLowerCase()));
+      tx.title.toLowerCase().includes(query) ||
+      (tx.merchant && tx.merchant.toLowerCase().includes(query)) ||
+      (tx.notes && tx.notes.toLowerCase().includes(query));
     return matchesCategory && matchesSearch;
   });
-
   const totalFilteredAmount = filtered.reduce((sum, tx) => sum + tx.amount, 0);
 
-  const categoryTotals: { [key: string]: number } = {};
+  const categoryTotals: Record<string, number> = {};
   transactions.forEach((tx) => {
     categoryTotals[tx.category] = (categoryTotals[tx.category] || 0) + tx.amount;
   });
 
+  // Group by day for "Aaj / Kal / 28 Nov" headers.
+  const groups = useMemo(() => {
+    const map = new Map<string, { label: string; total: number; items: Transaction[] }>();
+    filtered.forEach((tx) => {
+      const date = parseDate(tx.isoDate);
+      const key = date ? String(startOfDay(date).getTime()) : tx.date;
+      const existing = map.get(key) ?? { label: friendlyDate(tx.isoDate ?? tx.date), total: 0, items: [] };
+      existing.total += tx.amount;
+      existing.items.push(tx);
+      map.set(key, existing);
+    });
+    return Array.from(map.values());
+  }, [filtered]);
+
+  const selectedMeta = selectedCategory === 'all' ? null : getCategoryMeta(selectedCategory);
+  let rowIndex = 0;
+
   return (
     <ScrollView
       showsVerticalScrollIndicator={false}
-      contentContainerStyle={styles.scrollContent}
+      contentContainerStyle={styles.scroll}
+      keyboardShouldPersistTaps="handled"
+      refreshControl={<RefreshControl refreshing={false} onRefresh={onRetry} tintColor={colors.primary} colors={[colors.primary]} />}
     >
-      {/* Top Header & Add Action */}
-      <View style={styles.topHeader}>
-        <View>
-          <Text style={styles.screenTitle}>Transactions</Text>
-          <Text style={styles.screenSubtitle}>
-            {loading ? 'Loading expenses…' : error ? 'Expenses unavailable' : `${filtered.length} entries • Total: Rs. ${totalFilteredAmount.toLocaleString()}`}
-          </Text>
+      {/* Summary banner */}
+      <FadeIn from="scale" style={styles.hPad}>
+        <View style={[styles.bannerShell, shadow((selectedMeta?.gradient ?? gradients.hero)[0], 14, 0.35)]}>
+          <LinearGradient
+            colors={selectedMeta ? selectedMeta.gradient : gradients.hero}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.banner}
+          >
+            <View style={styles.bannerOrb} />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.bannerLabel}>{selectedMeta ? selectedMeta.label.toUpperCase() : 'SAB KHARCHAY'}</Text>
+              {loading && transactions.length === 0 ? (
+                <Skeleton height={32} width={150} color="rgba(255,255,255,0.25)" style={{ marginTop: 6 }} />
+              ) : (
+                <AnimatedNumber value={totalFilteredAmount} format={(v) => money(v)} style={[styles.bannerAmount, NUMERIC]} duration={700} />
+              )}
+              <Text style={styles.bannerSub}>
+                {filtered.length} {filtered.length === 1 ? 'entry' : 'entries'}
+                {searchQuery ? ` · “${searchQuery}”` : ''}
+              </Text>
+            </View>
+            <IconBadge icon={selectedMeta?.icon ?? 'receipt'} gradient={['rgba(255,255,255,0.28)', 'rgba(255,255,255,0.12)']} size={52} />
+          </LinearGradient>
         </View>
-        <TouchableOpacity
-          style={styles.addButton}
-          onPress={onOpenAddExpense}
-          activeOpacity={0.8}
-        >
-          <Ionicons name="add" size={18} color="#FFFFFF" />
-          <Text style={styles.addButtonText}>Add Expense</Text>
-        </TouchableOpacity>
-      </View>
+      </FadeIn>
 
-      {/* Search Input */}
-      <View style={styles.searchBox}>
-        <Ionicons name="search-outline" size={18} color={COLORS.charcoalLight} />
-        <TextInput
-          style={styles.searchInput}
-          placeholder="Search by store or expense..."
-          placeholderTextColor={COLORS.charcoalLight}
+      <FadeIn delay={80} style={[styles.hPad, { marginTop: SPACING.base }]}>
+        <TextField
+          icon="search"
+          placeholder="Dukan ya kharcha dhoondein…"
           value={searchQuery}
           onChangeText={setSearchQuery}
+          returnKeyType="search"
+          containerStyle={{ marginBottom: SPACING.sm }}
         />
-        {searchQuery.length > 0 && (
-          <TouchableOpacity onPress={() => setSearchQuery('')}>
-            <Ionicons name="close-circle" size={16} color={COLORS.charcoalLight} />
-          </TouchableOpacity>
-        )}
-      </View>
+      </FadeIn>
 
-      {/* Category Pills Filter */}
-      <View style={styles.categoryPillsWrapper}>
-        <CategoryPills
-          selectedCategory={selectedCategory}
-          onSelectCategory={setSelectedCategory}
-          categoriesWithTotals={categoryTotals}
-        />
-      </View>
+      <FadeIn delay={120}>
+        <CategoryPills selectedCategory={selectedCategory} onSelectCategory={setSelectedCategory} categoriesWithTotals={categoryTotals} />
+      </FadeIn>
 
-      {/* Transactions List */}
-      <View style={styles.listContainer}>
-        {loading ? <View style={styles.emptyState}><ActivityIndicator color={COLORS.royalBlue} /><Text style={styles.emptyText}>Loading expenses…</Text></View> : error ? (
-          <TouchableOpacity onPress={onRetry} style={styles.emptyState}><Text style={styles.errorText}>{error}</Text><Text style={styles.emptyText}>Tap to retry.</Text></TouchableOpacity>
+      <View style={[styles.hPad, { marginTop: SPACING.base }]}>
+        {loading && transactions.length === 0 ? (
+          [0, 1, 2, 3].map((i) => <Skeleton key={i} height={70} radius={RADIUS.lg} color={colors.surface} style={{ marginBottom: SPACING.sm }} />)
+        ) : error ? (
+          <ErrorBanner message={error} onRetry={onRetry} />
         ) : filtered.length === 0 ? (
-          <View style={styles.emptyState}>
-            <Ionicons name="receipt-outline" size={44} color={COLORS.charcoalLight} />
-            <Text style={styles.emptyTitle}>No matching transactions</Text>
-            <Text style={styles.emptyText}>
-              {transactions.length === 0 ? 'No expenses have been recorded yet.' : 'Adjust your category filter or search keywords.'}
-            </Text>
-          </View>
+          <EmptyState
+            icon={transactions.length === 0 ? 'wallet' : 'search'}
+            gradient={transactions.length === 0 ? gradients.mint : gradients.sky}
+            title={transactions.length === 0 ? 'Khaata abhi khaali hai' : 'Kuch nahi mila'}
+            message={transactions.length === 0 ? 'Pehla kharcha add karein ya mic dabakar bolein.' : 'Filter ya search badal kar dekhein.'}
+            actionLabel={transactions.length === 0 ? 'Kharcha add karein' : undefined}
+            onAction={transactions.length === 0 ? onOpenAddExpense : undefined}
+          />
         ) : (
-          filtered.map((tx) => <TransactionRow key={tx.id} transaction={tx} onEdit={onEditExpense} onDelete={(transaction) => { setDeleteError(null); setPendingDelete(transaction); }} deleting={deletingExpenseId === tx.id} />)
+          groups.map((group) => (
+            <View key={group.label} style={styles.group}>
+              <View style={styles.groupHeader}>
+                <Text style={[styles.groupLabel, { color: colors.text }]}>{group.label}</Text>
+                <View style={[styles.groupLine, { backgroundColor: colors.border }]} />
+                <Text style={[styles.groupTotal, NUMERIC, { color: colors.textTertiary }]}>{money(group.total)}</Text>
+              </View>
+              {group.items.map((tx) => (
+                <TransactionRow
+                  key={tx.id}
+                  index={rowIndex++}
+                  transaction={tx}
+                  onEdit={onEditExpense}
+                  onDelete={(transaction) => {
+                    setDeleteError(null);
+                    setPendingDelete(transaction);
+                  }}
+                  deleting={deletingExpenseId === tx.id}
+                />
+              ))}
+            </View>
+          ))
+        )}
+        {filtered.length > 0 && (
+          <Text style={[styles.hint, { color: colors.textTertiary }]}>
+            <Ionicons name="hand-left" size={11} color={colors.textTertiary} /> Edit karne ke liye kisi bhi kharchay par tap karein
+          </Text>
         )}
       </View>
-      <Modal visible={pendingDelete !== null} transparent animationType="fade" onRequestClose={() => { if (!deleteInProgress) setPendingDelete(null); }}>
-        <View style={styles.confirmBackdrop}>
-          <View style={styles.confirmCard}>
-            <Text style={styles.confirmTitle}>Delete this expense?</Text>
-            {pendingDelete && <Text style={styles.confirmDescription}>
-              Delete “{pendingDelete.title}” for Rs. {pendingDelete.amount.toFixed(2)}? This cannot be undone.
-            </Text>}
-            {deleteError && <Text accessibilityRole="alert" style={styles.errorText}>{deleteError}</Text>}
-            <View style={styles.confirmActions}>
-              <TouchableOpacity accessibilityRole="button" disabled={deleteInProgress} onPress={() => setPendingDelete(null)} style={styles.cancelButton}>
-                <Text style={styles.cancelText}>Cancel</Text>
-              </TouchableOpacity>
-              <TouchableOpacity accessibilityRole="button" disabled={deleteInProgress} onPress={() => void confirmDelete()} style={[styles.deleteButton, deleteInProgress && styles.disabledButton]}>
-                {deleteInProgress ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.deleteText}>Delete</Text>}
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      </Modal>
+
+      <Dialog
+        visible={pendingDelete !== null}
+        onClose={() => {
+          if (!deleteInProgress) setPendingDelete(null);
+        }}
+        icon={<IconBadge icon="trash" gradient={gradients.coral} size={56} />}
+        title="Ye kharcha delete karein?"
+        message={pendingDelete ? `“${pendingDelete.title}” · ${money(pendingDelete.amount, 2)}\nYe wapas nahi aa sakta.` : undefined}
+        actions={
+          <>
+            <GradientButton label="Rehne dein" variant="outline" onPress={() => setPendingDelete(null)} disabled={deleteInProgress} style={{ flex: 1 }} />
+            <GradientButton label="Delete" icon="trash" gradient={gradients.coral} onPress={() => void confirmDelete()} loading={deleteInProgress} style={{ flex: 1 }} />
+          </>
+        }
+      >
+        {deleteError ? (
+          <Text accessibilityRole="alert" style={[styles.deleteError, { color: colors.coral }]}>
+            {deleteError}
+          </Text>
+        ) : null}
+      </Dialog>
     </ScrollView>
   );
 };
 
 const styles = StyleSheet.create({
-  scrollContent: {
+  scroll: {
+    paddingTop: SPACING.xs,
     paddingBottom: ANDROID_SAFE_INSETS.contentPaddingBottom,
-    backgroundColor: COLORS.background,
   },
-  topHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: SPACING.base,
-    paddingTop: SPACING.base,
-    paddingBottom: SPACING.xs,
+  hPad: { marginHorizontal: SPACING.lg },
+  bannerShell: {
+    borderRadius: RADIUS.xl,
   },
-  screenTitle: {
-    fontSize: 22,
-    fontWeight: TYPOGRAPHY.fontWeights.bold,
-    color: COLORS.deepNavy,
-  },
-  screenSubtitle: {
-    fontSize: 12,
-    color: COLORS.charcoalMuted,
-    marginTop: 2,
-  },
-  addButton: {
+  banner: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.royalBlue,
-    paddingHorizontal: SPACING.md,
-    paddingVertical: 8,
-    borderRadius: RADIUS.full,
-    gap: 4,
+    padding: SPACING.lg,
+    borderRadius: RADIUS.xl,
+    overflow: 'hidden',
   },
-  addButtonText: {
+  bannerOrb: {
+    position: 'absolute',
+    width: 180,
+    height: 180,
+    borderRadius: 90,
+    right: -50,
+    top: -70,
+    backgroundColor: 'rgba(255,255,255,0.1)',
+  },
+  bannerLabel: {
+    color: 'rgba(255,255,255,0.85)',
+    fontSize: 10.5,
+    fontWeight: TYPOGRAPHY.fontWeights.black,
+    letterSpacing: 1,
+  },
+  bannerAmount: {
     color: '#FFFFFF',
-    fontSize: 12,
-    fontWeight: TYPOGRAPHY.fontWeights.semibold,
-  },
-  searchBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: COLORS.surfaceCard,
-    marginHorizontal: SPACING.base,
-    marginTop: SPACING.md,
-    marginBottom: SPACING.sm,
-    paddingHorizontal: SPACING.md,
-    paddingVertical: 10,
-    borderRadius: RADIUS.md,
-    borderWidth: 1,
-    borderColor: COLORS.surfaceBorder,
-    gap: SPACING.sm,
-  },
-  searchInput: {
-    flex: 1,
-    fontSize: 14,
-    color: COLORS.charcoal,
-    padding: 0,
-  },
-  categoryPillsWrapper: {
-    marginBottom: SPACING.sm,
-  },
-  listContainer: {
-    paddingHorizontal: SPACING.base,
-  },
-  emptyState: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 48,
-  },
-  emptyTitle: {
-    fontSize: 15,
-    fontWeight: TYPOGRAPHY.fontWeights.semibold,
-    color: COLORS.charcoal,
-    marginTop: SPACING.sm,
-  },
-  emptyText: {
-    fontSize: 13,
-    color: COLORS.charcoalLight,
+    fontSize: 30,
+    fontWeight: TYPOGRAPHY.fontWeights.black,
+    letterSpacing: -0.8,
     marginTop: 4,
   },
-  errorText: { color: COLORS.danger, fontSize: 13, textAlign: 'center' },
-  confirmBackdrop: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: SPACING.base, backgroundColor: 'rgba(12, 24, 48, 0.48)' },
-  confirmCard: { width: '100%', maxWidth: 360, backgroundColor: COLORS.surfaceCard, padding: SPACING.base, borderRadius: RADIUS.lg },
-  confirmTitle: { fontSize: 18, fontWeight: TYPOGRAPHY.fontWeights.bold, color: COLORS.deepNavy },
-  confirmDescription: { marginTop: SPACING.sm, color: COLORS.charcoal, lineHeight: 21 },
-  confirmActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: SPACING.sm, marginTop: SPACING.base },
-  cancelButton: { minHeight: 42, justifyContent: 'center', paddingHorizontal: SPACING.md },
-  cancelText: { color: COLORS.charcoal, fontWeight: TYPOGRAPHY.fontWeights.semibold },
-  deleteButton: { minWidth: 86, minHeight: 42, alignItems: 'center', justifyContent: 'center', borderRadius: RADIUS.full, backgroundColor: COLORS.danger, paddingHorizontal: SPACING.md },
-  deleteText: { color: '#FFFFFF', fontWeight: TYPOGRAPHY.fontWeights.bold },
-  disabledButton: { opacity: 0.65 },
+  bannerSub: {
+    color: 'rgba(255,255,255,0.8)',
+    fontSize: 12,
+    fontWeight: TYPOGRAPHY.fontWeights.semibold,
+    marginTop: 2,
+  },
+  group: { marginBottom: SPACING.sm },
+  groupHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginBottom: SPACING.sm,
+    marginTop: SPACING.xs,
+  },
+  groupLabel: {
+    fontSize: 13,
+    fontWeight: TYPOGRAPHY.fontWeights.black,
+  },
+  groupLine: { flex: 1, height: 1 },
+  groupTotal: {
+    fontSize: 12,
+    fontWeight: TYPOGRAPHY.fontWeights.bold,
+  },
+  hint: {
+    textAlign: 'center',
+    fontSize: 11.5,
+    fontWeight: TYPOGRAPHY.fontWeights.semibold,
+    marginTop: SPACING.sm,
+  },
+  deleteError: {
+    marginTop: SPACING.md,
+    fontSize: 12.5,
+    textAlign: 'center',
+    fontWeight: TYPOGRAPHY.fontWeights.semibold,
+  },
 });

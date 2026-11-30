@@ -1,14 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  ActivityIndicator,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { BarChart, DayBarData } from '../components/BarChart';
 import { DonutChart, DonutSegment } from '../components/DonutChart';
 import { apiClient, ApiError } from '../services/apiClient';
@@ -20,7 +13,12 @@ import type {
   MonthlyExpenseSummary,
 } from '../types/api';
 import type { Transaction } from '../types';
-import { COLORS, SPACING, RADIUS, TYPOGRAPHY, SHADOWS, ANDROID_SAFE_INSETS } from '../theme/tokens';
+import { useTheme } from '../theme/ThemeContext';
+import { getCategoryMeta } from '../theme/categories';
+import { ANDROID_SAFE_INSETS, NUMERIC, RADIUS, SPACING, TYPOGRAPHY, shadow } from '../theme/tokens';
+import { AnimatedProgressBar, Breathe, FadeIn, Float, PressableScale, PulseRings, Skeleton, TypingDots } from '../motion';
+import { Card, Chip, EmptyState, ErrorBanner, GradientButton, IconBadge, SectionHeader, Tag } from '../ui';
+import { compactMoney, money as fmtMoney, parseDate, startOfDay } from '../utils/format';
 
 type ReportLanguage = 'english' | 'roman_urdu' | 'urdu';
 
@@ -50,9 +48,10 @@ interface InsightsScreenProps {
   dataLoading: boolean;
   dataError: string | null;
   onRetryData: () => void;
+  appLanguage?: ReportLanguage;
 }
 
-const money = (amount: number) => `Rs. ${amount.toLocaleString()}`;
+const money = (amount: number) => fmtMoney(amount);
 
 interface ParsedBlock {
   type: 'heading' | 'table' | 'bullet' | 'cta' | 'paragraph';
@@ -61,27 +60,26 @@ interface ParsedBlock {
   rows?: string[][];
 }
 
-const renderInlineBold = (text: string) => {
-  if (!text.includes('**')) {
-    return <Text style={styles.inlineText}>{text}</Text>;
-  }
+const InlineBold: React.FC<{ text: string; color: string; strongColor: string }> = ({ text, color, strongColor }) => {
+  if (!text.includes('**')) return <Text style={[styles.inlineText, { color }]}>{text}</Text>;
   const parts = text.split('**');
   return (
-    <Text style={styles.inlineText}>
+    <Text style={[styles.inlineText, { color }]}>
       {parts.map((part, idx) =>
         idx % 2 === 1 ? (
-          <Text key={idx} style={styles.boldSpan}>
+          <Text key={idx} style={[styles.boldSpan, { color: strongColor }]}>
             {part}
           </Text>
         ) : (
           <Text key={idx}>{part}</Text>
-        )
+        ),
       )}
     </Text>
   );
 };
 
 const FormattedAuditorContent: React.FC<{ content: string }> = ({ content }) => {
+  const { colors } = useTheme();
   const blocks = useMemo(() => {
     const lines = content.split('\n');
     const result: ParsedBlock[] = [];
@@ -89,26 +87,14 @@ const FormattedAuditorContent: React.FC<{ content: string }> = ({ content }) => 
 
     const flushTable = () => {
       if (tableBuffer.length >= 2) {
-        const headerCells = tableBuffer[0]
-          .split('|')
-          .map((c) => c.trim())
-          .filter(Boolean);
+        const headerCells = tableBuffer[0].split('|').map((c) => c.trim()).filter(Boolean);
         const dataRows: string[][] = [];
         for (let i = 1; i < tableBuffer.length; i++) {
-          if (tableBuffer[i].includes('---') || tableBuffer[i].replace(/\|/g, '').trim().length === 0) {
-            continue;
-          }
-          const cells = tableBuffer[i]
-            .split('|')
-            .map((c) => c.trim())
-            .filter(Boolean);
-          if (cells.length > 0) {
-            dataRows.push(cells);
-          }
+          if (tableBuffer[i].includes('---') || tableBuffer[i].replace(/\|/g, '').trim().length === 0) continue;
+          const cells = tableBuffer[i].split('|').map((c) => c.trim()).filter(Boolean);
+          if (cells.length > 0) dataRows.push(cells);
         }
-        if (headerCells.length > 0) {
-          result.push({ type: 'table', headers: headerCells, rows: dataRows });
-        }
+        if (headerCells.length > 0) result.push({ type: 'table', headers: headerCells, rows: dataRows });
       }
       tableBuffer = [];
     };
@@ -119,30 +105,27 @@ const FormattedAuditorContent: React.FC<{ content: string }> = ({ content }) => 
         flushTable();
         continue;
       }
-
       if (line.startsWith('|') && line.endsWith('|')) {
         tableBuffer.push(line);
         continue;
       } else {
         flushTable();
       }
-
+      const lower = line.toLowerCase();
       if (line.startsWith('#') || line.startsWith('**###') || line.startsWith('###**')) {
-        const clean = line.replace(/^[#*]+/, '').replace(/[*#]+$/, '').trim();
-        result.push({ type: 'heading', text: clean });
+        result.push({ type: 'heading', text: line.replace(/^[#*]+/, '').replace(/[*#]+$/, '').trim() });
       } else if (
-        line.toLowerCase().includes('save kar doon') ||
-        line.toLowerCase().includes('save kardo') ||
-        line.toLowerCase().includes('proceed with') ||
-        line.toLowerCase().includes('would you like') ||
-        line.toLowerCase().includes('kya main') ||
-        line.toLowerCase().includes('karna chahenge?') ||
-        line.toLowerCase().includes('bas batayein')
+        lower.includes('save kar doon') ||
+        lower.includes('save kardo') ||
+        lower.includes('proceed with') ||
+        lower.includes('would you like') ||
+        lower.includes('kya main') ||
+        lower.includes('karna chahenge?') ||
+        lower.includes('bas batayein')
       ) {
         result.push({ type: 'cta', text: line });
       } else if (line.startsWith('- ') || line.startsWith('* ') || line.startsWith('• ')) {
-        const clean = line.replace(/^[-*•]\s*/, '').trim();
-        result.push({ type: 'bullet', text: clean });
+        result.push({ type: 'bullet', text: line.replace(/^[-*•]\s*/, '').trim() });
       } else {
         result.push({ type: 'paragraph', text: line });
       }
@@ -152,45 +135,38 @@ const FormattedAuditorContent: React.FC<{ content: string }> = ({ content }) => 
   }, [content]);
 
   return (
-    <View style={styles.formattedContainer}>
+    <View style={styles.formatted}>
       {blocks.map((b, idx) => {
         if (b.type === 'heading') {
           return (
-            <Text key={idx} style={styles.mdHeading}>
+            <Text key={idx} style={[styles.mdHeading, { color: colors.text }]}>
               {b.text}
             </Text>
           );
         }
         if (b.type === 'table' && b.headers && b.rows) {
           return (
-            <ScrollView horizontal showsHorizontalScrollIndicator={true} key={idx} style={styles.tableScroll}>
-              <View style={styles.tableWrapper}>
-                <View style={styles.tableHeaderRow}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} key={idx} style={styles.tableScroll}>
+              <View style={[styles.table, { borderColor: colors.border }]}>
+                <View style={[styles.tableRow, { backgroundColor: colors.primarySoft }]}>
                   {b.headers.map((h, hIdx) => (
                     <Text
                       key={hIdx}
-                      style={[
-                        styles.tableHeaderCell,
-                        hIdx === 0 ? { minWidth: 110 } : { minWidth: 70, textAlign: 'right' },
-                      ]}
+                      style={[styles.tableHeaderCell, { color: colors.primaryText }, hIdx === 0 ? { minWidth: 110 } : { minWidth: 76, textAlign: 'right' }]}
                     >
                       {h}
                     </Text>
                   ))}
                 </View>
                 {b.rows.map((row, rIdx) => (
-                  <View
-                    key={rIdx}
-                    style={[styles.tableDataRow, rIdx % 2 === 1 && styles.tableRowStriped]}
-                  >
+                  <View key={rIdx} style={[styles.tableRow, rIdx % 2 === 1 && { backgroundColor: colors.surfaceAlt }]}>
                     {row.map((cell, cIdx) => (
                       <Text
                         key={cIdx}
                         style={[
-                          styles.tableDataCell,
-                          cIdx === 0
-                            ? { minWidth: 110, fontWeight: TYPOGRAPHY.fontWeights.semibold }
-                            : { minWidth: 70, textAlign: 'right' },
+                          styles.tableCell,
+                          { color: colors.text },
+                          cIdx === 0 ? { minWidth: 110, fontWeight: TYPOGRAPHY.fontWeights.bold } : { minWidth: 76, textAlign: 'right' },
                         ]}
                       >
                         {cell}
@@ -205,26 +181,28 @@ const FormattedAuditorContent: React.FC<{ content: string }> = ({ content }) => 
         if (b.type === 'bullet' && b.text) {
           return (
             <View key={idx} style={styles.bulletRow}>
-              <Text style={styles.bulletDot}>•</Text>
-              <View style={{ flex: 1 }}>{renderInlineBold(b.text)}</View>
+              <View style={[styles.bulletDot, { backgroundColor: colors.primary }]} />
+              <View style={{ flex: 1 }}>
+                <InlineBold text={b.text} color={colors.textSecondary} strongColor={colors.text} />
+              </View>
             </View>
           );
         }
         if (b.type === 'cta' && b.text) {
           return (
-            <View key={idx} style={styles.ctaBox}>
+            <View key={idx} style={[styles.ctaBox, { backgroundColor: colors.saffronSoft, borderColor: `${colors.saffron}55` }]}>
               <View style={styles.ctaHeader}>
-                <Ionicons name="sparkles" size={14} color={COLORS.royalBlue} />
-                <Text style={styles.ctaBadge}>Auditor Question / Next Action</Text>
+                <Ionicons name="help-circle" size={14} color={colors.saffron} />
+                <Text style={[styles.ctaBadge, { color: colors.saffron }]}>AUDITOR KA SAWAL</Text>
               </View>
-              <Text style={styles.ctaContent}>{renderInlineBold(b.text)}</Text>
+              <InlineBold text={b.text} color={colors.text} strongColor={colors.text} />
             </View>
           );
         }
         return (
-          <Text key={idx} style={styles.mdParagraph}>
-            {b.text ? renderInlineBold(b.text) : null}
-          </Text>
+          <View key={idx} style={styles.paragraph}>
+            {b.text ? <InlineBold text={b.text} color={colors.textSecondary} strongColor={colors.text} /> : null}
+          </View>
         );
       })}
     </View>
@@ -238,8 +216,10 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
   dataLoading,
   dataError,
   onRetryData,
+  appLanguage = 'english',
 }) => {
-  const [language, setLanguage] = useState<ReportLanguage>('english');
+  const { colors, gradients } = useTheme();
+  const [language, setLanguage] = useState<ReportLanguage>(appLanguage);
   const [comparisonPeriod, setComparisonPeriod] = useState<'week' | 'month'>('week');
   const [anomalyReport, setAnomalyReport] = useState<AnomalyReport | null>(null);
   const [anomaliesLoading, setAnomaliesLoading] = useState(true);
@@ -260,11 +240,11 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
 
   // Week computation (last 7 days vs previous 7-14 days)
   const currentWeekTx = transactions.filter((tx) => {
-    const txTime = new Date(tx.date).getTime();
+    const txTime = new Date(tx.isoDate ?? tx.date).getTime();
     return !isNaN(txTime) && (currentTimestamp - txTime) <= sevenDaysMs && (currentTimestamp - txTime) >= 0;
   });
   const prevWeekTx = transactions.filter((tx) => {
-    const txTime = new Date(tx.date).getTime();
+    const txTime = new Date(tx.isoDate ?? tx.date).getTime();
     return !isNaN(txTime) && (currentTimestamp - txTime) > sevenDaysMs && (currentTimestamp - txTime) <= (14 * oneDayMs);
   });
 
@@ -282,11 +262,11 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
   const prevMonthYear = currentMonth === 0 ? currentYear - 1 : currentYear;
 
   const currentMonthTx = transactions.filter((tx) => {
-    const d = new Date(tx.date);
+    const d = new Date(tx.isoDate ?? tx.date);
     return !isNaN(d.getTime()) && d.getMonth() === currentMonth && d.getFullYear() === currentYear;
   });
   const prevMonthTx = transactions.filter((tx) => {
-    const d = new Date(tx.date);
+    const d = new Date(tx.isoDate ?? tx.date);
     return !isNaN(d.getTime()) && d.getMonth() === prevMonth && d.getFullYear() === prevMonthYear;
   });
 
@@ -379,836 +359,810 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
     await executeQuery(trimmed, history);
   };
 
-  // Generate 7-day Bar Chart Data
+  // Real 7-day bars from expense dates (no placeholder values).
   const weeklyBarData: DayBarData[] = useMemo(() => {
-    const days: DayBarData[] = [];
     const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-    const dailyTarget =
-      budgetStatus && budgetStatus.total_budget_pkr > 0
-        ? Math.round(budgetStatus.total_budget_pkr / 30)
-        : 1500;
-
+    const dailyTarget = budgetStatus && budgetStatus.total_budget_pkr > 0 ? Math.round(budgetStatus.total_budget_pkr / 30) : undefined;
+    const today = startOfDay(new Date()).getTime();
+    const days: DayBarData[] = [];
     for (let i = 6; i >= 0; i--) {
-      const targetDate = new Date(currentTimestamp - i * oneDayMs);
-      const dateStr = targetDate.toISOString().slice(0, 10);
-      const dayLabel = `${targetDate.getDate()} ${targetDate.toLocaleString('default', { month: 'short' })}`;
-      const dayName = dayNames[targetDate.getDay()];
-
-      const dayExpenses = transactions
-        .filter((tx) => tx.date && tx.date.startsWith(dateStr))
+      const dayStart = today - i * oneDayMs;
+      const date = new Date(dayStart);
+      const total = transactions
+        .filter((tx) => {
+          const d = parseDate(tx.isoDate);
+          return d && startOfDay(d).getTime() === dayStart;
+        })
         .reduce((sum, tx) => sum + tx.amount, 0);
-
       days.push({
-        dayLabel: dayName,
-        subLabel: `${dayLabel} · Rs. ${dayExpenses.toLocaleString()}`,
-        expenseAmount:
-          dayExpenses > 0
-            ? dayExpenses
-            : i === 1
-            ? 3200
-            : i === 3
-            ? 1800
-            : 800,
+        dayLabel: dayNames[date.getDay()],
+        subLabel: `${date.getDate()} ${date.toLocaleString('en-GB', { month: 'short' })}`,
+        expenseAmount: total,
         budgetAmount: dailyTarget,
+        isToday: i === 0,
       });
     }
     return days;
-  }, [transactions, currentTimestamp, budgetStatus]);
-
-  // Donut chart segments for monthly category analysis
-  const categoryColors: Record<string, string> = {
-    Groceries: '#7C4DFF',
-    Electricity: '#E8D44D',
-    'Fuel & Transport': '#4CAF50',
-    Healthcare: '#FF7043',
-    Education: '#00BCD4',
-    Shopping: '#E91E63',
-    Other: '#9EA3B2',
-  };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [transactions, budgetStatus]);
 
   const donutSegments: DonutSegment[] = useMemo(() => {
-    if (
-      summary &&
-      summary.category_breakdown &&
-      Object.keys(summary.category_breakdown).length > 0
-    ) {
-      return Object.entries(summary.category_breakdown).map(([cat, detail]) => ({
-        label: cat,
-        amount: detail.amount_pkr,
-        percentage:
-          summary.total_expense_pkr > 0
-            ? (detail.amount_pkr / summary.total_expense_pkr) * 100
-            : 0,
-        color: categoryColors[cat] || '#7C4DFF',
-      }));
-    }
-    return [
-      { label: 'Transportation', amount: 9500, percentage: 30, color: '#7C4DFF' },
-      { label: 'Grocery', amount: 12500, percentage: 40, color: '#E8D44D' },
-      { label: 'Shopping', amount: 6200, percentage: 20, color: '#4CAF50' },
-      { label: 'Other', amount: 3100, percentage: 10, color: '#FF7043' },
-    ];
+    if (!summary?.category_breakdown) return [];
+    return Object.entries(summary.category_breakdown).map(([cat, detail]) => ({
+      label: getCategoryMeta(cat).label,
+      amount: detail.amount_pkr,
+      percentage: summary.total_expense_pkr > 0 ? (detail.amount_pkr / summary.total_expense_pkr) * 100 : 0,
+      color: getCategoryMeta(cat).color,
+    }));
   }, [summary]);
 
+  const hasBudget = !!budgetStatus && budgetStatus.overall_status !== 'no_budget' && budgetStatus.overall_status !== 'zero_limit';
   const statusLabel = budgetStatus?.overall_status.replaceAll('_', ' ');
+  const healthColor =
+    budgetStatus?.overall_status === 'exceeded' ? colors.coral : budgetStatus?.overall_status === 'near_limit' || budgetStatus?.overall_status === 'pacing_fast' ? colors.saffron : colors.mint;
+
+  const comparison =
+    comparisonPeriod === 'week'
+      ? { a: 'Is hafte', b: 'Pichle hafte', aVal: currentWeekTotal, bVal: prevWeekTotal, aCount: currentWeekTx.length, bCount: prevWeekTx.length, diff: weekDiff, pct: weekPercentChange }
+      : { a: 'Is mahine', b: 'Pichle mahine', aVal: currentMonthTotal, bVal: prevMonthTotal, aCount: currentMonthTx.length, bCount: prevMonthTx.length, diff: monthDiff, pct: monthPercentChange };
+  const compMax = Math.max(comparison.aVal, comparison.bVal, 1);
 
   return (
-    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
-      <View style={[styles.headerBanner, SHADOWS.card]}>
-        <View style={styles.bannerHeaderRow}>
-          <View style={{ flex: 1 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 }}>
-              <View style={{ backgroundColor: 'rgba(52, 211, 153, 0.15)', paddingHorizontal: 7, paddingVertical: 2, borderRadius: 4, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                <Ionicons name="shield-checkmark" size={11} color="#34D399" />
-                <Text style={{ color: '#34D399', fontSize: 9.5, fontWeight: '700', letterSpacing: 0.5 }}>AUDITOR AGENT ACTIVE</Text>
+    <ScrollView
+      showsVerticalScrollIndicator={false}
+      contentContainerStyle={styles.scroll}
+      keyboardShouldPersistTaps="handled"
+      refreshControl={
+        <RefreshControl
+          refreshing={false}
+          onRefresh={() => {
+            onRetryData();
+            void loadAnomalies();
+          }}
+          tintColor={colors.primary}
+          colors={[colors.primary]}
+        />
+      }
+    >
+      {/* ── AI Auditor hero ─────────────────────────────────────────────── */}
+      <FadeIn from="scale" style={styles.hPad}>
+        <View style={[styles.heroShell, shadow(gradients.hero[0], 18, 0.45)]}>
+          <LinearGradient colors={gradients.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
+            <View style={[styles.heroOrb, { top: -80, right: -60 }]} />
+            <View style={[styles.heroOrb, { bottom: -90, left: -50, width: 160, height: 160 }]} />
+
+            <View style={styles.heroTop}>
+              <View style={styles.liveTag}>
+                <View style={styles.liveDotWrap}>
+                  <PulseRings size={8} color="#2EE6A6" rings={2} />
+                  <View style={styles.liveDot} />
+                </View>
+                <Text style={styles.liveText}>AUDITOR AGENT LIVE</Text>
               </View>
-              <View style={{ backgroundColor: 'rgba(227, 190, 106, 0.2)', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 }}>
-                <Text style={{ color: '#E3BE6A', fontSize: 9, fontWeight: '700' }}>LIVE</Text>
+              <PressableScale
+                onPress={() => {
+                  onRetryData();
+                  void loadAnomalies();
+                }}
+                accessibilityLabel="Sync data"
+                style={styles.syncBtn}
+              >
+                <Ionicons name="sync" size={14} color="#FFFFFF" />
+              </PressableScale>
+            </View>
+
+            <View style={styles.heroBody}>
+              <Float distance={7}>
+                <View style={styles.botFace}>
+                  <Text style={styles.botEmoji}>🤖</Text>
+                </View>
+              </Float>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.heroTitle}>Aapka AI Auditor</Text>
+                <Text style={styles.heroSub}>Kharchay, budget aur anomalies ka jaiza — sirf aapke records se.</Text>
               </View>
             </View>
-            <Text style={styles.bannerTitle}>Financial Insights</Text>
-            <Text style={styles.bannerSubtitle}>Autonomous Private Ledger Guard & Real-Time Audit</Text>
+
+            {chatMessages.length === 0 && (
+              <>
+                <View style={styles.heroLangs}>
+                  {([
+                    ['roman_urdu', 'Roman Urdu'],
+                    ['english', 'English'],
+                    ['urdu', 'اردو'],
+                  ] as const).map(([value, label]) => (
+                    <PressableScale
+                      key={value}
+                      onPress={() => setLanguage(value)}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: language === value }}
+                      style={[styles.heroLang, language === value && styles.heroLangActive]}
+                    >
+                      <Text style={[styles.heroLangText, language === value && { color: gradients.hero[0] }]}>{label}</Text>
+                    </PressableScale>
+                  ))}
+                </View>
+                <PressableScale
+                  onPress={() => void requestAnalysis()}
+                  disabled={agentLoading}
+                  haptic="press"
+                  scaleTo={0.96}
+                  style={styles.heroCta}
+                >
+                  {agentLoading ? <TypingDots color={gradients.hero[0]} /> : <Ionicons name="sparkles" size={18} color={gradients.hero[0]} />}
+                  <Text style={[styles.heroCtaText, { color: gradients.hero[0] }]}>{agentLoading ? 'Jaiza ho raha hai…' : 'Mera poora jaiza lo'}</Text>
+                </PressableScale>
+              </>
+            )}
+          </LinearGradient>
+        </View>
+      </FadeIn>
+
+      {/* ── Chat thread ─────────────────────────────────────────────────── */}
+      {chatMessages.length > 0 && (
+        <View style={[styles.hPad, styles.thread]}>
+          {chatMessages.map((msg) =>
+            msg.role === 'user' ? (
+              <FadeIn key={msg.id} from="right" style={styles.userRow}>
+                <LinearGradient colors={gradients.brand} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.userBubble}>
+                  <Text style={styles.userText} numberOfLines={msg.content.length > 220 ? 4 : undefined}>
+                    {msg.content}
+                  </Text>
+                </LinearGradient>
+              </FadeIn>
+            ) : (
+              <FadeIn key={msg.id} from="left">
+                <View style={[styles.botBubble, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                  <View style={styles.botHead}>
+                    <View style={[styles.botMini, { backgroundColor: colors.primarySoft }]}>
+                      <Text style={{ fontSize: 14 }}>🤖</Text>
+                    </View>
+                    <Text style={[styles.botName, { color: colors.text }]}>Financial Auditor</Text>
+                    <Tag label="GROUNDED" color={colors.mint} icon="shield-checkmark" />
+                  </View>
+                  <FormattedAuditorContent content={msg.content} />
+                  {msg.tools_used && msg.tools_used.length > 0 && (
+                    <View style={styles.toolsRow}>
+                      {[...new Set(msg.tools_used)].map((tool) => (
+                        <Tag key={tool} label={TOOL_LABELS[tool] ?? tool} color={colors.sky} icon="construct" />
+                      ))}
+                    </View>
+                  )}
+                </View>
+              </FadeIn>
+            ),
+          )}
+
+          {agentLoading && (
+            <FadeIn from="left">
+              <View style={[styles.thinking, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                <Breathe>
+                  <Text style={{ fontSize: 18 }}>🤖</Text>
+                </Breathe>
+                <Text style={[styles.thinkingText, { color: colors.textSecondary }]}>Auditor tools chala raha hai</Text>
+                <TypingDots color={colors.primary} />
+              </View>
+            </FadeIn>
+          )}
+
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.quickReplies}>
+            <Chip label="Haan, save kar do" icon="checkmark-circle" color={colors.mint} disabled={agentLoading} onPress={() => void sendUserReply('Haan, save kar do')} />
+            <Chip label="Yes, proceed" icon="checkmark-circle" color={colors.mint} disabled={agentLoading} onPress={() => void sendUserReply('Yes, please proceed')} />
+            <Chip label="Nahi, abhi nahi" icon="close-circle" color={colors.coral} disabled={agentLoading} onPress={() => void sendUserReply('Nahi, abhi save mat karo')} />
+          </ScrollView>
+
+          <View style={[styles.replyBar, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <TextInput
+              style={[styles.replyInput, { color: colors.text }]}
+              placeholder="Apna jawab likhein ya sawal poochein…"
+              placeholderTextColor={colors.placeholder}
+              value={replyInput}
+              onChangeText={setReplyInput}
+              onSubmitEditing={() => void sendUserReply(replyInput)}
+              editable={!agentLoading}
+            />
+            <PressableScale
+              disabled={!replyInput.trim() || agentLoading}
+              onPress={() => void sendUserReply(replyInput)}
+              haptic="press"
+              accessibilityLabel="Send"
+              style={styles.sendBtn}
+            >
+              <LinearGradient colors={gradients.brand} style={styles.sendGradient}>
+                <Ionicons name="arrow-up" size={18} color="#FFFFFF" />
+              </LinearGradient>
+            </PressableScale>
           </View>
-          <TouchableOpacity
-            style={styles.syncBtn}
+
+          <PressableScale
+            disabled={agentLoading}
             onPress={() => {
-              if (onRetryData) onRetryData();
-              void loadAnomalies();
+              setChatMessages([]);
+              setAgentResponse(null);
             }}
+            style={styles.resetBtn}
           >
-            <Ionicons name="sync" size={13} color="#FFFFFF" />
-            <Text style={styles.syncBtnText}>Live Sync</Text>
-          </TouchableOpacity>
+            <Ionicons name="refresh" size={13} color={colors.textTertiary} />
+            <Text style={[styles.resetText, { color: colors.textTertiary }]}>Naya jaiza shuru karein</Text>
+          </PressableScale>
         </View>
-      </View>
+      )}
 
-      {/* This Week Bar Chart Section (Reference Screen 2) */}
-      <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>This Week Spending</Text>
-      </View>
-      <View style={styles.sectionContent}>
-        <View style={styles.card}>
-          <View style={styles.weekCardHeader}>
+      {!!agentError && (
+        <FadeIn style={[styles.hPad, { marginTop: SPACING.md }]}>
+          <ErrorBanner message={agentError} onRetry={() => void requestAnalysis()} />
+        </FadeIn>
+      )}
+
+      {/* ── This week ───────────────────────────────────────────────────── */}
+      <SectionHeader title="Is hafte ka kharcha" subtitle="Pichle 7 din · tap karein tafseel ke liye" />
+      <FadeIn delay={100} style={styles.hPad}>
+        <Card>
+          <View style={styles.cardTopRow}>
             <View>
-              <Text style={styles.weekCardTitle}>This Week</Text>
-              <Text style={styles.weekCardSubtitle}>Last 7 Days vs Daily Target</Text>
+              <Text style={[styles.kicker, { color: colors.textTertiary }]}>7 DIN KA TOTAL</Text>
+              <Text style={[styles.bigValue, NUMERIC, { color: colors.text }]}>{money(currentWeekTotal)}</Text>
             </View>
-            <View style={styles.weekCardAmountBadge}>
-              <Text style={styles.weekCardAmountLabel}>Expenses</Text>
-              <Text style={styles.weekCardAmountValue}>
-                - Rs. {currentWeekTotal.toLocaleString()}
-              </Text>
-            </View>
-          </View>
-          <BarChart data={weeklyBarData} maxHeight={120} />
-        </View>
-      </View>
-
-      <Section title="Monthly spending">
-        {dataLoading && !summary ? <LoadingLabel label="Loading monthly summary…" /> : summary ? (
-          <View style={styles.card}>
-            <Text style={styles.totalAmount}>{money(summary.total_expense_pkr)}</Text>
-            <Text style={styles.mutedText}>{summary.total_transactions} recorded expense(s) · {summary.month}/{summary.year}</Text>
-
-            {/* Donut Chart Category Breakdown */}
-            <DonutChart segments={donutSegments} size={120} strokeWidth={20} />
-
-            {Object.keys(summary.category_breakdown).length === 0 ? (
-              <Text style={styles.bodyText}>No expenses were recorded for this month.</Text>
-            ) : Object.entries(summary.category_breakdown).map(([category, categoryData]) => (
-              <View key={category} style={styles.dataRow}>
-                <Text style={styles.bodyText}>{category} · {categoryData.transaction_count}</Text>
-                <Text style={styles.rowValue}>{money(categoryData.amount_pkr)}</Text>
-              </View>
-            ))}
-            {summary.month_over_month_comparison && (
-              <Text style={styles.mutedText}>
-                Compared with {summary.month_over_month_comparison.previous_period.month}/{summary.month_over_month_comparison.previous_period.year}:{' '}
-                {summary.month_over_month_comparison.percentage_change === null
-                  ? summary.month_over_month_comparison.comparison_status.replaceAll('_', ' ')
-                  : `${summary.month_over_month_comparison.percentage_change > 0 ? '+' : ''}${summary.month_over_month_comparison.percentage_change.toFixed(1)}%`}
-              </Text>
+            {weekPercentChange !== null && (
+              <Tag
+                label={`${Number(weekPercentChange) > 0 ? '▲' : '▼'} ${Math.abs(Number(weekPercentChange))}%`}
+                color={Number(weekPercentChange) > 0 ? colors.coral : colors.mint}
+              />
             )}
           </View>
-        ) : <RetryMessage message={dataError ?? 'Monthly spending summary is unavailable.'} onRetry={onRetryData} />}
-      </Section>
+          <BarChart data={weeklyBarData} maxHeight={150} />
+        </Card>
+      </FadeIn>
 
-      <Section title="Budget concerns">
-        {dataLoading && !budgetStatus ? <LoadingLabel label="Loading budget status…" /> : !budgetStatus ? (
-          <RetryMessage message={dataError ?? 'Budget status is unavailable.'} onRetry={onRetryData} />
-        ) : budgetStatus.overall_status === 'no_budget' ? (
-          <View style={styles.card}><Text style={styles.bodyText}>No monthly budget is configured. Spending cannot be described as on track.</Text></View>
-        ) : budgetStatus.overall_status === 'zero_limit' ? (
-          <View style={styles.card}><Text style={styles.bodyText}>A zero-limit budget was reported. It is not treated as a healthy budget.</Text></View>
+      {/* ── Monthly breakdown ───────────────────────────────────────────── */}
+      <SectionHeader title="Mahana tafseel" subtitle={summary ? `${summary.total_transactions} kharchay · ${summary.month}/${summary.year}` : undefined} />
+      <FadeIn delay={140} style={styles.hPad}>
+        <Card>
+          {dataLoading && !summary ? (
+            <Skeleton height={150} color={colors.surfaceAlt} />
+          ) : !summary ? (
+            <ErrorBanner message={dataError ?? 'Monthly spending summary is unavailable.'} onRetry={onRetryData} />
+          ) : donutSegments.length === 0 ? (
+            <EmptyState compact icon="pie-chart" title="Is mahine koi kharcha nahi" message="Kharchay add hotay hi yahan chart ban jaye ga." />
+          ) : (
+            <>
+              <DonutChart segments={donutSegments} totalAmount={summary.total_expense_pkr} size={140} strokeWidth={17} centerLabel="Is mahine" />
+              <View style={[styles.catList, { borderTopColor: colors.border }]}>
+                {Object.entries(summary.category_breakdown)
+                  .sort((a, b) => b[1].amount_pkr - a[1].amount_pkr)
+                  .map(([category, data], index) => {
+                    const meta = getCategoryMeta(category);
+                    return (
+                      <View key={category} style={styles.catRow}>
+                        <IconBadge icon={meta.icon} gradient={meta.gradient} size={32} />
+                        <View style={{ flex: 1 }}>
+                          <View style={styles.catTop}>
+                            <Text style={[styles.catName, { color: colors.text }]}>{meta.label}</Text>
+                            <Text style={[styles.catAmount, NUMERIC, { color: colors.text }]}>{money(data.amount_pkr)}</Text>
+                          </View>
+                          <AnimatedProgressBar
+                            progress={summary.total_expense_pkr > 0 ? data.amount_pkr / summary.total_expense_pkr : 0}
+                            colors={meta.gradient}
+                            trackColor={colors.surfaceAlt}
+                            height={6}
+                            delay={200 + index * 80}
+                            style={{ marginTop: 6 }}
+                          />
+                          <Text style={[styles.catCount, { color: colors.textTertiary }]}>{data.transaction_count} kharchay</Text>
+                        </View>
+                      </View>
+                    );
+                  })}
+              </View>
+              {summary.month_over_month_comparison && (
+                <Text style={[styles.mutedText, { color: colors.textTertiary }]}>
+                  {summary.month_over_month_comparison.previous_period.month}/{summary.month_over_month_comparison.previous_period.year} ke muqable mein:{' '}
+                  {summary.month_over_month_comparison.percentage_change === null
+                    ? summary.month_over_month_comparison.comparison_status.replaceAll('_', ' ')
+                    : `${summary.month_over_month_comparison.percentage_change > 0 ? '+' : ''}${summary.month_over_month_comparison.percentage_change.toFixed(1)}%`}
+                </Text>
+              )}
+            </>
+          )}
+        </Card>
+      </FadeIn>
+
+      {/* ── Budget health ───────────────────────────────────────────────── */}
+      <SectionHeader title="Budget ki sehat" />
+      <FadeIn delay={180} style={styles.hPad}>
+        {dataLoading && !budgetStatus ? (
+          <Skeleton height={110} radius={RADIUS.xl} color={colors.surface} />
+        ) : !budgetStatus ? (
+          <ErrorBanner message={dataError ?? 'Budget status is unavailable.'} onRetry={onRetryData} />
+        ) : !hasBudget ? (
+          <Card tone="saffron">
+            <View style={styles.healthHead}>
+              <Text style={{ fontSize: 26 }}>🎯</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.healthTitle, { color: colors.text }]}>
+                  {budgetStatus.overall_status === 'zero_limit' ? 'Budget limit zero hai' : 'Abhi budget set nahi'}
+                </Text>
+                <Text style={[styles.mutedText, { color: colors.textSecondary, marginTop: 2 }]}>
+                  {budgetStatus.overall_status === 'zero_limit'
+                    ? 'A zero-limit budget is not treated as healthy.'
+                    : 'Budget ke baghair “on track” nahi kaha ja sakta. Auditor se suggested budget poochein!'}
+                </Text>
+              </View>
+            </View>
+          </Card>
         ) : (
-          <View style={styles.card}>
-            <Text style={styles.bodyText}>Overall status: {statusLabel}</Text>
-            <Text style={styles.bodyText}>{money(budgetStatus.total_spent_pkr)} spent of {money(budgetStatus.total_budget_pkr)}</Text>
-            <Text style={styles.mutedText}>{money(budgetStatus.total_remaining_pkr)} remaining · {budgetStatus.overall_utilization_percentage.toFixed(1)}% utilized</Text>
+          <Card>
+            <View style={styles.healthHead}>
+              <View style={[styles.healthBadge, { backgroundColor: `${healthColor}22` }]}>
+                <Ionicons name={budgetStatus.overall_status === 'exceeded' ? 'flame' : budgetStatus.overall_status === 'on_track' ? 'happy' : 'alert'} size={22} color={healthColor} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.healthTitle, { color: colors.text, textTransform: 'capitalize' }]}>{statusLabel}</Text>
+                <Text style={[styles.mutedText, { color: colors.textSecondary }]}>
+                  {money(budgetStatus.total_spent_pkr)} / {money(budgetStatus.total_budget_pkr)} · {money(budgetStatus.total_remaining_pkr)} baqi
+                </Text>
+              </View>
+              <Text style={[styles.healthPct, NUMERIC, { color: healthColor }]}>{Math.round(budgetStatus.overall_utilization_percentage)}%</Text>
+            </View>
+            <AnimatedProgressBar
+              progress={budgetStatus.overall_utilization_percentage / 100}
+              colors={budgetStatus.overall_status === 'exceeded' ? gradients.coral : budgetStatus.overall_status === 'on_track' ? gradients.mint : gradients.saffron}
+              trackColor={colors.surfaceAlt}
+              style={{ marginTop: SPACING.md }}
+            />
             {budgetStatus.overspent_categories.map((item, index) => (
-              <Text key={`over-${item.budget_id ?? index}`} style={styles.concernText}>Over budget: {item.category ?? 'Uncategorized'} · {money(item.spent_pkr)} of {money(item.limit_pkr)}</Text>
+              <View key={`over-${item.budget_id ?? index}`} style={[styles.alertRow, { backgroundColor: colors.coralSoft }]}>
+                <Ionicons name="flame" size={14} color={colors.coral} />
+                <Text style={[styles.alertText, { color: colors.coral }]}>
+                  {item.category ?? 'Uncategorized'} budget se bahar · {money(item.spent_pkr)} / {money(item.limit_pkr)}
+                </Text>
+              </View>
             ))}
             {budgetStatus.pacing_alerts.map((item, index) => (
-              <Text key={`pace-${item.budget_id ?? index}`} style={styles.concernText}>Spending ahead of pace: {item.category ?? 'Uncategorized'} · {item.utilization_percentage.toFixed(1)}% used</Text>
+              <View key={`pace-${item.budget_id ?? index}`} style={[styles.alertRow, { backgroundColor: colors.saffronSoft }]}>
+                <Ionicons name="speedometer" size={14} color={colors.saffron} />
+                <Text style={[styles.alertText, { color: colors.saffron }]}>
+                  {item.category ?? 'Uncategorized'} tez chal raha hai · {item.utilization_percentage.toFixed(1)}% used
+                </Text>
+              </View>
             ))}
             {budgetStatus.overspent_categories.length === 0 && budgetStatus.pacing_alerts.length === 0 && (
-              <Text style={styles.mutedText}>No overspending or pacing alert is reported for this period.</Text>
+              <View style={[styles.alertRow, { backgroundColor: colors.mintSoft }]}>
+                <Ionicons name="checkmark-circle" size={14} color={colors.mint} />
+                <Text style={[styles.alertText, { color: colors.mint }]}>Koi overspending ya pacing alert nahi — shabash! 🎉</Text>
+              </View>
             )}
-          </View>
+          </Card>
         )}
-      </Section>
+      </FadeIn>
 
-      <Section title="Historical spending checks">
-        {/* Week vs Prev Week & Month vs Prev Month Toggle Card */}
-        <View style={[styles.card, { marginBottom: SPACING.md }]}>
-          <View style={styles.toggleRow}>
-            <TouchableOpacity
-              style={[styles.toggleBtn, comparisonPeriod === 'week' && styles.toggleBtnActive]}
-              onPress={() => setComparisonPeriod('week')}
-            >
-              <Text style={[styles.toggleBtnText, comparisonPeriod === 'week' && styles.toggleBtnTextActive]}>
-                Prev Week vs Current Week
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[styles.toggleBtn, comparisonPeriod === 'month' && styles.toggleBtnActive]}
-              onPress={() => setComparisonPeriod('month')}
-            >
-              <Text style={[styles.toggleBtnText, comparisonPeriod === 'month' && styles.toggleBtnTextActive]}>
-                Month-wise Comparison
-              </Text>
-            </TouchableOpacity>
+      {/* ── Comparison ──────────────────────────────────────────────────── */}
+      <SectionHeader title="Muqabla" subtitle="Pehle vs ab" />
+      <FadeIn delay={200} style={styles.hPad}>
+        <Card>
+          <View style={[styles.toggle, { backgroundColor: colors.surfaceAlt }]}>
+            {(['week', 'month'] as const).map((period) => (
+              <PressableScale
+                key={period}
+                onPress={() => setComparisonPeriod(period)}
+                style={[styles.toggleBtn, comparisonPeriod === period && { backgroundColor: colors.surfaceRaised }]}
+              >
+                <Text style={[styles.toggleText, { color: comparisonPeriod === period ? colors.text : colors.textTertiary }]}>
+                  {period === 'week' ? 'Hafta' : 'Mahina'}
+                </Text>
+              </PressableScale>
+            ))}
           </View>
 
-          {comparisonPeriod === 'week' ? (
-            <View style={styles.comparisonGrid}>
-              <View style={styles.comparisonCol}>
-                <Text style={styles.compLabel}>Current Week</Text>
-                <Text style={styles.compValue}>{money(currentWeekTotal)}</Text>
-                <Text style={styles.compCount}>{currentWeekTx.length} transaction(s)</Text>
+          {[
+            { label: comparison.a, value: comparison.aVal, count: comparison.aCount, gradient: gradients.brand },
+            { label: comparison.b, value: comparison.bVal, count: comparison.bCount, gradient: [colors.textTertiary, colors.textTertiary] as [string, string] },
+          ].map((row, index) => (
+            <View key={`${comparisonPeriod}-${row.label}`} style={styles.compRow}>
+              <View style={styles.compTop}>
+                <Text style={[styles.compLabel, { color: colors.textSecondary }]}>{row.label}</Text>
+                <Text style={[styles.compValue, NUMERIC, { color: colors.text }]}>{money(row.value)}</Text>
               </View>
-
-              <View style={styles.compDivider} />
-
-              <View style={styles.comparisonCol}>
-                <Text style={styles.compLabel}>Previous Week</Text>
-                <Text style={styles.compValue}>{money(prevWeekTotal)}</Text>
-                <Text style={styles.compCount}>{prevWeekTx.length} transaction(s)</Text>
-              </View>
-
-              <View style={styles.compDivider} />
-
-              <View style={styles.comparisonCol}>
-                <Text style={styles.compLabel}>Difference</Text>
-                <Text style={[
-                  styles.compValue,
-                  { color: weekDiff > 0 ? COLORS.danger : COLORS.royalBlue }
-                ]}>
-                  {weekDiff > 0 ? `+${money(weekDiff)}` : weekDiff < 0 ? `-${money(Math.abs(weekDiff))}` : 'Rs. 0'}
-                </Text>
-                <Text style={styles.compCount}>
-                  {weekPercentChange !== null
-                    ? `${Number(weekPercentChange) > 0 ? '+' : ''}${weekPercentChange}%`
-                    : 'No prior data'}
-                </Text>
-              </View>
+              <AnimatedProgressBar progress={row.value / compMax} colors={row.gradient} trackColor={colors.surfaceAlt} height={10} delay={index * 120} />
+              <Text style={[styles.catCount, { color: colors.textTertiary }]}>{row.count} kharchay</Text>
             </View>
-          ) : (
-            <View style={styles.comparisonGrid}>
-              <View style={styles.comparisonCol}>
-                <Text style={styles.compLabel}>This Month</Text>
-                <Text style={styles.compValue}>{money(currentMonthTotal)}</Text>
-                <Text style={styles.compCount}>{currentMonthTx.length} transaction(s)</Text>
-              </View>
+          ))}
 
-              <View style={styles.compDivider} />
+          <View style={[styles.diffBox, { backgroundColor: comparison.diff > 0 ? colors.coralSoft : colors.mintSoft }]}>
+            <Text style={{ fontSize: 18 }}>{comparison.diff > 0 ? '📈' : comparison.diff < 0 ? '📉' : '➖'}</Text>
+            <Text style={[styles.diffText, { color: comparison.diff > 0 ? colors.coral : colors.mint }]}>
+              {comparison.diff > 0
+                ? `${compactMoney(comparison.diff)} zyada kharch hua`
+                : comparison.diff < 0
+                ? `${compactMoney(Math.abs(comparison.diff))} ki bachat!`
+                : 'Bilkul barabar'}
+              {comparison.pct !== null ? ` (${Number(comparison.pct) > 0 ? '+' : ''}${comparison.pct}%)` : ' · pehle ka data nahi'}
+            </Text>
+          </View>
+        </Card>
+      </FadeIn>
 
-              <View style={styles.comparisonCol}>
-                <Text style={styles.compLabel}>Previous Month</Text>
-                <Text style={styles.compValue}>{money(prevMonthTotal)}</Text>
-                <Text style={styles.compCount}>{prevMonthTx.length} transaction(s)</Text>
-              </View>
-
-              <View style={styles.compDivider} />
-
-              <View style={styles.comparisonCol}>
-                <Text style={styles.compLabel}>Difference</Text>
-                <Text style={[
-                  styles.compValue,
-                  { color: monthDiff > 0 ? COLORS.danger : COLORS.royalBlue }
-                ]}>
-                  {monthDiff > 0 ? `+${money(monthDiff)}` : monthDiff < 0 ? `-${money(Math.abs(monthDiff))}` : 'Rs. 0'}
-                </Text>
-                <Text style={styles.compCount}>
-                  {monthPercentChange !== null
-                    ? `${Number(monthPercentChange) > 0 ? '+' : ''}${monthPercentChange}%`
-                    : 'No prior data'}
-                </Text>
-              </View>
-            </View>
-          )}
-        </View>
-
-        {anomaliesLoading ? <LoadingLabel label="Checking recorded expenses…" /> : anomaliesError ? (
-          <RetryMessage message={anomaliesError} onRetry={() => void loadAnomalies()} />
+      {/* ── Anomalies ───────────────────────────────────────────────────── */}
+      <SectionHeader title="Ajeeb kharchay" subtitle="Aapki apni history se muqabla" />
+      <FadeIn delay={220} style={styles.hPad}>
+        {anomaliesLoading ? (
+          <Skeleton height={90} radius={RADIUS.xl} color={colors.surface} />
+        ) : anomaliesError ? (
+          <ErrorBanner message={anomaliesError} onRetry={() => void loadAnomalies()} />
         ) : anomalyReport ? (
-          <View style={styles.card}>
+          <Card>
             {anomalyReport.total_evaluated === 0 ? (
-              <Text style={styles.bodyText}>There are no recorded expenses to assess yet.</Text>
+              <EmptyState compact icon="search" gradient={gradients.sky} title="Abhi check karne ko kuch nahi" message="Kharchay record hon ge to yahan pattern nazar aayein ge." />
             ) : anomalyReport.anomalies.length === 0 ? (
-              <Text style={styles.bodyText}>No unusual transactions were flagged among {anomalyReport.total_evaluated} assessed record(s).</Text>
-            ) : anomalyReport.anomalies.map((item) => (
-              <View key={item.expense_id} style={styles.anomalyItem}>
-                <Text style={styles.rowTitle}>{item.title} · {item.severity}</Text>
-                <Text style={styles.bodyText}>{item.category} · {money(item.amount_pkr)} · {item.percentage_above_median.toFixed(1)}% above category median</Text>
-                <Text style={styles.mutedText}>{item.explanation}</Text>
+              <View style={styles.healthHead}>
+                <Text style={{ fontSize: 26 }}>✅</Text>
+                <Text style={[styles.mutedText, { color: colors.textSecondary, flex: 1 }]}>
+                  {anomalyReport.total_evaluated} records check kiye — koi ajeeb kharcha nahi mila.
+                </Text>
               </View>
-            ))}
+            ) : (
+              anomalyReport.anomalies.map((item) => {
+                const meta = getCategoryMeta(item.category);
+                return (
+                  <View key={item.expense_id} style={[styles.anomaly, { borderColor: colors.border }]}>
+                    <IconBadge icon={meta.icon} gradient={meta.gradient} size={36} />
+                    <View style={{ flex: 1 }}>
+                      <View style={styles.catTop}>
+                        <Text style={[styles.catName, { color: colors.text }]} numberOfLines={1}>{item.title}</Text>
+                        <Tag label={item.severity.toUpperCase()} color={item.severity === 'high' || item.severity === 'critical' ? colors.coral : colors.saffron} />
+                      </View>
+                      <Text style={[styles.mutedText, { color: colors.textSecondary }]}>
+                        {money(item.amount_pkr)} · median se {item.percentage_above_median.toFixed(0)}% zyada
+                      </Text>
+                      <Text style={[styles.catCount, { color: colors.textTertiary }]}>{item.explanation}</Text>
+                    </View>
+                  </View>
+                );
+              })
+            )}
             {anomalyReport.insufficient_history_categories.length > 0 && (
-              <View style={styles.insufficientBox}>
-                <Text style={styles.rowTitle}>More history is needed</Text>
+              <View style={[styles.historyBox, { backgroundColor: colors.surfaceAlt }]}>
+                <Text style={[styles.catName, { color: colors.text }]}>Thori aur history chahiye</Text>
                 {anomalyReport.insufficient_history_categories.map((item) => (
-                  <Text key={item.category} style={styles.mutedText}>{item.category}: {item.sample_count}/{item.required_samples} records. {item.reason}</Text>
+                  <View key={item.category} style={styles.historyRow}>
+                    <Text style={[styles.catCount, { color: colors.textSecondary, flex: 1 }]}>{getCategoryMeta(item.category).label}</Text>
+                    <AnimatedProgressBar progress={item.sample_count / Math.max(1, item.required_samples)} colors={gradients.sky} trackColor={colors.surface} height={6} style={{ width: 80 }} />
+                    <Text style={[styles.catCount, NUMERIC, { color: colors.textTertiary, width: 34, textAlign: 'right' }]}>
+                      {item.sample_count}/{item.required_samples}
+                    </Text>
+                  </View>
                 ))}
               </View>
             )}
-            <Text style={styles.disclaimer}>These checks compare household records with their own history. A price change alone does not establish national inflation or prove that a shop overcharged.</Text>
-          </View>
+            <Text style={[styles.disclaimer, { color: colors.textTertiary }]}>
+              Ye checks sirf aapke ghar ke records ko unki apni history se milate hain. Kisi cheez ka daam badalna national inflation ya dukandar ki zyadati ka saboot nahi.
+            </Text>
+          </Card>
         ) : null}
-      </Section>
-
-      <Section title="Financial auditor">
-        <View style={styles.card}>
-          <Text style={styles.bodyText}>
-            Ask the auditor for a grounded review of spending, budgets, and recorded patterns.
-          </Text>
-
-          {chatMessages.length === 0 ? (
-            <>
-              <View style={styles.languageRow}>
-                {([
-                  ['english', 'English'],
-                  ['roman_urdu', 'Roman Urdu'],
-                  ['urdu', 'اردو'],
-                ] as const).map(([value, label]) => (
-                  <TouchableOpacity
-                    key={value}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: language === value }}
-                    style={[styles.languageButton, language === value && styles.languageButtonActive]}
-                    onPress={() => setLanguage(value)}
-                  >
-                    <Text style={[styles.languageText, language === value && styles.languageTextActive]}>{label}</Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
-              <TouchableOpacity style={styles.auditButton} disabled={agentLoading} onPress={() => void requestAnalysis()}>
-                {agentLoading ? <ActivityIndicator color="#FFFFFF" /> : <Ionicons name="analytics-outline" size={18} color="#FFFFFF" />}
-                <Text style={styles.auditButtonText}>{agentLoading ? 'Reviewing your records…' : 'Review my finances'}</Text>
-              </TouchableOpacity>
-            </>
-          ) : (
-            <View style={styles.chatThread}>
-              {chatMessages.map((msg) =>
-                msg.role === 'user' ? (
-                  <View key={msg.id} style={styles.userBubbleContainer}>
-                    <View style={styles.userBubble}>
-                      <Text style={styles.userBubbleText}>{msg.content}</Text>
-                    </View>
-                  </View>
-                ) : (
-                  <View key={msg.id} style={styles.assistantBubbleContainer}>
-                    <View style={styles.assistantHeader}>
-                      <Ionicons name="shield-checkmark" size={16} color={COLORS.royalBlue} />
-                      <Text style={styles.assistantTitle}>Financial Auditor</Text>
-                    </View>
-                    <FormattedAuditorContent content={msg.content} />
-                    {msg.tools_used && msg.tools_used.length > 0 && (
-                      <Text style={styles.toolEvidenceText}>
-                        Checked: {[...new Set(msg.tools_used)].map((tool) => TOOL_LABELS[tool] ?? tool).join(' · ')}
-                      </Text>
-                    )}
-                  </View>
-                )
-              )}
-
-              {agentLoading && (
-                <View style={styles.loadingBubble}>
-                  <ActivityIndicator size="small" color={COLORS.royalBlue} />
-                  <Text style={styles.loadingBubbleText}>Auditor is analyzing & executing tools…</Text>
-                </View>
-              )}
-
-              {/* Quick action chips for confirmation */}
-              <View style={styles.quickChipsWrapper}>
-                <Text style={styles.quickChipsLabel}>Quick Reply / Jawab dein:</Text>
-                <View style={styles.quickChipsRow}>
-                  <TouchableOpacity
-                    style={[styles.quickChip, styles.quickChipConfirm]}
-                    disabled={agentLoading}
-                    onPress={() => void sendUserReply('Haan, save kar do')}
-                  >
-                    <Ionicons name="checkmark-circle" size={14} color="#059669" />
-                    <Text style={styles.quickChipConfirmText}>Haan, save kar do</Text>
-                  </TouchableOpacity>
-
-                  <TouchableOpacity
-                    style={[styles.quickChip, styles.quickChipConfirm]}
-                    disabled={agentLoading}
-                    onPress={() => void sendUserReply('Yes, please proceed')}
-                  >
-                    <Ionicons name="checkmark-circle" size={14} color="#059669" />
-                    <Text style={styles.quickChipConfirmText}>Yes, proceed</Text>
-                  </TouchableOpacity>
-
-                  <TouchableOpacity
-                    style={[styles.quickChip, styles.quickChipDecline]}
-                    disabled={agentLoading}
-                    onPress={() => void sendUserReply('Nahi, abhi save mat karo')}
-                  >
-                    <Ionicons name="close-circle" size={14} color="#DC2626" />
-                    <Text style={styles.quickChipDeclineText}>Nahi, abhi nahi</Text>
-                  </TouchableOpacity>
-                </View>
-              </View>
-
-              {/* Interactive reply input */}
-              <View style={styles.replyBar}>
-                <TextInput
-                  style={styles.replyInput}
-                  placeholder="Apna jawab likhein ya sawal poochein..."
-                  placeholderTextColor={COLORS.charcoalMuted}
-                  value={replyInput}
-                  onChangeText={setReplyInput}
-                  onSubmitEditing={() => void sendUserReply(replyInput)}
-                  editable={!agentLoading}
-                />
-                <TouchableOpacity
-                  style={[
-                    styles.replySendBtn,
-                    (!replyInput.trim() || agentLoading) && styles.replySendBtnDisabled,
-                  ]}
-                  disabled={!replyInput.trim() || agentLoading}
-                  onPress={() => void sendUserReply(replyInput)}
-                >
-                  <Ionicons name="send" size={15} color="#FFFFFF" />
-                </TouchableOpacity>
-              </View>
-
-              <TouchableOpacity
-                style={styles.resetChatBtn}
-                disabled={agentLoading}
-                onPress={() => {
-                  setChatMessages([]);
-                  setAgentResponse(null);
-                }}
-              >
-                <Ionicons name="refresh-outline" size={13} color={COLORS.charcoalMuted} />
-                <Text style={styles.resetChatText}>Start new review / Naya jaiza</Text>
-              </TouchableOpacity>
-            </View>
-          )}
-
-          {!!agentError && <RetryMessage message={agentError} onRetry={() => void requestAnalysis()} />}
-        </View>
-      </Section>
+      </FadeIn>
     </ScrollView>
   );
 };
 
-const Section: React.FC<React.PropsWithChildren<{ title: string }>> = ({ title, children }) => (
-  <View>
-    <View style={styles.sectionHeader}><Text style={styles.sectionTitle}>{title}</Text></View>
-    <View style={styles.sectionContent}>{children}</View>
-  </View>
-);
-
-const LoadingLabel: React.FC<{ label: string }> = ({ label }) => (
-  <View style={styles.loadingRow}><ActivityIndicator color={COLORS.royalBlue} /><Text style={styles.mutedText}>{label}</Text></View>
-);
-
-const RetryMessage: React.FC<{ message: string; onRetry: () => void }> = ({ message, onRetry }) => (
-  <TouchableOpacity style={styles.retryBox} onPress={onRetry} accessibilityRole="button">
-    <Text style={styles.errorText}>{message}</Text>
-    <Text style={styles.retryText}>Tap to retry</Text>
-  </TouchableOpacity>
-);
-
 const styles = StyleSheet.create({
-  scrollContent: { paddingBottom: ANDROID_SAFE_INSETS.contentPaddingBottom, backgroundColor: COLORS.background },
-  headerBanner: { backgroundColor: COLORS.deepNavy, borderRadius: RADIUS.lg, padding: SPACING.base, marginHorizontal: SPACING.base, marginTop: SPACING.base },
-  bannerHeaderRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  syncBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: 'rgba(255, 255, 255, 0.18)',
-    paddingVertical: 5,
-    paddingHorizontal: 10,
-    borderRadius: RADIUS.full,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.3)',
+  scroll: {
+    paddingTop: SPACING.xs,
+    paddingBottom: ANDROID_SAFE_INSETS.contentPaddingBottom,
   },
-  syncBtnText: {
-    color: '#FFFFFF',
-    fontSize: 11,
-    fontWeight: TYPOGRAPHY.fontWeights.semibold,
-  },
-  bannerTitle: { fontSize: 20, fontWeight: TYPOGRAPHY.fontWeights.bold, color: '#FFFFFF' },
-  bannerSubtitle: { fontSize: 12, color: 'rgba(255, 255, 255, 0.72)', marginTop: 2 },
-  sectionHeader: { paddingHorizontal: SPACING.base, marginTop: SPACING.lg, marginBottom: SPACING.sm },
-  sectionTitle: { fontSize: TYPOGRAPHY.fontSizes.headline, fontWeight: TYPOGRAPHY.fontWeights.bold, color: COLORS.charcoal },
-  sectionContent: { paddingHorizontal: SPACING.base },
-  card: { backgroundColor: '#FFFFFF', borderRadius: 20, padding: SPACING.md, borderWidth: 1, borderColor: '#ECEAFB', ...SHADOWS.subtle },
-  weekCardHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 8,
-  },
-  weekCardTitle: {
-    fontSize: 16,
-    fontWeight: TYPOGRAPHY.fontWeights.bold,
-    color: COLORS.charcoal,
-  },
-  weekCardSubtitle: {
-    fontSize: 11,
-    color: COLORS.charcoalMuted,
-    marginTop: 2,
-  },
-  weekCardAmountBadge: {
-    alignItems: 'flex-end',
-  },
-  weekCardAmountLabel: {
-    fontSize: 10,
-    color: COLORS.charcoalMuted,
-  },
-  weekCardAmountValue: {
-    fontSize: 14,
-    fontWeight: TYPOGRAPHY.fontWeights.bold,
-    color: '#FF7043',
-  },
-  totalAmount: { color: COLORS.deepNavy, fontSize: 23, fontWeight: TYPOGRAPHY.fontWeights.bold, marginBottom: 3 },
-  toggleRow: {
-    flexDirection: 'row',
-    backgroundColor: COLORS.surfaceSubtle ?? '#F3F4F6',
-    borderRadius: RADIUS.sm,
-    padding: 3,
-    marginBottom: SPACING.md,
-  },
-  toggleBtn: {
-    flex: 1,
-    paddingVertical: 7,
-    alignItems: 'center',
-    borderRadius: RADIUS.sm,
-  },
-  toggleBtnActive: {
-    backgroundColor: COLORS.royalBlue,
-  },
-  toggleBtnText: {
-    fontSize: 11,
-    color: COLORS.charcoalMuted,
-    fontWeight: TYPOGRAPHY.fontWeights.medium,
-  },
-  toggleBtnTextActive: {
-    color: '#FFFFFF',
-    fontWeight: TYPOGRAPHY.fontWeights.bold,
-  },
-  comparisonGrid: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: SPACING.xs,
-  },
-  comparisonCol: {
-    flex: 1,
-    alignItems: 'center',
-  },
-  compLabel: {
-    fontSize: 11,
-    color: COLORS.charcoalMuted,
-    marginBottom: 2,
-  },
-  compValue: {
-    fontSize: 15,
-    fontWeight: TYPOGRAPHY.fontWeights.bold,
-    color: COLORS.charcoal,
-  },
-  compCount: {
-    fontSize: 10,
-    color: COLORS.charcoalLight,
-    marginTop: 2,
-  },
-  compDivider: {
-    width: 1,
-    height: 30,
-    backgroundColor: COLORS.surfaceBorder,
-  },
-  dataRow: { minHeight: 38, borderTopWidth: 1, borderTopColor: COLORS.surfaceBorder, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  rowValue: { color: COLORS.charcoal, fontSize: 12, fontWeight: TYPOGRAPHY.fontWeights.semibold },
-  rowTitle: { color: COLORS.charcoal, fontSize: 13, fontWeight: TYPOGRAPHY.fontWeights.bold, marginBottom: 3 },
-  bodyText: { color: COLORS.charcoal, fontSize: 12, lineHeight: 18, marginBottom: 5 },
-  mutedText: { color: COLORS.charcoalMuted, fontSize: 11, lineHeight: 16, marginTop: 4 },
-  concernText: { color: COLORS.danger, fontSize: 12, lineHeight: 18, marginTop: SPACING.sm },
-  anomalyItem: { borderBottomWidth: 1, borderBottomColor: COLORS.surfaceBorder, paddingBottom: SPACING.sm, marginBottom: SPACING.sm },
-  insufficientBox: { backgroundColor: COLORS.surfaceSubtle, borderRadius: RADIUS.sm, padding: SPACING.sm, marginTop: SPACING.sm },
-  disclaimer: { color: COLORS.charcoalMuted, fontSize: 10, lineHeight: 15, marginTop: SPACING.md },
-  loadingRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm, paddingVertical: SPACING.sm },
-  retryBox: { backgroundColor: COLORS.surfaceCard, borderRadius: RADIUS.md, borderWidth: 1, borderColor: COLORS.surfaceBorder, padding: SPACING.md },
-  errorText: { color: COLORS.danger, fontSize: 12, lineHeight: 18 },
-  retryText: { color: COLORS.royalBlue, fontSize: 11, fontWeight: TYPOGRAPHY.fontWeights.semibold, marginTop: SPACING.xs },
-  languageRow: { flexDirection: 'row', gap: SPACING.xs, marginTop: SPACING.md },
-  languageButton: { borderRadius: RADIUS.full, borderWidth: 1, borderColor: COLORS.surfaceBorder, paddingHorizontal: SPACING.sm, paddingVertical: 7, backgroundColor: COLORS.surfaceCard },
-  languageButtonActive: { borderColor: COLORS.royalBlue, backgroundColor: COLORS.iceBlue },
-  languageText: { color: COLORS.charcoalMuted, fontSize: 11, fontWeight: TYPOGRAPHY.fontWeights.medium },
-  languageTextActive: { color: COLORS.royalBlue, fontWeight: TYPOGRAPHY.fontWeights.bold },
-  auditButton: { minHeight: 44, marginTop: SPACING.md, paddingHorizontal: SPACING.md, borderRadius: RADIUS.md, backgroundColor: COLORS.royalBlue, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: SPACING.sm },
-  auditButtonText: { color: '#FFFFFF', fontSize: 13, fontWeight: TYPOGRAPHY.fontWeights.bold },
-  responseBox: { marginTop: SPACING.md, padding: SPACING.md, backgroundColor: COLORS.iceBlue, borderRadius: RADIUS.md, borderLeftWidth: 3, borderLeftColor: COLORS.royalBlue },
-  responseHeading: { color: COLORS.deepNavy, fontSize: 14, fontWeight: TYPOGRAPHY.fontWeights.bold, marginBottom: SPACING.xs },
-  responseText: { color: COLORS.charcoal, fontSize: 13, lineHeight: 20 },
+  hPad: { marginHorizontal: SPACING.lg },
 
-  // Formatted Markdown Styles
-  formattedContainer: { marginTop: SPACING.xs },
-  inlineText: { color: COLORS.charcoal, fontSize: 13, lineHeight: 20 },
-  boldSpan: { fontWeight: TYPOGRAPHY.fontWeights.bold, color: COLORS.deepNavy },
-  mdHeading: {
-    fontSize: 14,
-    fontWeight: TYPOGRAPHY.fontWeights.bold,
-    color: COLORS.deepNavy,
-    marginTop: SPACING.md,
-    marginBottom: SPACING.xs,
-  },
-  mdParagraph: {
-    color: COLORS.charcoal,
-    fontSize: 13,
-    lineHeight: 20,
-    marginBottom: SPACING.xs,
-  },
-  bulletRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    marginBottom: 4,
-    paddingLeft: SPACING.xs,
-  },
-  bulletDot: {
-    fontSize: 15,
-    color: COLORS.royalBlue,
-    marginRight: 6,
-    lineHeight: 18,
-  },
-  ctaBox: {
-    backgroundColor: '#EFF6FF',
-    borderRadius: RADIUS.md,
-    borderWidth: 1,
-    borderColor: '#BFDBFE',
-    padding: SPACING.sm,
-    marginVertical: SPACING.sm,
-  },
-  ctaHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    marginBottom: 4,
-  },
-  ctaBadge: {
-    fontSize: 11,
-    fontWeight: TYPOGRAPHY.fontWeights.bold,
-    color: COLORS.royalBlue,
-  },
-  ctaContent: {
-    fontSize: 13,
-    lineHeight: 18,
-    color: COLORS.deepNavy,
-    fontWeight: TYPOGRAPHY.fontWeights.medium,
-  },
-  tableScroll: {
-    marginVertical: SPACING.sm,
-  },
-  tableWrapper: {
-    borderRadius: RADIUS.sm,
-    borderWidth: 1,
-    borderColor: COLORS.surfaceBorder,
+  // hero
+  heroShell: { borderRadius: RADIUS.xxl },
+  hero: {
+    borderRadius: RADIUS.xxl,
+    padding: SPACING.lg,
     overflow: 'hidden',
   },
-  tableHeaderRow: {
+  heroOrb: {
+    position: 'absolute',
+    width: 200,
+    height: 200,
+    borderRadius: 100,
+    backgroundColor: 'rgba(255,255,255,0.08)',
+  },
+  heroTop: {
     flexDirection: 'row',
-    backgroundColor: '#F1F5F9',
-    paddingVertical: 7,
-    paddingHorizontal: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.surfaceBorder,
-  },
-  tableHeaderCell: {
-    fontSize: 11,
-    fontWeight: TYPOGRAPHY.fontWeights.bold,
-    color: COLORS.deepNavy,
-    paddingHorizontal: 4,
-  },
-  tableDataRow: {
-    flexDirection: 'row',
-    paddingVertical: 7,
-    paddingHorizontal: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: '#F1F5F9',
-    backgroundColor: '#FFFFFF',
-  },
-  tableRowStriped: {
-    backgroundColor: '#F8FAFC',
-  },
-  tableDataCell: {
-    fontSize: 11,
-    color: COLORS.charcoal,
-    paddingHorizontal: 4,
-  },
-
-  // Interactive chat & reply styles
-  chatThread: {
-    marginTop: SPACING.md,
-  },
-  userBubbleContainer: {
-    alignItems: 'flex-end',
-    marginVertical: SPACING.xs,
-  },
-  userBubble: {
-    backgroundColor: COLORS.royalBlue,
-    borderRadius: RADIUS.md,
-    borderBottomRightRadius: 2,
-    paddingVertical: 8,
-    paddingHorizontal: SPACING.md,
-    maxWidth: '85%',
-  },
-  userBubbleText: {
-    color: '#FFFFFF',
-    fontSize: 13,
-    lineHeight: 18,
-    fontWeight: TYPOGRAPHY.fontWeights.medium,
-  },
-  assistantBubbleContainer: {
-    backgroundColor: '#F8FAFC',
-    borderRadius: RADIUS.md,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    padding: SPACING.md,
-    marginVertical: SPACING.xs,
-  },
-  assistantHeader: {
-    flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
-    gap: 6,
-    marginBottom: SPACING.xs,
-    paddingBottom: 4,
-    borderBottomWidth: 1,
-    borderBottomColor: '#EDF2F7',
   },
-  assistantTitle: {
-    fontSize: 13,
-    fontWeight: TYPOGRAPHY.fontWeights.bold,
-    color: COLORS.deepNavy,
-  },
-  toolEvidenceText: {
-    color: COLORS.charcoalMuted,
-    fontSize: 10,
-    marginTop: SPACING.sm,
-    paddingTop: SPACING.xs,
-    borderTopWidth: 1,
-    borderTopColor: '#E2E8F0',
-  },
-  loadingBubble: {
+  liveTag: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    padding: SPACING.sm,
-    backgroundColor: '#EFF6FF',
-    borderRadius: RADIUS.md,
-    marginVertical: SPACING.xs,
+    backgroundColor: 'rgba(10,8,30,0.3)',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: RADIUS.full,
   },
-  loadingBubbleText: {
-    fontSize: 12,
-    color: COLORS.royalBlue,
+  liveDotWrap: { width: 8, height: 8, alignItems: 'center', justifyContent: 'center' },
+  liveDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#2EE6A6' },
+  liveText: {
+    color: '#FFFFFF',
+    fontSize: 10,
+    fontWeight: TYPOGRAPHY.fontWeights.black,
+    letterSpacing: 1,
+  },
+  syncBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: 'rgba(255,255,255,0.18)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  heroBody: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.base,
+    marginTop: SPACING.lg,
+  },
+  botFace: {
+    width: 64,
+    height: 64,
+    borderRadius: 22,
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.3)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  botEmoji: { fontSize: 34 },
+  heroTitle: {
+    color: '#FFFFFF',
+    fontSize: 22,
+    fontWeight: TYPOGRAPHY.fontWeights.black,
+    letterSpacing: -0.5,
+  },
+  heroSub: {
+    color: 'rgba(255,255,255,0.82)',
+    fontSize: 12.5,
+    lineHeight: 18,
+    marginTop: 3,
     fontWeight: TYPOGRAPHY.fontWeights.medium,
   },
-  quickChipsWrapper: {
+  heroLangs: {
+    flexDirection: 'row',
+    gap: 6,
+    marginTop: SPACING.lg,
+  },
+  heroLang: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: 8,
+    borderRadius: RADIUS.full,
+    backgroundColor: 'rgba(255,255,255,0.14)',
+  },
+  heroLangActive: { backgroundColor: '#FFFFFF' },
+  heroLangText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: TYPOGRAPHY.fontWeights.heavy,
+  },
+  heroCta: {
     marginTop: SPACING.md,
-    marginBottom: SPACING.xs,
+    height: 54,
+    borderRadius: 27,
+    backgroundColor: '#FFFFFF',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
   },
-  quickChipsLabel: {
-    fontSize: 11,
+  heroCtaText: {
+    fontSize: 15.5,
+    fontWeight: TYPOGRAPHY.fontWeights.black,
+  },
+
+  // thread
+  thread: { marginTop: SPACING.lg, gap: SPACING.md },
+  userRow: { alignItems: 'flex-end' },
+  userBubble: {
+    maxWidth: '86%',
+    paddingHorizontal: SPACING.base,
+    paddingVertical: SPACING.md,
+    borderRadius: RADIUS.xl,
+    borderBottomRightRadius: 6,
+  },
+  userText: {
+    color: '#FFFFFF',
+    fontSize: 13.5,
+    lineHeight: 19,
     fontWeight: TYPOGRAPHY.fontWeights.semibold,
-    color: COLORS.charcoalMuted,
-    marginBottom: 6,
   },
-  quickChipsRow: {
+  botBubble: {
+    borderWidth: 1,
+    borderRadius: RADIUS.xl,
+    borderTopLeftRadius: 6,
+    padding: SPACING.base,
+  },
+  botHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: SPACING.sm,
+  },
+  botMini: {
+    width: 28,
+    height: 28,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  botName: {
+    flex: 1,
+    fontSize: 13.5,
+    fontWeight: TYPOGRAPHY.fontWeights.heavy,
+  },
+  toolsRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 6,
+    marginTop: SPACING.md,
   },
-  quickChip: {
+  thinking: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    paddingVertical: 6,
-    paddingHorizontal: 10,
-    borderRadius: RADIUS.full,
+    gap: 10,
+    padding: SPACING.md,
+    borderRadius: RADIUS.xl,
+    borderTopLeftRadius: 6,
     borderWidth: 1,
+    alignSelf: 'flex-start',
   },
-  quickChipConfirm: {
-    backgroundColor: '#ECFDF5',
-    borderColor: '#A7F3D0',
+  thinkingText: {
+    fontSize: 12.5,
+    fontWeight: TYPOGRAPHY.fontWeights.bold,
   },
-  quickChipConfirmText: {
-    fontSize: 11,
-    color: '#065F46',
-    fontWeight: TYPOGRAPHY.fontWeights.semibold,
-  },
-  quickChipDecline: {
-    backgroundColor: '#FEF2F2',
-    borderColor: '#FECACA',
-  },
-  quickChipDeclineText: {
-    fontSize: 11,
-    color: '#991B1B',
-    fontWeight: TYPOGRAPHY.fontWeights.semibold,
-  },
+  quickReplies: { gap: SPACING.sm },
   replyBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    marginTop: SPACING.sm,
+    borderWidth: 1,
+    borderRadius: RADIUS.full,
+    paddingLeft: SPACING.base,
+    padding: 5,
   },
   replyInput: {
     flex: 1,
-    height: 42,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: COLORS.surfaceBorder,
-    borderRadius: RADIUS.md,
-    paddingHorizontal: SPACING.md,
-    fontSize: 13,
-    color: COLORS.charcoal,
+    fontSize: 14,
+    paddingVertical: 8,
+    minWidth: 0,
   },
-  replySendBtn: {
-    width: 42,
-    height: 42,
-    borderRadius: RADIUS.md,
-    backgroundColor: COLORS.royalBlue,
+  sendBtn: { width: 40, height: 40, borderRadius: 20 },
+  sendGradient: {
+    flex: 1,
+    borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  replySendBtnDisabled: {
-    backgroundColor: '#CBD5E1',
-  },
-  resetChatBtn: {
+  resetBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 4,
-    marginTop: SPACING.md,
-    paddingVertical: 6,
+    gap: 5,
+    paddingVertical: 4,
   },
-  resetChatText: {
+  resetText: {
+    fontSize: 12,
+    fontWeight: TYPOGRAPHY.fontWeights.bold,
+  },
+
+  // markdown
+  formatted: { gap: 6 },
+  inlineText: { fontSize: 13.5, lineHeight: 20 },
+  boldSpan: { fontWeight: TYPOGRAPHY.fontWeights.heavy },
+  mdHeading: {
+    fontSize: 15,
+    fontWeight: TYPOGRAPHY.fontWeights.black,
+    marginTop: 6,
+  },
+  paragraph: {},
+  bulletRow: { flexDirection: 'row', gap: 8, alignItems: 'flex-start' },
+  bulletDot: { width: 6, height: 6, borderRadius: 3, marginTop: 7 },
+  ctaBox: {
+    borderWidth: 1,
+    borderRadius: RADIUS.md,
+    padding: SPACING.md,
+    marginTop: 4,
+  },
+  ctaHeader: { flexDirection: 'row', alignItems: 'center', gap: 5, marginBottom: 4 },
+  ctaBadge: { fontSize: 10, fontWeight: TYPOGRAPHY.fontWeights.black, letterSpacing: 0.8 },
+  tableScroll: { marginVertical: 4 },
+  table: { borderWidth: 1, borderRadius: RADIUS.sm, overflow: 'hidden' },
+  tableRow: { flexDirection: 'row', paddingVertical: 7, paddingHorizontal: 10, gap: 10 },
+  tableHeaderCell: { fontSize: 11.5, fontWeight: TYPOGRAPHY.fontWeights.black },
+  tableCell: { fontSize: 12 },
+
+  // cards
+  cardTopRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    marginBottom: SPACING.md,
+  },
+  kicker: {
+    fontSize: 10,
+    fontWeight: TYPOGRAPHY.fontWeights.black,
+    letterSpacing: 1,
+  },
+  bigValue: {
+    fontSize: 24,
+    fontWeight: TYPOGRAPHY.fontWeights.black,
+    letterSpacing: -0.6,
+    marginTop: 2,
+  },
+  catList: {
+    borderTopWidth: 1,
+    marginTop: SPACING.base,
+    paddingTop: SPACING.base,
+    gap: SPACING.md,
+  },
+  catRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md },
+  catTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
+  catName: { fontSize: 13.5, fontWeight: TYPOGRAPHY.fontWeights.heavy, flexShrink: 1 },
+  catAmount: { fontSize: 13.5, fontWeight: TYPOGRAPHY.fontWeights.heavy },
+  catCount: { fontSize: 11, fontWeight: TYPOGRAPHY.fontWeights.semibold, marginTop: 4 },
+  mutedText: { fontSize: 12.5, lineHeight: 18, marginTop: SPACING.sm },
+  healthHead: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md },
+  healthBadge: { width: 46, height: 46, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  healthTitle: { fontSize: 16, fontWeight: TYPOGRAPHY.fontWeights.black },
+  healthPct: { fontSize: 22, fontWeight: TYPOGRAPHY.fontWeights.black },
+  alertRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    padding: 10,
+    borderRadius: RADIUS.sm,
+    marginTop: SPACING.sm,
+  },
+  alertText: { flex: 1, fontSize: 12, fontWeight: TYPOGRAPHY.fontWeights.bold },
+  toggle: {
+    flexDirection: 'row',
+    borderRadius: RADIUS.full,
+    padding: 4,
+    marginBottom: SPACING.base,
+  },
+  toggleBtn: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: 8,
+    borderRadius: RADIUS.full,
+  },
+  toggleText: { fontSize: 12.5, fontWeight: TYPOGRAPHY.fontWeights.heavy },
+  compRow: { marginBottom: SPACING.md },
+  compTop: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 },
+  compLabel: { fontSize: 12.5, fontWeight: TYPOGRAPHY.fontWeights.bold },
+  compValue: { fontSize: 14, fontWeight: TYPOGRAPHY.fontWeights.black },
+  diffBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    padding: SPACING.md,
+    borderRadius: RADIUS.md,
+  },
+  diffText: { flex: 1, fontSize: 13, fontWeight: TYPOGRAPHY.fontWeights.heavy },
+  anomaly: {
+    flexDirection: 'row',
+    gap: SPACING.md,
+    paddingVertical: SPACING.md,
+    borderBottomWidth: 1,
+  },
+  historyBox: {
+    borderRadius: RADIUS.md,
+    padding: SPACING.md,
+    marginTop: SPACING.md,
+    gap: 6,
+  },
+  historyRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  disclaimer: {
     fontSize: 11,
-    color: COLORS.charcoalMuted,
+    lineHeight: 16,
+    marginTop: SPACING.md,
+    fontStyle: 'italic',
   },
 });

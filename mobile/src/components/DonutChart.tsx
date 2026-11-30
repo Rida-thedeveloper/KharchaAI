@@ -1,6 +1,10 @@
-import React from 'react';
-import { View, Text, StyleSheet, Platform } from 'react-native';
-import { COLORS, TYPOGRAPHY } from '../theme/tokens';
+import React, { useEffect, useRef, useState } from 'react';
+import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
+import Svg, { Circle, G } from 'react-native-svg';
+import { useTheme } from '../theme/ThemeContext';
+import { NUMERIC, RADIUS, TYPOGRAPHY } from '../theme/tokens';
+import { AnimatedNumber, PressableScale } from '../motion';
+import { compactMoney, money } from '../utils/format';
 
 export interface DonutSegment {
   label: string;
@@ -14,126 +18,124 @@ interface DonutChartProps {
   totalAmount?: number;
   size?: number;
   strokeWidth?: number;
+  centerLabel?: string;
+  showLegend?: boolean;
+  /** kept for backwards compatibility */
   showBadges?: boolean;
 }
 
+const AnimatedCircle = Animated.createAnimatedComponent(Circle);
+
 export const DonutChart: React.FC<DonutChartProps> = ({
   segments,
-  size = 140,
-  strokeWidth = 28,
-  showBadges = true,
+  totalAmount,
+  size = 150,
+  strokeWidth = 18,
+  centerLabel = 'Total',
+  showLegend = true,
 }) => {
-  const validSegments = segments.filter((s) => s.amount > 0 || s.percentage > 0);
+  const { colors } = useTheme();
+  const valid = segments.filter((segment) => segment.amount > 0).sort((a, b) => b.amount - a.amount);
+  const total = totalAmount ?? valid.reduce((sum, segment) => sum + segment.amount, 0);
+  const [active, setActive] = useState<number | null>(null);
 
-  // If one category is 90%+ dominant, give other categories minimum visual slices so all colors are clearly visible
-  const hasExtremeDominance =
-    validSegments.length > 1 && validSegments.some((s) => s.percentage > 70);
+  const progress = useRef(new Animated.Value(0)).current;
+  const key = valid.map((segment) => `${segment.label}:${segment.amount}`).join('|');
+  useEffect(() => {
+    progress.setValue(0);
+    Animated.timing(progress, { toValue: 1, duration: 1300, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
+  }, [key, progress]);
 
-  const normalizedSegments = validSegments.map((s) => {
-    let visualPct = s.percentage;
-    if (hasExtremeDominance) {
-      visualPct = Math.max(16, s.percentage);
-    }
-    return {
-      ...s,
-      visualPct,
-    };
-  });
+  const radius = (size - strokeWidth) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const gap = valid.length > 1 ? 4 : 0;
 
-  const visualTotal = normalizedSegments.reduce((sum, s) => sum + s.visualPct, 0);
-
-  // Build conic-gradient for web and calculate middle angles for badges
   let cumulative = 0;
-  const badgePositions: Array<{ x: number; y: number; pct: number }> = [];
-  const radius = size / 2 - strokeWidth / 2;
-  const center = size / 2;
-
-  const gradientStops = normalizedSegments.map((s) => {
-    const slicePct = visualTotal > 0 ? (s.visualPct / visualTotal) * 100 : 0;
+  const arcs = valid.map((segment, index) => {
+    const fraction = total > 0 ? segment.amount / total : 0;
     const start = cumulative;
-    const mid = start + slicePct / 2;
-    cumulative += slicePct;
-
-    // Angle in radians (conic-gradient starts at top: -PI/2)
-    const angle = (mid / 100) * 2 * Math.PI - Math.PI / 2;
-    const badgeX = center + radius * Math.cos(angle);
-    const badgeY = center + radius * Math.sin(angle);
-    badgePositions.push({ x: badgeX, y: badgeY, pct: Math.round(s.percentage) });
-
-    return `${s.color} ${start.toFixed(1)}% ${cumulative.toFixed(1)}%`;
+    cumulative += fraction;
+    const length = Math.max(0.5, fraction * circumference - gap);
+    const offset = progress.interpolate({
+      inputRange: [start, Math.max(start + 0.0001, cumulative)],
+      outputRange: [length, 0],
+      extrapolate: 'clamp',
+    });
+    return { segment, index, start, length, offset };
   });
 
-  const conicBg =
-    gradientStops.length > 0
-      ? `conic-gradient(${gradientStops.join(', ')})`
-      : 'conic-gradient(#4339F2 0% 40%, #E8CF38 40% 60%, #4ADE80 60% 100%)';
-
-  const innerSize = size - strokeWidth * 2;
+  const focused = active !== null ? valid[active] : null;
 
   return (
     <View style={styles.container}>
-      {/* Donut Ring with Floating Badges */}
-      <View style={{ width: size, height: size, position: 'relative' }}>
-        <View
-          style={[
-            styles.outerCircle,
-            {
-              width: size,
-              height: size,
-              borderRadius: size / 2,
-              ...(Platform.OS === 'web'
-                ? ({ backgroundImage: conicBg } as any)
-                : { backgroundColor: '#4339F2' }),
-            },
-          ]}
-        >
-          {/* White Center Hole */}
-          <View
-            style={[
-              styles.innerCircle,
-              {
-                width: innerSize,
-                height: innerSize,
-                borderRadius: innerSize / 2,
-              },
-            ]}
-          />
-        </View>
-
-        {/* Floating Percentage Badges matching Reference Images 5 & 6 */}
-        {showBadges &&
-          badgePositions.map((pos, idx) => (
-            <View
-              key={idx}
-              style={[
-                styles.badgePill,
-                {
-                  left: pos.x - 14,
-                  top: pos.y - 10,
-                },
-              ]}
-            >
-              <Text style={styles.badgePillText}>{pos.pct}%</Text>
-            </View>
+      <View style={{ width: size, height: size }}>
+        <Svg width={size} height={size}>
+          <Circle cx={size / 2} cy={size / 2} r={radius} stroke={colors.surfaceAlt} strokeWidth={strokeWidth} fill="none" />
+          {arcs.map(({ segment, index, start, length, offset }) => (
+            <G key={segment.label} rotation={start * 360 - 90} origin={`${size / 2}, ${size / 2}`}>
+              <AnimatedCircle
+                cx={size / 2}
+                cy={size / 2}
+                r={radius}
+                stroke={segment.color}
+                strokeWidth={active === index ? strokeWidth + 5 : strokeWidth}
+                strokeOpacity={active === null || active === index ? 1 : 0.28}
+                strokeLinecap={valid.length > 1 ? 'butt' : 'round'}
+                fill="none"
+                strokeDasharray={`${length} ${circumference}`}
+                strokeDashoffset={offset as unknown as number}
+              />
+            </G>
           ))}
+        </Svg>
+        <View style={[StyleSheet.absoluteFill, styles.center]} pointerEvents="none">
+          <Text style={[styles.centerLabel, { color: colors.textTertiary }]} numberOfLines={1}>
+            {focused ? focused.label : centerLabel}
+          </Text>
+          {focused ? (
+            <Text style={[styles.centerValue, NUMERIC, { color: colors.text }]} numberOfLines={1} adjustsFontSizeToFit>
+              {compactMoney(focused.amount)}
+            </Text>
+          ) : (
+            <AnimatedNumber value={total} format={compactMoney} style={[styles.centerValue, NUMERIC, { color: colors.text }]} />
+          )}
+          {focused ? (
+            <Text style={[styles.centerPct, { color: focused.color }]}>{Math.round((focused.amount / (total || 1)) * 100)}%</Text>
+          ) : null}
+        </View>
       </View>
 
-      {/* Legend Column */}
-      <View style={styles.legendContainer}>
-        {validSegments.slice(0, 4).map((s, idx) => (
-          <View key={idx} style={styles.legendRow}>
-            <View style={[styles.legendDot, { backgroundColor: s.color }]} />
-            <View style={styles.legendTextCol}>
-              <Text style={styles.legendLabel} numberOfLines={1}>
-                {s.label}
-              </Text>
-              <Text style={styles.legendAmount}>
-                Rs. {s.amount.toLocaleString()} ({Math.round(s.percentage)}%)
-              </Text>
-            </View>
-          </View>
-        ))}
-      </View>
+      {showLegend && (
+        <View style={styles.legend}>
+          {valid.slice(0, 5).map((segment, index) => {
+            const pct = total > 0 ? Math.round((segment.amount / total) * 100) : 0;
+            return (
+              <PressableScale
+                key={segment.label}
+                onPress={() => setActive((current) => (current === index ? null : index))}
+                style={[
+                  styles.legendRow,
+                  active === index && { backgroundColor: colors.surfaceAlt },
+                ]}
+              >
+                <View style={[styles.legendDot, { backgroundColor: segment.color }]} />
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={[styles.legendLabel, { color: colors.text }]} numberOfLines={1}>
+                    {segment.label}
+                  </Text>
+                  <Text style={[styles.legendAmount, NUMERIC, { color: colors.textTertiary }]} numberOfLines={1}>
+                    {money(segment.amount)}
+                  </Text>
+                </View>
+                <Text style={[styles.legendPct, NUMERIC, { color: segment.color }]}>{pct}%</Text>
+              </PressableScale>
+            );
+          })}
+          {valid.length > 5 ? (
+            <Text style={[styles.more, { color: colors.textTertiary }]}>+{valid.length - 5} more</Text>
+          ) : null}
+        </View>
+      )}
     </View>
   );
 };
@@ -142,71 +144,63 @@ const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 12,
+    gap: 14,
   },
-  outerCircle: {
+  center: {
     alignItems: 'center',
     justifyContent: 'center',
-    position: 'relative',
-    shadowColor: '#4339F2',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 10,
+    paddingHorizontal: 20,
   },
-  innerCircle: {
-    backgroundColor: '#FFFFFF',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  badgePill: {
-    position: 'absolute',
-    backgroundColor: '#FFFFFF',
-    paddingHorizontal: 5,
-    paddingVertical: 2,
-    borderRadius: 8,
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.18,
-    shadowRadius: 4,
-    elevation: 4,
-    borderWidth: 1,
-    borderColor: '#ECEAFB',
-    alignItems: 'center',
-    justifyContent: 'center',
-    zIndex: 10,
-  },
-  badgePillText: {
-    fontSize: 9.5,
+  centerLabel: {
+    fontSize: 11,
     fontWeight: TYPOGRAPHY.fontWeights.bold,
-    color: '#1A1A2E',
+    textTransform: 'uppercase',
+    letterSpacing: 0.6,
   },
-  legendContainer: {
+  centerValue: {
+    fontSize: 20,
+    fontWeight: TYPOGRAPHY.fontWeights.black,
+    letterSpacing: -0.5,
+    marginTop: 2,
+  },
+  centerPct: {
+    fontSize: 12,
+    fontWeight: TYPOGRAPHY.fontWeights.heavy,
+  },
+  legend: {
     flex: 1,
-    paddingLeft: 18,
-    gap: 10,
+    gap: 2,
+    minWidth: 0,
   },
   legendRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 9,
+    paddingVertical: 6,
+    paddingHorizontal: 8,
+    borderRadius: RADIUS.sm,
   },
   legendDot: {
-    width: 9,
-    height: 9,
-    borderRadius: 4.5,
-  },
-  legendTextCol: {
-    flex: 1,
+    width: 10,
+    height: 10,
+    borderRadius: 4,
   },
   legendLabel: {
-    fontSize: 12,
+    fontSize: 12.5,
     fontWeight: TYPOGRAPHY.fontWeights.bold,
-    color: COLORS.charcoal,
   },
   legendAmount: {
     fontSize: 11,
-    color: '#8E94A5',
+    fontWeight: TYPOGRAPHY.fontWeights.semibold,
     marginTop: 1,
+  },
+  legendPct: {
+    fontSize: 12.5,
+    fontWeight: TYPOGRAPHY.fontWeights.heavy,
+  },
+  more: {
+    fontSize: 11,
+    fontWeight: TYPOGRAPHY.fontWeights.semibold,
+    paddingLeft: 8,
   },
 });
