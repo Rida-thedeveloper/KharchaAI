@@ -28,34 +28,41 @@ if (fs.existsSync(sourceFont)) {
   console.warn('Source Ionicons.ttf not found at:', sourceFont);
 }
 
-// Patch dist/index.html
+// Patch dist/index.html with embedded base64 font for 100% reliability
 const indexPath = path.join(distDir, 'index.html');
-if (fs.existsSync(indexPath)) {
+if (fs.existsSync(indexPath) && fs.existsSync(sourceFont)) {
   let html = fs.readFileSync(indexPath, 'utf8');
+  const fontBase64 = fs.readFileSync(sourceFont).toString('base64');
+  const dataUri = `data:font/truetype;charset=utf-8;base64,${fontBase64}`;
+
   const fontStyle = `
-    <link rel="preload" href="/fonts/Ionicons.ttf" as="font" type="font/ttf" crossorigin="anonymous">
     <style id="expo-vector-icons-fonts">
       @font-face {
         font-family: 'ionicons';
-        src: url('/fonts/Ionicons.ttf') format('truetype'),
-             url('/Ionicons.ttf') format('truetype');
+        src: url('${dataUri}') format('truetype'),
+             url('/fonts/Ionicons.ttf') format('truetype');
         font-weight: normal;
         font-style: normal;
         font-display: block;
       }
       @font-face {
         font-family: 'Ionicons';
-        src: url('/fonts/Ionicons.ttf') format('truetype'),
-             url('/Ionicons.ttf') format('truetype');
+        src: url('${dataUri}') format('truetype'),
+             url('/fonts/Ionicons.ttf') format('truetype');
         font-weight: normal;
         font-style: normal;
         font-display: block;
       }
     </style>
   `;
-  if (!html.includes('id="expo-vector-icons-fonts"')) {
+
+  // Always replace or inject the latest fontStyle
+  if (html.includes('<style id="expo-vector-icons-fonts">')) {
+    html = html.replace(/<style id="expo-vector-icons-fonts">[\s\S]*?<\/style>/, fontStyle.trim());
+    console.log('Updated existing @font-face with Base64 in dist/index.html');
+  } else {
     html = html.replace('</head>', `${fontStyle}\n  </head>`);
-    fs.writeFileSync(indexPath, html, 'utf8');
-    console.log('Successfully injected @font-face into dist/index.html');
+    console.log('Injected Base64 @font-face into dist/index.html');
   }
+  fs.writeFileSync(indexPath, html, 'utf8');
 }

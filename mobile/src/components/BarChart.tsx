@@ -14,9 +14,8 @@ interface BarChartProps {
   maxHeight?: number;
 }
 
-export const BarChart: React.FC<BarChartProps> = ({ data, maxHeight = 120 }) => {
+export const BarChart: React.FC<BarChartProps> = ({ data, maxHeight = 130 }) => {
   const [selectedIndex, setSelectedIndex] = useState<number>(() => {
-    // Default to the day with highest expense or the last day
     if (!data.length) return 0;
     let maxIdx = 0;
     let maxVal = -1;
@@ -36,18 +35,18 @@ export const BarChart: React.FC<BarChartProps> = ({ data, maxHeight = 120 }) => 
 
   return (
     <View style={styles.container}>
-      {/* Tooltip on selected day */}
+      {/* Tooltip bubble on selected day matching reference screen 2 */}
       {data[selectedIndex] && (
         <View style={styles.tooltipContainer}>
           <View style={styles.tooltipBubble}>
-            <Text style={styles.tooltipText}>
+            <Text style={styles.tooltipTextPrimary}>
               Rs. {data[selectedIndex].expenseAmount.toLocaleString()}
             </Text>
-            {data[selectedIndex].subLabel && (
-              <Text style={styles.tooltipSubText}>
-                {data[selectedIndex].subLabel}
+            {data[selectedIndex].budgetAmount ? (
+              <Text style={styles.tooltipTextSecondary}>
+                Target: Rs. {data[selectedIndex].budgetAmount.toLocaleString()}
               </Text>
-            )}
+            ) : null}
           </View>
         </View>
       )}
@@ -57,12 +56,12 @@ export const BarChart: React.FC<BarChartProps> = ({ data, maxHeight = 120 }) => 
         {data.map((item, idx) => {
           const isSelected = idx === selectedIndex;
           const expenseHeight = Math.max(
-            8,
-            (item.expenseAmount / maxExpense) * (maxHeight - 20)
+            10,
+            (item.expenseAmount / maxExpense) * (maxHeight - 25)
           );
-          const secondaryHeight = item.budgetAmount
-            ? Math.max(6, (item.budgetAmount / maxExpense) * (maxHeight - 20))
-            : Math.max(6, expenseHeight * 0.65);
+          const targetHeight = item.budgetAmount
+            ? Math.max(8, (item.budgetAmount / maxExpense) * (maxHeight - 25))
+            : Math.max(8, expenseHeight * 0.75);
 
           return (
             <TouchableOpacity
@@ -72,23 +71,23 @@ export const BarChart: React.FC<BarChartProps> = ({ data, maxHeight = 120 }) => 
               onPress={() => setSelectedIndex(idx)}
             >
               <View style={styles.barsPair}>
-                {/* Indigo/Purple bar */}
+                {/* Purple Bar (Primary Expense) */}
                 <View
                   style={[
                     styles.bar,
                     {
                       height: expenseHeight,
-                      backgroundColor: isSelected ? '#7C4DFF' : '#9E82FF',
+                      backgroundColor: isSelected ? '#4339F2' : '#736BFA',
                     },
                   ]}
                 />
-                {/* Orange bar */}
+                {/* Orange/Peach Bar (Daily Target) */}
                 <View
                   style={[
                     styles.bar,
                     {
-                      height: secondaryHeight,
-                      backgroundColor: isSelected ? '#FF7043' : '#FFB299',
+                      height: targetHeight,
+                      backgroundColor: isSelected ? '#FF9E79' : '#FFC2AB',
                     },
                   ]}
                 />
@@ -110,12 +109,12 @@ export const BarChart: React.FC<BarChartProps> = ({ data, maxHeight = 120 }) => 
       {/* Legend below chart */}
       <View style={styles.chartLegend}>
         <View style={styles.legendItem}>
-          <View style={[styles.legendIndicator, { backgroundColor: '#7C4DFF' }]} />
+          <View style={[styles.legendIndicator, { backgroundColor: '#4339F2' }]} />
           <Text style={styles.legendText}>Actual Expenses</Text>
         </View>
         <View style={styles.legendItem}>
-          <View style={[styles.legendIndicator, { backgroundColor: '#FF7043' }]} />
-          <Text style={styles.legendText}>Daily Target</Text>
+          <View style={[styles.legendIndicator, { backgroundColor: '#FF9E79' }]} />
+          <Text style={styles.legendText}>Target Budget</Text>
         </View>
       </View>
     </View>
@@ -124,38 +123,40 @@ export const BarChart: React.FC<BarChartProps> = ({ data, maxHeight = 120 }) => 
 
 const styles = StyleSheet.create({
   container: {
-    paddingVertical: 10,
+    paddingVertical: 8,
   },
   tooltipContainer: {
     alignItems: 'center',
-    marginBottom: 8,
+    marginBottom: 10,
   },
   tooltipBubble: {
-    backgroundColor: '#1A1A2E',
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E8E5FB',
     paddingHorizontal: 12,
-    paddingVertical: 4,
+    paddingVertical: 5,
     borderRadius: 8,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.15,
-    shadowRadius: 4,
+    shadowColor: '#4339F2',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.1,
+    shadowRadius: 6,
     elevation: 3,
   },
-  tooltipText: {
-    color: '#FFFFFF',
+  tooltipTextPrimary: {
+    color: '#FF7043',
     fontSize: 11,
     fontWeight: TYPOGRAPHY.fontWeights.bold,
   },
-  tooltipSubText: {
-    color: 'rgba(255, 255, 255, 0.7)',
+  tooltipTextSecondary: {
+    color: '#8E94A5',
     fontSize: 9.5,
-    textAlign: 'center',
+    marginTop: 1,
   },
   chartArea: {
     flexDirection: 'row',
     alignItems: 'flex-end',
     justifyContent: 'space-between',
-    paddingHorizontal: 6,
+    paddingHorizontal: 4,
     paddingBottom: 22,
   },
   dayColumn: {
@@ -167,29 +168,29 @@ const styles = StyleSheet.create({
   barsPair: {
     flexDirection: 'row',
     alignItems: 'flex-end',
-    gap: 3,
+    gap: 4,
   },
   bar: {
-    width: 8,
-    borderTopLeftRadius: 4,
-    borderTopRightRadius: 4,
+    width: 9,
+    borderTopLeftRadius: 5,
+    borderTopRightRadius: 5,
   },
   dayLabel: {
     position: 'absolute',
     bottom: -20,
     fontSize: 10,
-    color: COLORS.charcoalMuted,
+    color: '#8E94A5',
     fontWeight: TYPOGRAPHY.fontWeights.medium,
   },
   dayLabelActive: {
-    color: '#7C4DFF',
+    color: '#4339F2',
     fontWeight: TYPOGRAPHY.fontWeights.bold,
   },
   chartLegend: {
     flexDirection: 'row',
     justifyContent: 'center',
-    gap: 16,
-    marginTop: 24,
+    gap: 20,
+    marginTop: 26,
   },
   legendItem: {
     flexDirection: 'row',
@@ -202,7 +203,7 @@ const styles = StyleSheet.create({
     borderRadius: 4,
   },
   legendText: {
-    fontSize: 10.5,
-    color: COLORS.charcoalMuted,
+    fontSize: 11,
+    color: '#8E94A5',
   },
 });

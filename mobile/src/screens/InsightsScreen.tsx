@@ -860,7 +860,7 @@ const styles = StyleSheet.create({
   sectionHeader: { paddingHorizontal: SPACING.base, marginTop: SPACING.lg, marginBottom: SPACING.sm },
   sectionTitle: { fontSize: TYPOGRAPHY.fontSizes.headline, fontWeight: TYPOGRAPHY.fontWeights.bold, color: COLORS.charcoal },
   sectionContent: { paddingHorizontal: SPACING.base },
-  card: { backgroundColor: COLORS.surfaceCard, borderRadius: RADIUS.md, padding: SPACING.md, borderWidth: 1, borderColor: COLORS.surfaceBorder, ...SHADOWS.subtle },
+  card: { backgroundColor: '#FFFFFF', borderRadius: 20, padding: SPACING.md, borderWidth: 1, borderColor: '#ECEAFB', ...SHADOWS.subtle },
   weekCardHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',

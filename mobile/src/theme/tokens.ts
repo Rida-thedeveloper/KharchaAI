@@ -1,64 +1,56 @@
-// KharchaAI – Soft Lavender / Purple Design Tokens
-// Design Reference Theme:
-// - Background: Soft Lavender-White (#F0EFFF / #EEF0FB)
-// - Primary accent: Deep Purple (#7C4DFF)
-// - Secondary accent: Indigo (#5C6BC0) for income bars
-// - Expense accent: Orange-Red (#FF7043)
-// - Card Surface: Pure White (#FFFFFF)
-// - Text: Deep charcoal (#1A1A2E) and muted grey (#6B7080)
-
+// KharchaAI – Clean Lavender / Purple Design Tokens matching reference design
 import { Platform, StatusBar } from 'react-native';
 
 export const COLORS = {
-  // Brand Primary – Purple Foundation
-  deepNavy: '#7C4DFF',         // Purple hero — headers, dominant card, brand badge
-  deepNavyDark: '#6241D4',     // Darker purple — gradient bottom
-  royalBlue: '#7C4DFF',        // Primary action color, buttons, active highlights
-  royalBlueHover: '#6241D4',   // Button active state
-  iceBlue: '#EDE9FF',          // Soft purple badge / chip backgrounds
-  iceBlueSubtle: '#F5F3FF',    // Very soft purple-tinted surfaces
-  charcoal: '#1A1A2E',         // High-contrast primary text
-  charcoalMuted: '#6B7080',    // Secondary label / supporting text
-  charcoalLight: '#9EA3B2',    // Subtle timestamps & placeholder text
-  mutedGold: '#FF7043',        // Orange-red accent (expenses)
-  mutedGoldLight: '#FFF3EE',   // Soft orange tint
-  goldVibrant: '#FF8A65',      // Brighter orange
+  // Brand Primary – Indigo / Purple Foundation matching reference
+  deepNavy: '#4339F2',         // Dominant purple for badges, avatars, active tabs
+  deepNavyDark: '#352BC9',
+  royalBlue: '#4339F2',        // Primary action color, buttons, highlights
+  royalBlueHover: '#352BC9',
+  iceBlue: '#F0EDFF',          // Soft purple badge / chip backgrounds
+  iceBlueSubtle: '#F7F6FD',    // Subtle tinted surfaces
+  charcoal: '#1A1A2E',         // Clean dark text
+  charcoalMuted: '#8E94A5',    // Secondary supporting text
+  charcoalLight: '#B0B5C4',    // Subtle timestamps & placeholder text
+  mutedGold: '#FF9E79',        // Soft peach-orange accent from reference
+  mutedGoldLight: '#FFF4EF',   // Soft peach tint
+  goldVibrant: '#FFA726',
 
   // Semantic surfaces
-  background: '#F0EFFF',       // Soft lavender-white
-  surfaceCard: '#FFFFFF',      // Crisp card background
+  background: '#F6F6FC',       // Crisp, pale lavender-white
+  surfaceCard: '#FFFFFF',      // Pure white card background
   surfaceElevated: '#FFFFFF',
-  surfaceSubtle: '#EDEBFF',    // Inactive chips & inner input backgrounds
-  surfaceBorder: '#E0DCFF',    // Hairline border – purple-tinted
-  surfaceBorderLight: '#EAE7FF',
+  surfaceSubtle: '#F0EFFB',    // Inner input backgrounds & inactive chips
+  surfaceBorder: '#ECEAFB',    // Hairline card borders
+  surfaceBorderLight: '#F3F2FD',
 
   // Text hierarchy
   textPrimary: '#1A1A2E',
-  textSecondary: '#6B7080',
-  textTertiary: '#9EA3B2',
+  textSecondary: '#8E94A5',
+  textTertiary: '#B0B5C4',
   textInverse: '#FFFFFF',
-  textBrand: '#7C4DFF',
-  textLink: '#7C4DFF',
+  textBrand: '#4339F2',
+  textLink: '#4339F2',
 
   // Status & Financial Indicators
-  success: '#5C6BC0',          // Indigo-blue (income / positive)
-  successLight: '#E8EAF6',
-  warning: '#FF9800',          // Amber
-  warningLight: '#FFF8E1',
-  danger: '#FF7043',           // Orange-red (expenses / anomalies)
-  dangerLight: '#FFF3EE',
-  info: '#7C4DFF',             // Purple
-  infoLight: '#EDE9FF',
+  success: '#4339F2',          // Indigo-blue (positive / budget)
+  successLight: '#F0EDFF',
+  warning: '#E8CF38',          // Soft mustard yellow from reference donut
+  warningLight: '#FEFCE8',
+  danger: '#FF7043',           // Coral / orange expenses
+  dangerLight: '#FFF4EF',
+  info: '#4339F2',
+  infoLight: '#F0EDFF',
 
-  // Chart category palette (vibrant)
-  categoryGrocery: '#7C4DFF',   // Purple
-  categoryElectricity: '#E8D44D', // Yellow
-  categoryGas: '#4CAF50',       // Green
-  categoryWater: '#5C6BC0',     // Indigo
-  categoryTransport: '#FF7043', // Orange
-  categoryHealth: '#E91E63',    // Pink
-  categoryEducation: '#00BCD4', // Cyan
-  categoryOther: '#9EA3B2',     // Grey
+  // Category palette (matching reference donut & charts)
+  categoryGrocery: '#4339F2',   // Purple (Shopping / Groceries)
+  categoryElectricity: '#E8CF38', // Yellow
+  categoryGas: '#4ADE80',       // Mint / Green (Coffe)
+  categoryWater: '#38BDF8',     // Sky Blue
+  categoryTransport: '#FF9E79', // Peach / Orange
+  categoryHealth: '#F472B6',    // Pink
+  categoryEducation: '#A78BFA', // Soft Violet
+  categoryOther: '#8E94A5',     // Slate Grey
 };
 
 export const SPACING = {
@@ -117,10 +109,10 @@ export const TYPOGRAPHY = {
 export const SHADOWS = {
   subtle: Platform.select({
     ios: {
-      shadowColor: '#102B5C',
-      shadowOffset: { width: 0, height: 1 },
+      shadowColor: '#4339F2',
+      shadowOffset: { width: 0, height: 2 },
       shadowOpacity: 0.04,
-      shadowRadius: 3,
+      shadowRadius: 6,
     },
     android: {
       elevation: 1,
@@ -129,10 +121,10 @@ export const SHADOWS = {
   }),
   card: Platform.select({
     ios: {
-      shadowColor: '#102B5C',
+      shadowColor: '#4339F2',
       shadowOffset: { width: 0, height: 4 },
       shadowOpacity: 0.06,
-      shadowRadius: 10,
+      shadowRadius: 12,
     },
     android: {
       elevation: 2,
@@ -141,10 +133,10 @@ export const SHADOWS = {
   }),
   floating: Platform.select({
     ios: {
-      shadowColor: '#102B5C',
+      shadowColor: '#4339F2',
       shadowOffset: { width: 0, height: 8 },
-      shadowOpacity: 0.14,
-      shadowRadius: 16,
+      shadowOpacity: 0.12,
+      shadowRadius: 20,
     },
     android: {
       elevation: 8,

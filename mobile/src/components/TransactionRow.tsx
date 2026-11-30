@@ -65,7 +65,7 @@ export const TransactionRow: React.FC<TransactionRowProps> = ({
         <Ionicons
           name={getCategoryIcon(transaction.category)}
           size={18}
-          color={COLORS.royalBlue}
+          color="#FFFFFF"
         />
       </View>
 
@@ -107,18 +107,18 @@ const styles = StyleSheet.create({
   rowCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.surfaceCard,
-    borderRadius: RADIUS.md,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 18,
     padding: SPACING.md,
     marginBottom: SPACING.sm,
     borderWidth: 1,
-    borderColor: COLORS.surfaceBorder,
+    borderColor: '#ECEAFB',
   },
   iconCircle: {
     width: 42,
     height: 42,
     borderRadius: 21,
-    backgroundColor: COLORS.iceBlue,
+    backgroundColor: '#4339F2',
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: SPACING.md,

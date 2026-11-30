@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { COLORS, TYPOGRAPHY, SHADOWS } from '../theme/tokens';
+import { TYPOGRAPHY, SHADOWS } from '../theme/tokens';
 
 export type NavTab = 'home' | 'transactions' | 'grocery' | 'insights' | 'settings';
 
@@ -117,48 +117,48 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderRadius: 36,
     paddingVertical: 6,
-    paddingHorizontal: 10,
+    paddingHorizontal: 8,
     width: '92%',
     maxWidth: 375,
     borderWidth: 1,
-    borderColor: '#E8E5FB',
-    shadowColor: '#7C4DFF',
+    borderColor: '#ECEAFB',
+    shadowColor: '#4339F2',
     shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.15,
+    shadowOpacity: 0.12,
     shadowRadius: 16,
-    elevation: 10,
+    elevation: 8,
   },
   navTab: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    height: 40,
-    minWidth: 40,
+    height: 38,
+    minWidth: 38,
     paddingHorizontal: 8,
-    borderRadius: 20,
+    borderRadius: 19,
     gap: 5,
   },
   navTabActive: {
-    backgroundColor: '#7C4DFF',
-    paddingHorizontal: 14,
+    backgroundColor: '#4339F2',
+    paddingHorizontal: 12,
   },
   navLabelActive: {
     color: '#FFFFFF',
-    fontSize: 12,
+    fontSize: 11.5,
     fontWeight: TYPOGRAPHY.fontWeights.bold,
   },
   centerMicButton: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: '#7C4DFF',
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+    backgroundColor: '#4339F2',
     alignItems: 'center',
     justifyContent: 'center',
-    marginHorizontal: 4,
-    shadowColor: '#7C4DFF',
+    marginHorizontal: 2,
+    shadowColor: '#4339F2',
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.35,
+    shadowOpacity: 0.3,
     shadowRadius: 8,
-    elevation: 6,
+    elevation: 5,
   },
 });

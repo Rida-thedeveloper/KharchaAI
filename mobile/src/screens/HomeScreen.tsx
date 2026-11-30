@@ -104,11 +104,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       {/* Today / Budget Flow Card (Reference Screen 1) */}
       <View style={styles.flowCard}>
         <View style={styles.flowHeader}>
-          <Text style={styles.flowTitle}>Overview</Text>
+          <Text style={styles.flowTitle}>Today</Text>
         </View>
         <View style={styles.flowRow}>
           <View style={styles.flowCol}>
-            <Text style={styles.flowColLabel}>Allocated Budget</Text>
+            <Text style={styles.flowColLabel}>Income</Text>
             <Text style={styles.flowColIncome}>
               + Rs. {(budgetStatus?.total_budget_pkr ?? 50000).toLocaleString()}
             </Text>
@@ -240,14 +240,14 @@ const styles = StyleSheet.create({
     marginHorizontal: SPACING.base,
     marginTop: SPACING.md,
     backgroundColor: '#FFFFFF',
-    borderRadius: 20,
+    borderRadius: 22,
     padding: SPACING.base,
     borderWidth: 1,
-    borderColor: '#E8E5FB',
-    shadowColor: '#7C4DFF',
+    borderColor: '#ECEAFB',
+    shadowColor: '#4339F2',
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 10,
+    shadowOpacity: 0.06,
+    shadowRadius: 12,
     elevation: 3,
   },
   chartCardHeader: {
@@ -269,20 +269,20 @@ const styles = StyleSheet.create({
   chartCardTotalAmount: {
     fontSize: 16,
     fontWeight: TYPOGRAPHY.fontWeights.heavy,
-    color: '#7C4DFF',
+    color: '#FF7043',
   },
   flowCard: {
     marginHorizontal: SPACING.base,
     marginTop: SPACING.sm,
     backgroundColor: '#FFFFFF',
-    borderRadius: 18,
+    borderRadius: 20,
     padding: SPACING.base,
     borderWidth: 1,
-    borderColor: '#E8E5FB',
-    shadowColor: '#7C4DFF',
+    borderColor: '#ECEAFB',
+    shadowColor: '#4339F2',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 6,
+    shadowOpacity: 0.04,
+    shadowRadius: 8,
     elevation: 2,
   },
   flowHeader: {
@@ -309,7 +309,7 @@ const styles = StyleSheet.create({
   flowColIncome: {
     fontSize: 13,
     fontWeight: TYPOGRAPHY.fontWeights.bold,
-    color: '#5C6BC0',
+    color: '#4339F2',
     marginBottom: 6,
   },
   flowColExpense: {
@@ -326,7 +326,7 @@ const styles = StyleSheet.create({
   flowBarIncome: {
     height: 4,
     borderRadius: 2,
-    backgroundColor: '#5C6BC0',
+    backgroundColor: '#4339F2',
     width: '90%',
   },
   flowBarExpense: {
@@ -350,11 +350,11 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.full,
     backgroundColor: COLORS.surfaceCard,
     borderWidth: 1,
-    borderColor: COLORS.surfaceBorder,
+    borderColor: '#ECEAFB',
   },
   pillSwitcherActive: {
-    backgroundColor: COLORS.iceBlue,
-    borderColor: 'rgba(18, 61, 40, 0.25)',
+    backgroundColor: '#F0EDFF',
+    borderColor: 'rgba(67, 57, 242, 0.25)',
   },
   pillSwitcherText: {
     fontSize: 11,
@@ -362,7 +362,7 @@ const styles = StyleSheet.create({
     color: COLORS.charcoalMuted,
   },
   pillSwitcherTextActive: {
-    color: COLORS.royalBlue,
+    color: '#4339F2',
     fontWeight: TYPOGRAPHY.fontWeights.bold,
   },
   sectionSubtleLabel: {
