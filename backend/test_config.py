@@ -27,6 +27,31 @@ class BackendConfigurationDefaultsTests(unittest.TestCase):
             example,
         )
 
+    def test_exact_cors_origins_are_parsed_and_deduplicated(self):
+        settings = Settings(
+            _env_file=None,
+            CORS_ALLOWED_ORIGINS=" https://kharcha.example/,https://preview.example,https://kharcha.example ",
+        )
+        self.assertEqual(
+            settings.cors_allowed_origins,
+            ["https://kharcha.example", "https://preview.example"],
+        )
+
+    def test_wildcard_cors_origin_is_rejected(self):
+        with self.assertRaises(ValueError):
+            Settings(_env_file=None, CORS_ALLOWED_ORIGINS="*")
+
+    def test_non_loopback_http_cors_origin_is_rejected(self):
+        with self.assertRaises(ValueError):
+            Settings(_env_file=None, CORS_ALLOWED_ORIGINS="http://kharcha.example")
+
+    def test_receipt_storage_defaults_to_local_and_accepts_gcs(self):
+        self.assertEqual(Settings(_env_file=None).RECEIPT_STORAGE_BACKEND, "local")
+        self.assertEqual(
+            Settings(_env_file=None, RECEIPT_STORAGE_BACKEND="GCS").RECEIPT_STORAGE_BACKEND,
+            "gcs",
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -22,6 +22,28 @@ export type PaymentMethod =
 
 export type ExpenseSource = 'manual' | 'receipt' | 'voice';
 
+/** Authenticated POST /api/v1/expenses/voice/parse response. */
+export interface VoiceExpenseItem {
+  title: string | null;
+  amount: number | null;
+  category: ExpenseCategory;
+  merchant: string | null;
+  confidence: number;
+}
+
+export interface VoiceExpenseParseResponse {
+  transcript: string;
+  // Top-level fields (first expense, for backwards compat)
+  title: string | null;
+  amount: number | null;
+  category: ExpenseCategory;
+  merchant: string | null;
+  confidence: number;
+  warnings: string[];
+  // All detected expenses (may contain multiple)
+  expenses: VoiceExpenseItem[];
+}
+
 export interface ExpenseItem {
   name: string;
   quantity: number;
@@ -65,6 +87,12 @@ export interface ExpenseCreate {
   notes?: string | null;
   items?: ExpenseItem[];
 }
+
+/** PATCH /api/v1/expenses/{expense_id} request. */
+export type ExpenseUpdate = Partial<Pick<ExpenseCreate,
+  'title' | 'amount' | 'amount_paisa' | 'category' | 'merchant' |
+  'payment_method' | 'expense_date' | 'source' | 'notes' | 'items'
+>>;
 
 export interface Budget {
   category: string;
@@ -205,6 +233,7 @@ export interface BudgetStatus {
 
 export interface AgentQueryRequest {
   prompt: string;
+  conversation_history?: Array<{ role: string; content: string }>;
 }
 
 export interface AgentQueryResponse {
@@ -256,4 +285,123 @@ export interface ReceiptUploadResponse {
   upload_timestamp: string;
   status: string;
   message: string;
+}
+
+export interface ReceiptLineItemExtraction {
+  name: string;
+  quantity: number | null;
+  unit_price: number | null;
+  line_total: number | null;
+  confidence: number | null;
+}
+
+export interface ReceiptExtractionData {
+  is_receipt: boolean;
+  rejection_reason: string | null;
+  category?: string | null;
+  merchant_name: string | null;
+  receipt_date: string | null;
+  currency: string | null;
+  subtotal: number | null;
+  tax: number | null;
+  discount: number | null;
+  grand_total: number | null;
+  line_items: ReceiptLineItemExtraction[];
+  payment_method: string | null;
+  notes: string | null;
+  overall_confidence: number;
+  warnings: string[];
+}
+
+export interface ReceiptFinancialValidation {
+  is_valid: boolean;
+  calculated_items_total: number | null;
+  expected_grand_total: number | null;
+  reported_grand_total: number | null;
+  discrepancy: number | null;
+  warnings: string[];
+}
+
+export interface ReceiptExtractionResponse {
+  status: string;
+  upload_id: string;
+  storage_ref: string;
+  model_used: string;
+  extracted_data: ReceiptExtractionData;
+  financial_validation: ReceiptFinancialValidation;
+  message: string;
+}
+
+export interface ReceiptConfirmationItem {
+  name: string;
+  quantity: number;
+  unit: string;
+  unit_price: number;
+  line_total: number;
+}
+
+export interface ReceiptConfirmationRequest {
+  merchant_name: string;
+  receipt_date: string | null;
+  category: ExpenseCategory;
+  payment_method: PaymentMethod;
+  subtotal: number;
+  tax: number;
+  discount: number;
+  grand_total: number;
+  items: ReceiptConfirmationItem[];
+  notes: string | null;
+}
+
+export interface ReceiptConfirmationResponse {
+  upload_id: string;
+  expense_id: string;
+  status: string;
+  amount: number;
+  amount_paisa: number;
+  items_count: number;
+  category: string;
+  merchant: string | null;
+  created_at: string;
+  message: string;
+}
+
+export interface ApiGroceryItem {
+  item_id: string;
+  user_id: string;
+  name: string;
+  urdu_name?: string | null;
+  quantity: number;
+  unit: string;
+  price: number;
+  price_paisa?: number;
+  currency: string;
+  purchase_date: string;
+  category: string;
+  is_essential: boolean;
+  checked: boolean;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface ApiGroceryItemCreate {
+  name: string;
+  urdu_name?: string | null;
+  quantity: number;
+  unit: string;
+  price: number;
+  category?: string;
+  is_essential?: boolean;
+  checked?: boolean;
+}
+
+export interface ApiGroceryItemUpdate {
+  name?: string;
+  urdu_name?: string | null;
+  quantity?: number;
+  unit?: string;
+  price?: number;
+  category?: string;
+  is_essential?: boolean;
+  checked?: boolean;
 }

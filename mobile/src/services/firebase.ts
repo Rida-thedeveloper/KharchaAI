@@ -14,10 +14,13 @@ type ReactNativeAuthModule = typeof import('firebase/auth') & {
 let initialization: Promise<FirebaseAuthInitialization> | undefined;
 
 function readFirebaseConfig(): { config: FirebaseOptions | null; missing: string[] } {
+  const useEmulators = process.env.EXPO_PUBLIC_USE_FIREBASE_EMULATORS?.trim().toLowerCase() === 'true';
+  const emulatorProjectId = process.env.EXPO_PUBLIC_FIREBASE_EMULATOR_PROJECT_ID?.trim();
+  const authEmulatorUrl = process.env.EXPO_PUBLIC_FIREBASE_AUTH_EMULATOR_URL?.trim();
   const config: FirebaseOptions = {
     apiKey: process.env.EXPO_PUBLIC_FIREBASE_API_KEY?.trim(),
     authDomain: process.env.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN?.trim(),
-    projectId: process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID?.trim(),
+    projectId: useEmulators ? emulatorProjectId : process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID?.trim(),
     appId: process.env.EXPO_PUBLIC_FIREBASE_APP_ID?.trim(),
     storageBucket: process.env.EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET?.trim() || undefined,
     messagingSenderId: process.env.EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID?.trim() || undefined,
@@ -29,8 +32,24 @@ function readFirebaseConfig(): { config: FirebaseOptions | null; missing: string
     projectId: 'EXPO_PUBLIC_FIREBASE_PROJECT_ID',
     appId: 'EXPO_PUBLIC_FIREBASE_APP_ID',
   };
-  const missing = required.filter((key) => !config[key]);
-  return { config: missing.length === 0 ? config : null, missing: missing.map((key) => publicVariableNames[String(key)]) };
+  const missing: string[] = required
+    .filter((key) => !config[key])
+    .map((key) => publicVariableNames[key] ?? key);
+  if (useEmulators && emulatorProjectId !== 'demo-kharchaai-local') {
+    missing.push('EXPO_PUBLIC_FIREBASE_EMULATOR_PROJECT_ID (must be demo-kharchaai-local)');
+  }
+  if (useEmulators) {
+    try {
+      const endpoint = new URL(authEmulatorUrl ?? '');
+      const localHosts = ['localhost', '127.0.0.1', '[::1]', '::1'];
+      if (endpoint.protocol !== 'http:' || !localHosts.includes(endpoint.hostname) || endpoint.port !== '9099') {
+        missing.push('EXPO_PUBLIC_FIREBASE_AUTH_EMULATOR_URL (must use local Auth Emulator at port 9099)');
+      }
+    } catch {
+      missing.push('EXPO_PUBLIC_FIREBASE_AUTH_EMULATOR_URL (must use local Auth Emulator at port 9099)');
+    }
+  }
+  return { config: missing.length === 0 ? config : null, missing };
 }
 
 async function initializeConfiguredAuth(): Promise<FirebaseAuthInitialization> {
@@ -45,10 +64,21 @@ async function initializeConfiguredAuth(): Promise<FirebaseAuthInitialization> {
   try {
     const app = getApps().find((existingApp) => existingApp.name === '[DEFAULT]')
       ?? initializeApp(config);
+    if (app.options.projectId !== config.projectId) {
+      return {
+        auth: null,
+        error: 'Firebase was initialized for a different project. Fully restart the app to change emulator mode.',
+      };
+    }
 
     if (Platform.OS === 'web') {
       const { getAuth } = await import('firebase/auth');
-      return { auth: getAuth(app), error: null };
+      const auth = getAuth(app);
+      if (process.env.EXPO_PUBLIC_USE_FIREBASE_EMULATORS?.trim().toLowerCase() === 'true') {
+        const { connectAuthEmulator } = await import('firebase/auth');
+        connectAuthEmulator(auth, process.env.EXPO_PUBLIC_FIREBASE_AUTH_EMULATOR_URL!.trim());
+      }
+      return { auth, error: null };
     }
 
     const authSdk = await import('firebase/auth') as unknown as ReactNativeAuthModule;
@@ -62,6 +92,10 @@ async function initializeConfiguredAuth(): Promise<FirebaseAuthInitialization> {
     const auth = authSdk.initializeAuth(app, {
       persistence: authSdk.getReactNativePersistence(asyncStorage.default),
     });
+    if (process.env.EXPO_PUBLIC_USE_FIREBASE_EMULATORS?.trim().toLowerCase() === 'true') {
+      const { connectAuthEmulator } = await import('firebase/auth');
+      connectAuthEmulator(auth, process.env.EXPO_PUBLIC_FIREBASE_AUTH_EMULATOR_URL!.trim());
+    }
     return { auth, error: null };
   } catch {
     return {

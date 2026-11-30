@@ -61,6 +61,25 @@ def init_firestore_client() -> firestore.Client:
     if _firestore_client is not None:
         return _firestore_client
 
+    if settings.USE_FIREBASE_EMULATORS:
+        # The Firestore SDK automatically uses FIRESTORE_EMULATOR_HOST and
+        # anonymous credentials. Do not resolve ADC or fall back to cloud here.
+        os.environ["FIRESTORE_EMULATOR_HOST"] = settings.FIRESTORE_EMULATOR_HOST
+        os.environ["GOOGLE_CLOUD_PROJECT"] = settings.FIREBASE_EMULATOR_PROJECT_ID
+        _firestore_client = firestore.Client(
+            project=settings.FIREBASE_EMULATOR_PROJECT_ID,
+            database="(default)",
+        )
+        logger.info("Firestore Emulator selected for the local demo project.")
+        return _firestore_client
+
+    if os.environ.get("FIRESTORE_EMULATOR_HOST"):
+        # Guard against the Firestore SDK silently redirecting an ordinary run.
+        raise RuntimeError(
+            "FIRESTORE_EMULATOR_HOST is set while emulator mode is disabled. "
+            "Refusing to choose a Firestore target."
+        )
+
     project_id = settings.PROJECT_ID
     database_id = settings.FIRESTORE_DATABASE
 

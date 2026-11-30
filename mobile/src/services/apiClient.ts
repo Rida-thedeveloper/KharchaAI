@@ -4,7 +4,7 @@ import { ApiError, createApiError } from './apiError';
 const API_PREFIX = '/api/v1';
 // Firestore's first local connection can take longer while credentials and the
 // gRPC channel initialize. Leave enough time for that cold-start request.
-const DEFAULT_TIMEOUT_MS = 30_000;
+const DEFAULT_TIMEOUT_MS = 60_000;
 
 export type IdTokenProvider = () => Promise<string | null | undefined>;
 export type HttpMethod = 'GET' | 'POST' | 'PATCH' | 'DELETE';
@@ -162,7 +162,7 @@ async function performRequest<T>(
   }
 
   if (response.status === 204 || response.headers.get('content-length') === '0') {
-    if (!response.ok) throw createApiError(response.status, undefined);
+    if (!response.ok) throw createApiError(response.status, undefined, response.headers);
     return undefined as T;
   }
 
@@ -180,7 +180,7 @@ async function performRequest<T>(
     });
   }
   if (responseText.trim() === '') {
-    if (!response.ok) throw createApiError(response.status, undefined);
+    if (!response.ok) throw createApiError(response.status, undefined, response.headers);
     return undefined as T;
   }
 
@@ -188,7 +188,7 @@ async function performRequest<T>(
   try {
     responseBody = JSON.parse(responseText);
   } catch {
-    if (!response.ok) throw createApiError(response.status, undefined);
+    if (!response.ok) throw createApiError(response.status, undefined, response.headers);
     throw new ApiError({
       code: 'invalid_response',
       message: 'The backend returned an unreadable response.',
@@ -196,7 +196,7 @@ async function performRequest<T>(
     });
   }
 
-  if (!response.ok) throw createApiError(response.status, responseBody);
+  if (!response.ok) throw createApiError(response.status, responseBody, response.headers);
   return responseBody as T;
 }
 

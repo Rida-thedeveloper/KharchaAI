@@ -15,22 +15,32 @@ interface GroceryScreenProps {
   groceryItems: GroceryItem[];
   onToggleItem: (id: string) => void;
   onAddItem: (item: Partial<GroceryItem>) => void;
+  onDeleteItem?: (id: string) => void;
+  groceryBudget?: number;
+  actualSpent?: number;
 }
 
 export const GroceryScreen: React.FC<GroceryScreenProps> = ({
   groceryItems,
   onToggleItem,
   onAddItem,
+  onDeleteItem,
+  groceryBudget,
+  actualSpent,
 }) => {
   const [filterType, setFilterType] = useState<'all' | 'essential' | 'purchased'>('all');
   const [newItemName, setNewItemName] = useState('');
   const [newItemPrice, setNewItemPrice] = useState('');
+  const [newItemQty, setNewItemQty] = useState('');
 
   const totalEstimated = groceryItems.reduce((acc, it) => acc + it.estimatedPrice, 0);
   const totalPurchased = groceryItems
     .filter((it) => it.checked)
     .reduce((acc, it) => acc + it.estimatedPrice, 0);
-  const remainingInBudget = Math.max(0, 15000 - totalPurchased);
+  
+  const effectiveBudget = groceryBudget && groceryBudget > 0 ? groceryBudget : 15000;
+  const spentSoFar = actualSpent !== undefined ? actualSpent : totalPurchased;
+  const remainingInBudget = Math.max(0, effectiveBudget - spentSoFar);
 
   const filteredItems = groceryItems.filter((it) => {
     if (filterType === 'essential') return it.isEssential;
@@ -43,7 +53,7 @@ export const GroceryScreen: React.FC<GroceryScreenProps> = ({
     const price = parseFloat(newItemPrice.replace(/[^0-9]/g, '')) || 500;
     onAddItem({
       name: newItemName.trim(),
-      quantity: '1 pack',
+      quantity: newItemQty.trim() || '1 pack',
       estimatedPrice: price,
       isEssential: true,
       checked: false,
@@ -51,6 +61,7 @@ export const GroceryScreen: React.FC<GroceryScreenProps> = ({
     });
     setNewItemName('');
     setNewItemPrice('');
+    setNewItemQty('');
   };
 
   return (
@@ -60,25 +71,32 @@ export const GroceryScreen: React.FC<GroceryScreenProps> = ({
     >
       {/* Top Banner: Grocery Budget Card */}
       <View style={[styles.plannerHeaderCard, SHADOWS.card]}>
-        <Text style={styles.plannerHeading}>Grocery Plan</Text>
-        <Text style={styles.plannerSub}>Smart monthly grocery budget tracker</Text>
+        <View style={styles.headerTitleRow}>
+          <View>
+            <Text style={styles.plannerHeading}>Grocery Plan / راشن پلان</Text>
+            <Text style={styles.plannerSub}>Smart monthly grocery budget tracker</Text>
+          </View>
+          <View style={styles.budgetBadge}>
+            <Text style={styles.budgetBadgeText}>Budget: Rs. {effectiveBudget.toLocaleString()}</Text>
+          </View>
+        </View>
 
         <View style={styles.budgetRow}>
           <View style={styles.budgetCol}>
-            <Text style={styles.bLabel}>Planned</Text>
+            <Text style={styles.bLabel}>Planned (Est.)</Text>
             <Text style={styles.bValue}>Rs. {totalEstimated.toLocaleString()}</Text>
           </View>
           <View style={styles.bDivider} />
           <View style={styles.budgetCol}>
-            <Text style={styles.bLabel}>Purchased</Text>
-            <Text style={[styles.bValue, { color: COLORS.royalBlue }]}>
-              Rs. {totalPurchased.toLocaleString()}
+            <Text style={styles.bLabel}>Purchased / Kharcha</Text>
+            <Text style={[styles.bValue, { color: '#6EE7B7' }]}>
+              Rs. {spentSoFar.toLocaleString()}
             </Text>
           </View>
           <View style={styles.bDivider} />
           <View style={styles.budgetCol}>
             <Text style={styles.bLabel}>Remaining</Text>
-            <Text style={[styles.bValue, { color: '#FFFFFF' }]}>
+            <Text style={[styles.bValue, { color: remainingInBudget > 0 ? '#FFFFFF' : '#FCA5A5' }]}>
               Rs. {remainingInBudget.toLocaleString()}
             </Text>
           </View>
@@ -116,51 +134,107 @@ export const GroceryScreen: React.FC<GroceryScreenProps> = ({
       </View>
 
       {/* Add New Grocery Item Input */}
-      <View style={styles.addInputRow}>
-        <TextInput
-          style={styles.nameInput}
-          placeholder="Add grocery item (e.g. Atta 10kg)"
-          placeholderTextColor={COLORS.charcoalLight}
-          value={newItemName}
-          onChangeText={setNewItemName}
-        />
-        <TextInput
-          style={styles.priceInput}
-          placeholder="Rs."
-          placeholderTextColor={COLORS.charcoalLight}
-          keyboardType="numeric"
-          value={newItemPrice}
-          onChangeText={setNewItemPrice}
-        />
-        <TouchableOpacity style={styles.addItemBtn} onPress={handleAddNew} activeOpacity={0.8}>
-          <Ionicons name="add" size={20} color="#FFFFFF" />
-        </TouchableOpacity>
+      <View style={styles.addInputSection}>
+        <Text style={styles.addSectionHeading}>Naya Rashan / Item Add Karein</Text>
+        <View style={styles.addInputRow}>
+          <TextInput
+            style={styles.nameInput}
+            placeholder="Cheez ka naam (e.g. Atta 10kg, Doodh)"
+            placeholderTextColor={COLORS.charcoalLight}
+            value={newItemName}
+            onChangeText={setNewItemName}
+          />
+          <TextInput
+            style={styles.qtyInput}
+            placeholder="Qty (2kg)"
+            placeholderTextColor={COLORS.charcoalLight}
+            value={newItemQty}
+            onChangeText={setNewItemQty}
+          />
+          <TextInput
+            style={styles.priceInput}
+            placeholder="Rs."
+            placeholderTextColor={COLORS.charcoalLight}
+            keyboardType="numeric"
+            value={newItemPrice}
+            onChangeText={setNewItemPrice}
+            onSubmitEditing={handleAddNew}
+          />
+          <TouchableOpacity style={styles.addItemBtn} onPress={handleAddNew} activeOpacity={0.8}>
+            <Ionicons name="add" size={20} color="#FFFFFF" />
+          </TouchableOpacity>
+        </View>
+
+        {/* Quick Suggestion Chips */}
+        <View style={styles.quickChipsRow}>
+          {[
+            { name: 'Doodh (2 Liter)', price: 420, qty: '2 L' },
+            { name: 'Anday (1 Dozen)', price: 340, qty: '1 Dozen' },
+            { name: 'Chini (5kg)', price: 750, qty: '5 kg' },
+            { name: 'Chai Patti (Tapal)', price: 780, qty: '475g' },
+            { name: 'Ghee / Cooking Oil', price: 2900, qty: '5 L' },
+          ].map((sug, i) => (
+            <TouchableOpacity
+              key={i}
+              style={styles.quickChip}
+              onPress={() => {
+                onAddItem({
+                  name: sug.name,
+                  quantity: sug.qty,
+                  estimatedPrice: sug.price,
+                  isEssential: true,
+                  checked: false,
+                  category: 'Pantry',
+                });
+              }}
+            >
+              <Text style={styles.quickChipText}>+ {sug.name}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
       </View>
 
       {/* Grocery Items List */}
       <View style={styles.itemsList}>
         {filteredItems.map((item) => (
-          <TouchableOpacity
+          <View
             key={item.id}
             style={[styles.itemCard, item.checked && styles.itemCardChecked, SHADOWS.subtle]}
-            onPress={() => onToggleItem(item.id)}
-            activeOpacity={0.75}
           >
-            <View style={[styles.checkbox, item.checked && styles.checkboxChecked]}>
-              {item.checked && <Ionicons name="checkmark" size={14} color="#FFFFFF" />}
-            </View>
+            <TouchableOpacity
+              style={styles.itemTouchArea}
+              onPress={() => onToggleItem(item.id)}
+              activeOpacity={0.75}
+            >
+              <View style={[styles.checkbox, item.checked && styles.checkboxChecked]}>
+                {item.checked && <Ionicons name="checkmark" size={14} color="#FFFFFF" />}
+              </View>
 
-            <View style={styles.itemInfo}>
-              <Text style={[styles.itemName, item.checked && styles.itemNameChecked]}>
-                {item.name}
+              <View style={styles.itemInfo}>
+                <Text style={[styles.itemName, item.checked && styles.itemNameChecked]}>
+                  {item.name}
+                </Text>
+                {item.urduName ? (
+                  <Text style={styles.itemUrduName}>{item.urduName}</Text>
+                ) : null}
+                <Text style={styles.itemQuantity}>{item.quantity}</Text>
+              </View>
+
+              <Text style={[styles.itemPrice, item.checked && styles.itemPriceChecked]}>
+                Rs. {item.estimatedPrice.toLocaleString()}
               </Text>
-              <Text style={styles.itemQuantity}>{item.quantity}</Text>
-            </View>
+            </TouchableOpacity>
 
-            <Text style={[styles.itemPrice, item.checked && styles.itemPriceChecked]}>
-              Rs. {item.estimatedPrice.toLocaleString()}
-            </Text>
-          </TouchableOpacity>
+            {onDeleteItem ? (
+              <TouchableOpacity
+                style={styles.deleteBtn}
+                onPress={() => onDeleteItem(item.id)}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              >
+                <Ionicons name="trash-outline" size={16} color={COLORS.danger} />
+              </TouchableOpacity>
+            ) : null}
+          </View>
         ))}
       </View>
     </ScrollView>
@@ -180,7 +254,7 @@ const styles = StyleSheet.create({
     marginTop: SPACING.base,
   },
   plannerHeading: {
-    fontSize: 20,
+    fontSize: 18,
     fontWeight: TYPOGRAPHY.fontWeights.bold,
     color: '#FFFFFF',
   },
@@ -188,7 +262,23 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: 'rgba(255, 255, 255, 0.72)',
     marginTop: 2,
+  },
+  headerTitleRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
     marginBottom: SPACING.md,
+  },
+  budgetBadge: {
+    backgroundColor: 'rgba(255, 255, 255, 0.15)',
+    paddingHorizontal: SPACING.sm,
+    paddingVertical: 4,
+    borderRadius: RADIUS.sm,
+  },
+  budgetBadgeText: {
+    fontSize: 11,
+    color: '#FFFFFF',
+    fontWeight: TYPOGRAPHY.fontWeights.semibold,
   },
   budgetRow: {
     flexDirection: 'row',
@@ -244,11 +334,38 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontWeight: TYPOGRAPHY.fontWeights.semibold,
   },
-  addInputRow: {
-    flexDirection: 'row',
+  addInputSection: {
     paddingHorizontal: SPACING.base,
     marginTop: SPACING.md,
+  },
+  addSectionHeading: {
+    fontSize: 12,
+    fontWeight: TYPOGRAPHY.fontWeights.semibold,
+    color: COLORS.charcoalMuted,
+    marginBottom: SPACING.xs,
+  },
+  addInputRow: {
+    flexDirection: 'row',
     gap: SPACING.sm,
+  },
+  quickChipsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: SPACING.xs,
+    marginTop: SPACING.sm,
+  },
+  quickChip: {
+    backgroundColor: COLORS.iceBlue,
+    borderRadius: RADIUS.full,
+    paddingHorizontal: SPACING.sm,
+    paddingVertical: 5,
+    borderWidth: 1,
+    borderColor: COLORS.surfaceBorder,
+  },
+  quickChipText: {
+    fontSize: 11,
+    color: COLORS.royalBlue,
+    fontWeight: TYPOGRAPHY.fontWeights.medium,
   },
   nameInput: {
     flex: 1,
@@ -262,7 +379,19 @@ const styles = StyleSheet.create({
     borderColor: COLORS.surfaceBorder,
   },
   priceInput: {
-    width: 70,
+    width: 65,
+    backgroundColor: COLORS.surfaceCard,
+    borderRadius: RADIUS.md,
+    paddingHorizontal: SPACING.sm,
+    paddingVertical: 10,
+    fontSize: 13,
+    color: COLORS.charcoal,
+    borderWidth: 1,
+    borderColor: COLORS.surfaceBorder,
+    textAlign: 'center',
+  },
+  qtyInput: {
+    width: 80,
     backgroundColor: COLORS.surfaceCard,
     borderRadius: RADIUS.md,
     paddingHorizontal: SPACING.sm,
@@ -298,6 +427,20 @@ const styles = StyleSheet.create({
   itemCardChecked: {
     backgroundColor: '#F8FAFC',
     opacity: 0.7,
+  },
+  itemTouchArea: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  deleteBtn: {
+    padding: SPACING.xs,
+    marginLeft: SPACING.sm,
+  },
+  itemUrduName: {
+    fontSize: 11,
+    color: COLORS.charcoalMuted,
+    marginTop: 1,
   },
   checkbox: {
     width: 22,

@@ -12,8 +12,10 @@ Rules:
 
 import logging
 import os
+import ipaddress
+import threading
 from typing import Optional
-from fastapi import Depends, HTTPException, Security, status
+from fastapi import Depends, HTTPException, Request, Security, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from google.auth.transport import requests as google_requests
 from google.oauth2 import id_token
@@ -24,6 +26,8 @@ logger = logging.getLogger("kharcha.auth")
 
 security_bearer = HTTPBearer(auto_error=False)
 _google_request = google_requests.Request()
+_emulator_admin_app = None
+_emulator_admin_lock = threading.Lock()
 
 
 class AuthenticatedUser:
@@ -46,18 +50,52 @@ class AuthenticatedUser:
 
 
 def is_dev_auth_allowed() -> bool:
-    """Check if local development authentication mode is explicitly permitted.
-    
-    Security note:
-    ALLOW_DEV_AUTH must be explicitly set to 'true', '1', or 'yes' in environment.
-    It defaults strictly to False, even in debug mode, ensuring development tokens
-    are never permitted implicitly in staging or production.
-    """
+    """Check if local development authentication mode is explicitly permitted."""
+    if settings.USE_FIREBASE_EMULATORS:
+        return False
+    if getattr(settings, "ALLOW_DEV_AUTH", False):
+        return True
     env_flag = os.environ.get("ALLOW_DEV_AUTH", "").lower().strip()
     return env_flag in ("1", "true", "yes")
 
 
+def verify_emulator_firebase_token(token: str) -> dict:
+    """Verify an Auth Emulator token through Firebase Admin, only in opt-in mode."""
+    global _emulator_admin_app
+    if not settings.USE_FIREBASE_EMULATORS:
+        raise RuntimeError("Firebase emulator authentication is not enabled.")
+
+    os.environ["FIREBASE_AUTH_EMULATOR_HOST"] = settings.FIREBASE_AUTH_EMULATOR_HOST
+    os.environ["GOOGLE_CLOUD_PROJECT"] = settings.FIREBASE_EMULATOR_PROJECT_ID
+
+    try:
+        import firebase_admin
+        from firebase_admin import auth as firebase_admin_auth
+        from google.auth.credentials import AnonymousCredentials
+    except ImportError as exc:
+        raise RuntimeError("Install backend requirements to enable Auth Emulator verification.") from exc
+
+    with _emulator_admin_lock:
+        if _emulator_admin_app is None:
+            try:
+                _emulator_admin_app = firebase_admin.get_app("kharchaai-local-emulator")
+            except ValueError:
+                _emulator_admin_app = firebase_admin.initialize_app(
+                    credential=AnonymousCredentials(),
+                    options={"projectId": settings.FIREBASE_EMULATOR_PROJECT_ID},
+                    name="kharchaai-local-emulator",
+                )
+
+    # Emulator tokens are intentionally accepted only by this configured SDK path.
+    return firebase_admin_auth.verify_id_token(
+        token,
+        app=_emulator_admin_app,
+        check_revoked=False,
+    )
+
+
 def get_current_user(
+    request: Request,
     credentials: Optional[HTTPAuthorizationCredentials] = Security(security_bearer),
 ) -> AuthenticatedUser:
     """Dependency that verifies the incoming authorization credential and returns AuthenticatedUser.
@@ -66,6 +104,18 @@ def get_current_user(
         HTTPException(401): If token is missing, invalid, or expired.
         HTTPException(403): If dev auth is attempted when forbidden.
     """
+    if settings.USE_FIREBASE_EMULATORS:
+        client_host = request.client.host if request.client else ""
+        try:
+            is_loopback_client = ipaddress.ip_address(client_host).is_loopback
+        except ValueError:
+            is_loopback_client = client_host.lower() == "localhost"
+        if not is_loopback_client:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Firebase emulator authentication is available only to local clients.",
+            )
+
     if credentials is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -74,6 +124,29 @@ def get_current_user(
         )
 
     token = credentials.credentials.strip()
+
+    if settings.USE_FIREBASE_EMULATORS:
+        try:
+            claims = verify_emulator_firebase_token(token)
+        except Exception:
+            logger.warning("Local Firebase emulator token validation failed.")
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Authentication failed due to token verification error.",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+        user_id = claims.get("uid") or claims.get("user_id") or claims.get("sub")
+        if not user_id:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Verified token did not contain a valid user identity claim.",
+            )
+        return AuthenticatedUser(
+            user_id=user_id,
+            email=claims.get("email"),
+            auth_provider="firebase_emulator",
+            is_dev=False,
+        )
 
     # ---------------------------------------------------------
     # Development-Only Authentication Fallback

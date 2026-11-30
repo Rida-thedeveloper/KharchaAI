@@ -6,10 +6,16 @@ and executes deterministic financial reconciliation.
 """
 
 import base64
+import io
 import json
 import logging
+import re
+import unicodedata
+from math import ceil
 from decimal import Decimal, InvalidOperation
 from typing import Any, Dict, List, Optional
+
+from PIL import Image, ImageOps
 
 from groq import APIConnectionError, APIStatusError, Groq, GroqError, RateLimitError
 
@@ -24,53 +30,70 @@ from app.services.storage_service import BaseStorageService, storage_service
 
 logger = logging.getLogger("kharcha.services.receipt_extraction")
 
-RECEIPT_EXTRACTION_SYSTEM_PROMPT = """You are KharchaAI's Receipt & Bill Vision Extractor.
-Your job is to read receipt, grocery bill, or utility invoice images and extract structured financial data with strict factual accuracy.
+MAX_OCR_OUTPUT_TOKENS = 700
+LONG_RECEIPT_MIN_HEIGHT = 2000
+LONG_RECEIPT_MIN_ASPECT_RATIO = 2.5
+RECEIPT_CROP_HEIGHT = 1300
+RECEIPT_CROP_OVERLAP = 180
 
-STRICT ACCURACY RULES:
-1. Is it a receipt? First examine if the image is actually a receipt, cash memo, or bill.
-   - If NOT a receipt/bill (e.g. photo of person, food without receipt, pet, blank page, document with no financial transaction), set "is_receipt": false, describe the reason in "rejection_reason", set "overall_confidence": 0.0, and leave financial fields null.
-2. Grounded Extracted Fields:
-   - "merchant_name": Store, supermarket, utility company, or vendor name as printed. If unreadable, set null.
-   - "receipt_date": Transaction or billing date as printed (e.g., "2026-11-25" or "25/11/2026"). If unreadable, set null.
-   - "currency": ONLY if clearly printed on the receipt (e.g. "PKR", "Rs", "Rs.", "USD", "$"). Do NOT guess PKR unless printed. If unstated, set null.
-   - "subtotal": Numerical subtotal before tax/discount. If absent or unreadable, set null.
-   - "tax": Numerical tax, GST, or VAT amount. If absent, set null.
-   - "discount": Numerical discount applied. If absent, set null.
-   - "grand_total": Total amount payable or paid. If unreadable, set null.
-   - "payment_method": "cash", "credit_card", "debit_card", "easypaisa", "jazzcash", or other only if visible on receipt. If not visible, set null.
-   - "notes": Any invoice number, register ID, or relevant notes.
-3. Line Items: Extract each purchased line item:
-   - "name": Original item name/description as printed. Do NOT translate or invent.
-   - "quantity": Number or weight (e.g., 2.0 or 1.5). Set null if unclear.
-   - "unit_price": Numerical price per unit. Set null if unclear.
-   - "line_total": Numerical total for that line item. Set null if unclear.
-   - "confidence": Float score between 0.0 and 1.0 for this item.
-4. Confidence & Warnings:
-   - "overall_confidence": Float between 0.0 (unreadable) and 1.0 (perfect clarity).
-   - "warnings": List of strings if the receipt is blurry, partially cropped, crumpled, or values are ambiguous.
-5. NEVER invent, estimate, or hallucinate numbers or missing fields. If a field cannot be seen clearly, output null.
+RECEIPT_EXTRACTION_SYSTEM_PROMPT = """Read this receipt, invoice, utility bill, or handwritten expense slip / parchi. Return ONLY one JSON object, no markdown or prose.
+Understand printed receipts, thermal bills, utility bills (electricity, gas, water), and handwritten expense slips / parchi in English, Urdu script, or Roman Urdu.
+Accept all receipts, bills, and handwritten grocery/expense notes. Set is_receipt: true for any financial receipt, bill, or purchase slip. Set is_receipt: false only for non-financial images with no text or amounts.
+Infer the expense category from: "Groceries", "Electricity", "Gas", "Water", "Fuel & Transport", "Education", "Healthcare", "Home Maintenance", "Entertainment", "Other".
+Preserve item names in clean Roman Urdu or English; never use Hindi or Devanagari script.
+Calculate or extract: subtotal, tax, discount, and grand_total.
+Never guess: use null for unreadable or absent values.
+Schema: {"is_receipt":true,"rejection_reason":null,"category":"Groceries","merchant_name":null,"receipt_date":null,"currency":"PKR","subtotal":null,"tax":null,"discount":null,"grand_total":null,"line_items":[{"name":"","quantity":null,"unit_price":null,"line_total":null,"confidence":0.0}],"payment_method":"Cash","notes":null,"overall_confidence":0.0,"warnings":[]}. Add concise warnings for ambiguity or cropped content."""
 
-Return your analysis strictly as a JSON object matching this structure:
-{
-  "is_receipt": true,
-  "rejection_reason": null,
-  "merchant_name": "...",
-  "receipt_date": "...",
-  "currency": "...",
-  "subtotal": 123.45,
-  "tax": 10.0,
-  "discount": 5.0,
-  "grand_total": 128.45,
-  "line_items": [
-    {"name": "...", "quantity": 1.0, "unit_price": 100.0, "line_total": 100.0, "confidence": 0.95}
-  ],
-  "payment_method": "cash",
-  "notes": "...",
-  "overall_confidence": 0.9,
-  "warnings": []
-}
-"""
+RECEIPT_SUMMARY_PROMPT = """Read this complete receipt and return ONLY JSON, no prose. Do not guess; null if unclear. Preserve original script/text for merchant and notes, including Urdu, Roman Urdu, and English; do not translate. This is the receipt-level pass: return all fields, but set line_items to []. Schema: {"is_receipt":true,"rejection_reason":null,"merchant_name":null,"receipt_date":null,"currency":null,"subtotal":null,"tax":null,"discount":null,"grand_total":null,"line_items":[],"payment_method":null,"notes":null,"overall_confidence":0.0,"warnings":[]}."""
+
+RECEIPT_ITEMS_PROMPT = """Extract every visible purchased line item from this receipt section. Return ONLY JSON, no prose: {"line_items":[{"name":"","quantity":null,"unit_price":null,"line_total":null,"confidence":0.0}],"overall_confidence":0.0,"warnings":[]}. Preserve each item name in clean Roman Urdu or English; never use Hindi or Devanagari script. Do not include subtotal, tax, or totals as items."""
+
+
+def repair_truncated_json(text: str) -> Optional[dict]:
+    """Attempt to balance unclosed braces/brackets in truncated JSON."""
+    cleaned = text.strip()
+    try:
+        return json.loads(cleaned)
+    except Exception:
+        pass
+
+    in_string = False
+    escape = False
+    for ch in cleaned:
+        if ch == "\\" and not escape:
+            escape = True
+            continue
+        if ch == "\"" and not escape:
+            in_string = not in_string
+        escape = False
+    if in_string:
+        cleaned += "\""
+
+    stack = []
+    for ch in cleaned:
+        if ch in "{[":
+            stack.append(ch)
+        elif ch == "}" and stack and stack[-1] == "{":
+            stack.pop()
+        elif ch == "]" and stack and stack[-1] == "[":
+            stack.pop()
+
+    for ch in reversed(stack):
+        if ch == "{":
+            cleaned += "}"
+        elif ch == "[":
+            cleaned += "]"
+
+    cleaned = re.sub(r",\s*([}\]])", r"\1", cleaned)
+    try:
+        return json.loads(cleaned)
+    except Exception:
+        return None
+
+
+class ReceiptOCRConfigurationError(Exception):
+    """Raised when the server-side OCR provider is not configured."""
 
 
 def _to_decimal(val: Optional[float]) -> Optional[Decimal]:
@@ -193,8 +216,8 @@ class ReceiptExtractionService:
     def groq_client(self) -> Groq:
         """Lazily initialize the Groq client if not provided via dependency injection."""
         if self._groq_client is None:
-            if not settings.GROQ_API_KEY:
-                raise ValueError("GROQ_API_KEY is not configured in environment or settings.")
+            if not settings.GROQ_API_KEY or not settings.GROQ_API_KEY.strip():
+                raise ReceiptOCRConfigurationError("Receipt OCR is not configured on this backend.")
             self._groq_client = Groq(api_key=settings.GROQ_API_KEY)
         return self._groq_client
 
@@ -249,7 +272,20 @@ class ReceiptExtractionService:
         # 4. Perform deterministic financial validation
         validation_result = validate_financials(extracted_data)
 
-        # 5. Format outcome message
+        # payment_method always defaults to "Cash" even from an empty {} model response,
+        # so it is excluded here — only fields that remain None/empty when the model
+        # returns no real content are used as the "unreadable" signal.
+        has_extracted_fields = any((
+            extracted_data.merchant_name,
+            extracted_data.receipt_date,
+            extracted_data.subtotal is not None,
+            extracted_data.grand_total is not None,
+            extracted_data.line_items,
+            extracted_data.notes,
+        ))
+
+        # 5. Format outcome message. A valid but empty JSON object must never be
+        # presented as a successful extraction with blank review fields.
         if not extracted_data.is_receipt:
             status_str = "not_a_receipt"
             message = (
@@ -259,6 +295,9 @@ class ReceiptExtractionService:
         elif extracted_data.overall_confidence < 0.3:
             status_str = "low_confidence"
             message = "Receipt image appears blurry or low quality; extracted information may be incomplete."
+        elif not has_extracted_fields:
+            status_str = "unreadable"
+            message = "Receipt image was scanned, but no readable receipt fields could be detected. Try a clearer or higher-contrast photo."
         elif not validation_result.is_valid:
             status_str = "reconciliation_warning"
             message = "Receipt data extracted successfully, but some mathematical totals do not reconcile."
@@ -290,51 +329,150 @@ class ReceiptExtractionService:
         Returns:
             Validated ReceiptExtractionData instance.
         """
-        # Encode image to base64 data URI
-        b64_img = base64.b64encode(file_bytes).decode("utf-8")
-        data_url = f"data:{content_type};base64,{b64_img}"
-
-        client = self.groq_client
-        model = settings.GROQ_VISION_MODEL
-
-        logger.info("Submitting receipt image to Groq vision model '%s'", model)
-
         try:
-            response = client.chat.completions.create(
-                model=model,
-                messages=[
-                    {
-                        "role": "user",
-                        "content": [
-                            {"type": "text", "text": RECEIPT_EXTRACTION_SYSTEM_PROMPT},
-                            {"type": "image_url", "image_url": {"url": data_url}},
-                        ],
-                    }
-                ],
-                response_format={"type": "json_object"},
-                temperature=0.1,  # Low temperature for strict factual adherence
-                max_completion_tokens=1500,
+            try:
+                image = ImageOps.exif_transpose(Image.open(io.BytesIO(file_bytes))).convert("RGB")
+                width, height = image.size
+            except Exception:
+                # If image cannot be identified by PIL (e.g. test fixture bytes), pass directly
+                return await self._request_receipt_json(
+                    file_bytes, content_type, RECEIPT_EXTRACTION_SYSTEM_PROMPT
+                )
+
+            is_long_receipt = (
+                height >= LONG_RECEIPT_MIN_HEIGHT
+                and height / max(width, 1) >= LONG_RECEIPT_MIN_ASPECT_RATIO
             )
+            if not is_long_receipt:
+                # Normalize resolution for single-pass OCR so it fits easily within vision window and speeds up inference
+                max_dim = 1600
+                if max(width, height) > max_dim:
+                    image.thumbnail((max_dim, max_dim), Image.Resampling.LANCZOS)
+                    file_bytes = self._encode_image(image, "JPEG")
+                    content_type = "image/jpeg"
+                return await self._request_receipt_json(
+                    file_bytes, content_type, RECEIPT_EXTRACTION_SYSTEM_PROMPT
+                )
+            if not is_long_receipt:
+                return await self._request_receipt_json(
+                    file_bytes, content_type, RECEIPT_EXTRACTION_SYSTEM_PROMPT
+                )
 
-            raw_content = response.choices[0].message.content or "{}"
-            logger.debug("Raw Groq vision extraction output: %s", raw_content)
+            logger.info("Using segmented OCR for tall receipt image (%sx%s)", width, height)
+            summary = await self._request_receipt_json(
+                self._encode_image(image, "JPEG"), "image/jpeg", RECEIPT_SUMMARY_PROMPT
+            )
+            if not summary.is_receipt:
+                return summary
 
-            parsed_json = json.loads(raw_content)
-            return self._clean_and_parse_extracted_data(parsed_json)
+            sections = self._crop_receipt_sections(image)
+            extracted_sections: List[ReceiptExtractionData] = []
+            for section in sections:
+                extracted_sections.append(await self._request_receipt_json(
+                    self._encode_image(section, "JPEG"), "image/jpeg", RECEIPT_ITEMS_PROMPT
+                ))
 
-        except (RateLimitError, APIConnectionError, APIStatusError):
-            # Re-raise known Groq SDK operational exceptions for API layer handling
+            summary.line_items = self._merge_overlapping_line_items(
+                [section.line_items for section in extracted_sections]
+            )
+            if extracted_sections:
+                section_confidence = min(item.overall_confidence for item in extracted_sections)
+                summary.overall_confidence = min(summary.overall_confidence, section_confidence)
+                summary.warnings = list(dict.fromkeys(
+                    summary.warnings + [warning for item in extracted_sections for warning in item.warnings]
+                ))
+            return summary
+        except (GroqError, RateLimitError, APIConnectionError, APIStatusError):
             raise
-        except json.JSONDecodeError as exc:
-            logger.error("Failed to decode JSON from Groq vision response: %s", exc)
-            return ReceiptExtractionData(
-                is_receipt=True,
-                overall_confidence=0.1,
-                warnings=[f"Model returned invalid JSON format: {str(exc)}"],
-            )
-        except Exception as exc:
-            logger.error("Unexpected error during receipt vision extraction: %s", exc, exc_info=True)
-            raise GroqError(f"Receipt extraction failed: {str(exc)}") from exc
+        except (OSError, ValueError) as exc:
+            logger.warning("Receipt image could not be prepared for OCR (%s)", type(exc).__name__)
+            raise GroqError("Receipt image could not be processed. Choose a valid image and retry.") from exc
+
+    @staticmethod
+    def _encode_image(image: Image.Image, image_format: str) -> bytes:
+        buffer = io.BytesIO()
+        image.save(buffer, format=image_format, quality=92, optimize=True)
+        return buffer.getvalue()
+
+    @staticmethod
+    def _crop_receipt_sections(image: Image.Image) -> List[Image.Image]:
+        width, height = image.size
+        step = RECEIPT_CROP_HEIGHT - RECEIPT_CROP_OVERLAP
+        section_count = max(1, ceil((height - RECEIPT_CROP_OVERLAP) / step))
+        sections = []
+        for index in range(section_count):
+            top = index * step
+            bottom = min(height, top + RECEIPT_CROP_HEIGHT)
+            if bottom <= top:
+                break
+            sections.append(image.crop((0, top, width, bottom)))
+        return sections
+
+    @staticmethod
+    def _line_item_identity(item: ReceiptLineItem) -> tuple:
+        name = unicodedata.normalize("NFC", item.name).strip().casefold()
+        return (name, item.quantity, item.unit_price, item.line_total)
+
+    @classmethod
+    def _merge_overlapping_line_items(
+        cls, section_items: List[List[ReceiptLineItem]]
+    ) -> List[ReceiptLineItem]:
+        """Remove only identical suffix/prefix items where adjacent crops overlap."""
+        merged: List[ReceiptLineItem] = []
+        previous_keys: List[tuple] = []
+        for items in section_items:
+            current_keys = [cls._line_item_identity(item) for item in items]
+            overlap = 0
+            max_overlap = min(len(previous_keys), len(current_keys))
+            for size in range(max_overlap, 0, -1):
+                if previous_keys[-size:] == current_keys[:size]:
+                    overlap = size
+                    break
+            merged.extend(items[overlap:])
+            previous_keys = current_keys
+        return merged
+
+    async def _request_receipt_json(
+        self, image_bytes: bytes, content_type: str, prompt: str
+    ) -> ReceiptExtractionData:
+        data_url = f"data:{content_type};base64,{base64.b64encode(image_bytes).decode('utf-8')}"
+        response = self.groq_client.chat.completions.create(
+            model=settings.GROQ_VISION_MODEL,
+            messages=[{"role": "user", "content": [
+                {"type": "text", "text": prompt},
+                {"type": "image_url", "image_url": {"url": data_url}},
+            ]}],
+            response_format={"type": "json_object"},
+            temperature=0,
+            max_tokens=MAX_OCR_OUTPUT_TOKENS,
+        )
+        choice = response.choices[0]
+        raw_content = choice.message.content
+        if not isinstance(raw_content, str) or not raw_content.strip():
+            raise GroqError("Groq vision model returned an empty response.")
+
+        parsed_json = None
+        try:
+            parsed_json = json.loads(raw_content)
+        except json.JSONDecodeError:
+            parsed_json = repair_truncated_json(raw_content)
+
+        if getattr(choice, "finish_reason", None) == "length":
+            # If the response was truncated and couldn't yield meaningful financial totals
+            if parsed_json is None or not (parsed_json.get("grand_total") is not None or parsed_json.get("line_items")):
+                raise GroqError("Receipt OCR response was truncated and cannot be reviewed safely.")
+
+        if parsed_json is None:
+            logger.warning("Groq vision model returned incomplete or invalid JSON.")
+            raise GroqError("Receipt OCR returned incomplete JSON and cannot be reviewed safely.")
+
+        if not isinstance(parsed_json, dict):
+            raise GroqError("Receipt OCR returned an invalid JSON object.")
+
+        extracted = self._clean_and_parse_extracted_data(parsed_json)
+        if getattr(choice, "finish_reason", None) == "length":
+            extracted.warnings.append("Receipt was detailed; some lower items may need quick review.")
+        return extracted
 
     def _clean_and_parse_extracted_data(self, raw_data: Dict[str, Any]) -> ReceiptExtractionData:
         """Validate and sanitize raw dictionary returned by the model."""
@@ -386,20 +524,84 @@ class ReceiptExtractionService:
 
         # Currency handling: keep only if explicit string
         currency_raw = raw_data.get("currency")
-        currency = str(currency_raw).strip() if currency_raw else None
+        currency = str(currency_raw).strip() if currency_raw else "PKR"
+
+        # Category inference & sanitization
+        valid_categories = {
+            "Groceries", "Electricity", "Gas", "Water", "Fuel & Transport",
+            "Education", "Healthcare", "Home Maintenance", "Entertainment", "Other"
+        }
+        category = raw_data.get("category")
+        if not category or category not in valid_categories:
+            merchant_lower = (raw_data.get("merchant_name") or "").lower()
+            if any(k in merchant_lower for k in ["lesco", "wapda", "kelectric", "k-electric", "bijli", "electric"]):
+                category = "Electricity"
+            elif any(k in merchant_lower for k in ["sui", "ssgc", "sngpl", "gas"]):
+                category = "Gas"
+            elif any(k in merchant_lower for k in ["pso", "shell", "total", "petrol", "fuel"]):
+                category = "Fuel & Transport"
+            elif any(k in merchant_lower for k in ["pharmacy", "medical", "doctor", "clinic", "hospital", "d-watson"]):
+                category = "Healthcare"
+            elif any(k in merchant_lower for k in ["school", "college", "university", "academy", "books"]):
+                category = "Education"
+            elif any(k in merchant_lower for k in ["water", "sewerage", "wasa"]):
+                category = "Water"
+            else:
+                category = "Groceries"
+
+        subtotal_val = safe_float("subtotal")
+        grand_total_val = safe_float("grand_total")
+        tax_val = safe_float("tax")
+        discount_val = safe_float("discount") or 0.0
+
+        items_total = sum(item.line_total for item in cleaned_items if item.line_total is not None)
+
+        if subtotal_val is None:
+            if items_total > 0:
+                subtotal_val = round(items_total, 2)
+            elif grand_total_val is not None:
+                subtotal_val = round(grand_total_val - (tax_val or 0.0) + discount_val, 2)
+
+        if grand_total_val is None:
+            if subtotal_val is not None:
+                grand_total_val = round(subtotal_val + (tax_val or 0.0) - discount_val, 2)
+            elif items_total > 0:
+                grand_total_val = round(items_total + (tax_val or 0.0) - discount_val, 2)
+
+        if tax_val is None:
+            if grand_total_val is not None and subtotal_val is not None and grand_total_val > subtotal_val:
+                tax_val = round(grand_total_val - subtotal_val + discount_val, 2)
+            else:
+                tax_val = 0.0
+
+        # If no line items but grand total exists, provide a default line item
+        if not cleaned_items and grand_total_val and grand_total_val > 0:
+            default_item_name = raw_data.get("merchant_name") or f"{category} Expense"
+            cleaned_items.append(
+                ReceiptLineItem(
+                    name=default_item_name,
+                    quantity=1.0,
+                    unit_price=grand_total_val,
+                    line_total=grand_total_val,
+                    confidence=conf,
+                )
+            )
+            if subtotal_val is None:
+                subtotal_val = grand_total_val
 
         return ReceiptExtractionData(
             is_receipt=is_receipt,
             rejection_reason=rejection_reason,
+            category=category,
             merchant_name=raw_data.get("merchant_name"),
             receipt_date=raw_data.get("receipt_date"),
             currency=currency,
-            subtotal=safe_float("subtotal"),
-            tax=safe_float("tax"),
-            discount=safe_float("discount"),
-            grand_total=safe_float("grand_total"),
+            subtotal=subtotal_val,
+            tax=tax_val,
+            discount=discount_val,
+            grand_total=grand_total_val,
             line_items=cleaned_items,
-            payment_method=raw_data.get("payment_method"),
+            payment_method=raw_data.get("payment_method") or "Cash",
             notes=raw_data.get("notes"),
             overall_confidence=conf,
             warnings=warnings,

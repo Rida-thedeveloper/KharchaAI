@@ -6,10 +6,14 @@ architected for seamless swapping with Google Cloud Storage in production.
 """
 
 import os
+import posixpath
 import uuid
 from abc import ABC, abstractmethod
 from datetime import datetime, timezone
 from typing import Any, Dict, Optional
+
+from google.api_core.exceptions import NotFound
+from google.cloud import storage
 
 from app.core.config import settings
 
@@ -205,5 +209,160 @@ class LocalStorageService(BaseStorageService):
             return False
 
 
-# Global default storage service instance
-storage_service: BaseStorageService = LocalStorageService()
+class GoogleCloudStorageService(BaseStorageService):
+    """Private, user-scoped receipt storage backed by GCS and ADC."""
+
+    _MIME_BY_EXTENSION = {
+        ".jpg": "image/jpeg",
+        ".jpeg": "image/jpeg",
+        ".png": "image/png",
+        ".webp": "image/webp",
+        ".pdf": "application/pdf",
+    }
+
+    def __init__(self, bucket_name: str, client=None):
+        if not bucket_name or not bucket_name.strip():
+            raise ValueError("GCS_BUCKET_NAME is required when receipt storage uses GCS")
+        self.bucket_name = bucket_name.strip()
+        self._client = client
+
+    def _bucket(self):
+        # Creating the client without explicit credentials uses ADC. Cloud Run supplies
+        # credentials through its configured service identity.
+        if self._client is None:
+            self._client = storage.Client()
+        return self._client.bucket(self.bucket_name)
+
+    @staticmethod
+    def _clean_user_id(user_id: str) -> str:
+        cleaned = posixpath.basename((user_id or "").strip().replace("\\", "/"))
+        return cleaned if cleaned and cleaned not in {".", ".."} else "default_user"
+
+    @classmethod
+    def _reference_parts(cls, storage_ref: str, user_id: str):
+        normalized = (storage_ref or "").replace("\\", "/")
+        parts = normalized.split("/")
+        if len(parts) != 2:
+            return None
+        ref_user, filename = parts
+        if (
+            ref_user != cls._clean_user_id(user_id)
+            or not filename
+            or filename in {".", ".."}
+            or posixpath.basename(filename) != filename
+        ):
+            return None
+        return ref_user, filename
+
+    @classmethod
+    def _safe_upload_id(cls, upload_id: str) -> Optional[str]:
+        clean_id = (upload_id or "").strip()
+        if not clean_id or clean_id in {".", ".."} or posixpath.basename(clean_id) != clean_id or "\\" in clean_id:
+            return None
+        return clean_id
+
+    @classmethod
+    def _extension(cls, filename: str, content_type: str) -> str:
+        safe_name = (filename or "").replace("\\", "/").rsplit("/", 1)[-1]
+        extension = posixpath.splitext(safe_name)[1].lower()
+        if extension == ".jpeg":
+            return ".jpg"
+        if extension in cls._MIME_BY_EXTENSION:
+            return extension
+        return next(
+            (ext for ext, mime in cls._MIME_BY_EXTENSION.items() if mime == content_type),
+            ".bin",
+        )
+
+    def save_file(
+        self,
+        file_bytes: bytes,
+        original_filename: str,
+        content_type: str,
+        user_id: str,
+    ) -> Dict[str, Any]:
+        clean_user = self._clean_user_id(user_id)
+        upload_id = str(uuid.uuid4())
+        extension = self._extension(original_filename, content_type)
+        filename = f"{upload_id}{extension}"
+        storage_ref = f"{clean_user}/{filename}"
+        safe_original_name = (original_filename or filename).replace("\\", "/").rsplit("/", 1)[-1]
+        timestamp = datetime.now(timezone.utc).isoformat()
+
+        blob = self._bucket().blob(storage_ref)
+        blob.metadata = {"owner_uid": clean_user, "original_filename": safe_original_name}
+        blob.upload_from_string(file_bytes, content_type=content_type, if_generation_match=0)
+
+        return {
+            "upload_id": upload_id,
+            "storage_ref": storage_ref,
+            "original_filename": safe_original_name,
+            "content_type": content_type,
+            "file_size_bytes": len(file_bytes),
+            "upload_timestamp": timestamp,
+            "status": "uploaded",
+        }
+
+    def get_file(self, storage_ref: str, user_id: str) -> Optional[bytes]:
+        parts = self._reference_parts(storage_ref, user_id)
+        if parts is None:
+            return None
+        ref_user, filename = parts
+        blob = self._bucket().blob(f"{ref_user}/{filename}")
+        try:
+            if not blob.exists():
+                return None
+            return blob.download_as_bytes()
+        except NotFound:
+            return None
+
+    def get_file_by_upload_id(self, upload_id: str, user_id: str) -> Optional[Dict[str, Any]]:
+        clean_id = self._safe_upload_id(upload_id)
+        if clean_id is None:
+            return None
+        clean_user = self._clean_user_id(user_id)
+        prefix = f"{clean_user}/{clean_id}"
+        for blob in self._bucket().list_blobs(prefix=prefix):
+            filename = posixpath.basename(blob.name)
+            extension = posixpath.splitext(filename)[1].lower()
+            if filename != f"{clean_id}{extension}" or extension not in self._MIME_BY_EXTENSION:
+                continue
+            try:
+                file_bytes = blob.download_as_bytes()
+            except NotFound:
+                return None
+            return {
+                "file_bytes": file_bytes,
+                "filename": filename,
+                "content_type": blob.content_type or self._MIME_BY_EXTENSION[extension],
+                "storage_ref": f"{clean_user}/{filename}",
+            }
+        return None
+
+    def delete_file(self, storage_ref: str, user_id: str) -> bool:
+        parts = self._reference_parts(storage_ref, user_id)
+        if parts is None:
+            return False
+        ref_user, filename = parts
+        blob = self._bucket().blob(f"{ref_user}/{filename}")
+        try:
+            if not blob.exists():
+                return False
+            blob.delete()
+            return True
+        except NotFound:
+            return False
+
+
+def create_storage_service(config=settings, client=None) -> BaseStorageService:
+    """Choose local storage for development or GCS for persistent production storage."""
+    backend = config.RECEIPT_STORAGE_BACKEND
+    if backend == "local":
+        return LocalStorageService(base_dir=config.UPLOAD_DIR)
+    if backend == "gcs":
+        return GoogleCloudStorageService(config.GCS_BUCKET_NAME, client=client)
+    raise ValueError("RECEIPT_STORAGE_BACKEND must be either 'local' or 'gcs'")
+
+
+# Local filesystem storage remains the safe development default.
+storage_service: BaseStorageService = create_storage_service()

@@ -1,17 +1,21 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Transaction } from '../types';
 import { COLORS, SPACING, RADIUS, TYPOGRAPHY, SHADOWS } from '../theme/tokens';
 
 interface TransactionRowProps {
   transaction: Transaction;
-  onPress?: (tx: Transaction) => void;
+  onEdit?: (tx: Transaction) => void;
+  onDelete?: (tx: Transaction) => void;
+  deleting?: boolean;
 }
 
 export const TransactionRow: React.FC<TransactionRowProps> = ({
   transaction,
-  onPress,
+  onEdit,
+  onDelete,
+  deleting = false,
 }) => {
   const getCategoryIcon = (category: string): keyof typeof Ionicons.glyphMap => {
     switch (category) {
@@ -56,11 +60,7 @@ export const TransactionRow: React.FC<TransactionRowProps> = ({
   };
 
   return (
-    <TouchableOpacity
-      style={[styles.rowCard, SHADOWS.subtle]}
-      onPress={() => onPress && onPress(transaction)}
-      activeOpacity={0.75}
-    >
+    <View style={[styles.rowCard, SHADOWS.subtle]}>
       <View style={styles.iconCircle}>
         <Ionicons
           name={getCategoryIcon(transaction.category)}
@@ -91,7 +91,15 @@ export const TransactionRow: React.FC<TransactionRowProps> = ({
           - Rs. {transaction.amount.toLocaleString()}
         </Text>
       </View>
-    </TouchableOpacity>
+      <View style={styles.actions}>
+        {onEdit && <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Edit ${transaction.title}`} style={styles.actionButton} onPress={() => onEdit(transaction)}>
+          <Ionicons name="create-outline" size={18} color={COLORS.royalBlue} />
+        </TouchableOpacity>}
+        {onDelete && <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Delete ${transaction.title}`} style={styles.actionButton} onPress={() => onDelete(transaction)} disabled={deleting}>
+          {deleting ? <ActivityIndicator size="small" color={COLORS.danger} /> : <Ionicons name="trash-outline" size={17} color={COLORS.danger} />}
+        </TouchableOpacity>}
+      </View>
+    </View>
   );
 };
 
@@ -149,6 +157,8 @@ const styles = StyleSheet.create({
   amountCol: {
     alignItems: 'flex-end',
   },
+  actions: { flexDirection: 'row', marginLeft: SPACING.xs },
+  actionButton: { minWidth: 32, minHeight: 38, alignItems: 'center', justifyContent: 'center' },
   amountText: {
     fontSize: TYPOGRAPHY.fontSizes.callout + 1,
     fontWeight: TYPOGRAPHY.fontWeights.bold,

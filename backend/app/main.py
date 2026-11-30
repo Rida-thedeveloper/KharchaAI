@@ -54,11 +54,25 @@ def root():
 # CORS headers on unhandled 500 responses as well as normal API responses.
 # Expo native requests do not use browser CORS. Production web origins must be
 # explicitly added here; never combine wildcard origins with credentials.
-app = CORSMiddleware(
-    app=app,
-    allow_origins=[],
-    allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$",
-    allow_credentials=False,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+def configure_cors(application, allowed_origins=None):
+    """Apply exact configured origins plus loopback-only origins for local development."""
+    return CORSMiddleware(
+        app=application,
+        allow_origins=settings.cors_allowed_origins if allowed_origins is None else allowed_origins,
+        allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$",
+        allow_credentials=False,
+        allow_methods=["*"],
+        allow_headers=["*"],
+        expose_headers=[
+            "Retry-After",
+            "X-RateLimit-Limit-Requests",
+            "X-RateLimit-Remaining-Requests",
+            "X-RateLimit-Reset-Requests",
+            "X-RateLimit-Limit-Tokens",
+            "X-RateLimit-Remaining-Tokens",
+            "X-RateLimit-Reset-Tokens",
+        ],
+    )
+
+
+app = configure_cors(app)

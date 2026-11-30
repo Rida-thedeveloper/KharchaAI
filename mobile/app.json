@@ -9,6 +9,22 @@
       "android",
       "web"
     ],
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow KharchaAI to select a receipt image.",
+          "cameraPermission": "Allow KharchaAI to capture a receipt image.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Allow KharchaAI to record a spoken expense."
+        }
+      ]
+    ],
     "web": {
       "bundler": "metro"
     },

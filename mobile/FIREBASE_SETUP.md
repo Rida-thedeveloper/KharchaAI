@@ -1,5 +1,7 @@
 # Firebase Authentication setup
 
+For isolated local Auth and Firestore Emulator setup, see the repository's `FIREBASE_EMULATOR_SETUP.md`.
+
 Firebase sign-in code is ready, but this repository does not contain project-specific Firebase client configuration. Until the values below are added, the app intentionally stays on the sign-in screen and blocks financial screens and protected API requests.
 
 ## Configure the Firebase project

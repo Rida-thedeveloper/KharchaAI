@@ -46,8 +46,8 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
 
   const handleSubmit = async () => {
     if (saving) return;
-    const numAmount = parseFloat(amount.replace(/[^0-9]/g, ''));
-    if (!title.trim() || isNaN(numAmount) || numAmount <= 0) {
+    const numAmount = Number(amount.replace(/,/g, '').trim());
+    if (!title.trim() || !Number.isFinite(numAmount) || numAmount <= 0) {
       return;
     }
 
@@ -100,7 +100,7 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
                   style={styles.amountInput}
                   placeholder="0"
                   placeholderTextColor={COLORS.charcoalLight}
-                  keyboardType="numeric"
+                  keyboardType="decimal-pad"
                   value={amount}
                   onChangeText={setAmount}
                 />

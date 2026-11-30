@@ -34,6 +34,7 @@ class ReceiptExtractionData(BaseModel):
 
     is_receipt: bool = Field(default=True, description="Whether the uploaded image is genuinely a receipt or bill.")
     rejection_reason: Optional[str] = Field(default=None, description="Reason if image is determined not to be a receipt.")
+    category: Optional[str] = Field(default="Groceries", description="Detected expense category (e.g. Groceries, Electricity, Fuel & Transport, etc.).")
     merchant_name: Optional[str] = Field(default=None, description="Store, shop, vendor, or biller name.")
     receipt_date: Optional[str] = Field(default=None, description="Transaction date as printed or in ISO format.")
     currency: Optional[str] = Field(default=None, description="Currency symbol/code explicitly printed (e.g. PKR, Rs, USD).")

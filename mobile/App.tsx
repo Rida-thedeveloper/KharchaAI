@@ -15,8 +15,9 @@ import {
 // Shared Components
 import { Header } from './src/components/Header';
 import { BottomNav, NavTab } from './src/components/BottomNav';
-import { VoiceModal } from './src/components/VoiceModal';
+import { VoiceModal, type VoiceExpenseSaveInput } from './src/components/VoiceModal';
 import { AddExpenseModal } from './src/components/AddExpenseModal';
+import { EditExpenseModal } from './src/components/EditExpenseModal';
 
 // Screens
 import { HomeScreen } from './src/screens/HomeScreen';
@@ -27,8 +28,36 @@ import { InsightsScreen } from './src/screens/InsightsScreen';
 import { SettingsScreen } from './src/screens/SettingsScreen';
 import { AuthProvider, useAuth } from './src/auth/AuthContext';
 import { AuthScreen } from './src/screens/AuthScreen';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { apiClient, ApiError } from './src/services/apiClient';
-import type { Expense, ExpenseCreate, MonthlyExpenseSummary, Budget, BudgetCreate, BudgetStatus, ExpenseCategory as ApiExpenseCategory } from './src/types/api';
+import type {
+  Expense,
+  ExpenseCreate,
+  ExpenseUpdate,
+  MonthlyExpenseSummary,
+  Budget,
+  BudgetCreate,
+  BudgetStatus,
+  ExpenseCategory as ApiExpenseCategory,
+  ReceiptConfirmationRequest,
+  ReceiptConfirmationResponse,
+  ApiGroceryItem,
+  ApiGroceryItemCreate,
+  ApiGroceryItemUpdate,
+} from './src/types/api';
+
+function toUiGroceryItem(apiItem: ApiGroceryItem): GroceryItem {
+  return {
+    id: apiItem.item_id,
+    name: apiItem.name,
+    urduName: apiItem.urdu_name ?? undefined,
+    quantity: `${apiItem.quantity} ${apiItem.unit}`.trim(),
+    estimatedPrice: apiItem.price,
+    isEssential: apiItem.is_essential ?? true,
+    checked: apiItem.checked ?? false,
+    category: apiItem.category ?? 'Pantry',
+  };
+}
 
 function toTransaction(expense: Expense): Transaction {
   const categoryMap: Record<ApiExpenseCategory, Transaction['category']> = {
@@ -145,6 +174,9 @@ function AuthenticatedApp({ user, onSignOut }: AuthenticatedAppProps) {
   const [isScanActive, setIsScanActive] = useState(false);
   const [isVoiceModalOpen, setIsVoiceModalOpen] = useState(false);
   const [isAddExpenseModalOpen, setIsAddExpenseModalOpen] = useState(false);
+  const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
+  const [editLoading, setEditLoading] = useState(false);
+  const [expenseDeletingId, setExpenseDeletingId] = useState<string | null>(null);
 
   // Protected financial data is loaded only after Firebase has supplied the signed-in user.
   const [summary, setSummary] = useState<MonthlyExpenseSummary | null>(null);
@@ -172,6 +204,7 @@ function AuthenticatedApp({ user, onSignOut }: AuthenticatedAppProps) {
       apiClient.get<BudgetStatus>('analytics/budget-status', { query: { month, year } }),
       apiClient.get<Expense[]>('expenses', { query: { limit: 200 } }),
       apiClient.get<Budget[]>('budgets', { query: { month, year } }),
+      apiClient.get<ApiGroceryItem[]>('groceries', { query: { limit: 100 } }),
     ]);
     const errorMessage = (index: number) => {
       const result = results[index];
@@ -188,6 +221,50 @@ function AuthenticatedApp({ user, onSignOut }: AuthenticatedAppProps) {
     else setBudgetStatus(null);
     if (results[2].status === 'fulfilled') setTransactions(results[2].value.map(toTransaction));
     if (results[3].status === 'fulfilled') setBudgets(results[3].value);
+
+    // Sync Grocery Items directly from database
+    if (results[4].status === 'fulfilled') {
+      const dbGroceries = results[4].value;
+      if (dbGroceries.length > 0) {
+        setGroceryItems(dbGroceries.map(toUiGroceryItem));
+      } else {
+        // Check if user has already seeded
+        const seedKey = `kharcha_groceries_seeded_${user.uid}`;
+        try {
+          const alreadySeeded = await AsyncStorage.getItem(seedKey);
+          if (!alreadySeeded) {
+            await AsyncStorage.setItem(seedKey, 'true');
+            // Seed initial items directly into Firestore so they exist in database
+            const createdItems: GroceryItem[] = [];
+            for (const initItem of INITIAL_GROCERY_ITEMS) {
+              const numMatch = initItem.quantity.match(/^([\d.]+)\s*(.*)$/);
+              const qtyNum = numMatch ? parseFloat(numMatch[1]) || 1.0 : 1.0;
+              const unitStr = numMatch && numMatch[2] ? numMatch[2].trim() : 'pack';
+              try {
+                const created = await apiClient.post<ApiGroceryItem, ApiGroceryItemCreate>('groceries', {
+                  name: initItem.name,
+                  urdu_name: initItem.urduName ?? null,
+                  quantity: qtyNum,
+                  unit: unitStr,
+                  price: initItem.estimatedPrice,
+                  category: initItem.category,
+                  is_essential: initItem.isEssential,
+                  checked: initItem.checked,
+                });
+                createdItems.push(toUiGroceryItem(created));
+              } catch (_) {}
+            }
+            if (createdItems.length > 0) {
+              setGroceryItems(createdItems);
+            }
+          } else {
+            setGroceryItems([]);
+          }
+        } catch (_) {
+          setGroceryItems([]);
+        }
+      }
+    }
     setFinancialLoading(false);
   }, []);
 
@@ -215,6 +292,75 @@ function AuthenticatedApp({ user, onSignOut }: AuthenticatedAppProps) {
       throw error;
     } finally {
       setExpenseSaving(false);
+    }
+  };
+
+  const handleConfirmReceipt = async (uploadId: string, payload: ReceiptConfirmationRequest) => {
+    const saved = await apiClient.post<ReceiptConfirmationResponse, ReceiptConfirmationRequest>(
+      `receipts/${encodeURIComponent(uploadId)}/confirm`,
+      payload,
+    );
+    // Optimistically add to transaction list so StatCard and list reflect it immediately
+    const categoryMap: Record<string, Transaction['category']> = {
+      Groceries: 'groceries', Electricity: 'electricity', Gas: 'gas', Water: 'water',
+      'Fuel & Transport': 'transport', Education: 'education', Healthcare: 'healthcare',
+      'Home Maintenance': 'other', Entertainment: 'other', Other: 'other',
+    };
+    const receiptTx: Transaction = {
+      id: saved.expense_id,
+      title: payload.merchant_name || `${payload.category} Receipt`,
+      category: categoryMap[payload.category] || 'other',
+      amount: saved.amount,
+      date: new Date().toLocaleDateString(),
+      source: 'receipt',
+      merchant: saved.merchant ?? undefined,
+      notes: payload.notes ?? undefined,
+    };
+    setTransactions((prev) => [receiptTx, ...prev]);
+    void loadFinancialData(false);
+    setIsScanActive(false);
+    setCurrentTab('transactions');
+    showAppAlert('Receipt expense saved', `Rs. ${saved.amount.toFixed(2)} was added to your transactions.`);
+  };
+
+  const handleOpenEditExpense = async (transaction: Transaction) => {
+    if (editLoading || expenseSaving || expenseDeletingId) return;
+    setEditLoading(true);
+    try {
+      const expense = await apiClient.get<Expense>(`expenses/${encodeURIComponent(transaction.id)}`);
+      setEditingExpense(expense);
+    } catch (error) {
+      showAppAlert('Expense unavailable', error instanceof ApiError ? error.message : 'Could not load this expense. Please try again.');
+    } finally {
+      setEditLoading(false);
+    }
+  };
+
+  const handleUpdateExpense = async (payload: ExpenseUpdate) => {
+    if (!editingExpense || expenseSaving) return;
+    setExpenseSaving(true);
+    try {
+      const updated = await apiClient.patch<Expense, ExpenseUpdate>(
+        `expenses/${encodeURIComponent(editingExpense.expense_id)}`,
+        payload,
+      );
+      setTransactions((current) => current.map((tx) => tx.id === updated.expense_id ? toTransaction(updated) : tx));
+      setEditingExpense(null);
+      await loadFinancialData(false);
+    } finally {
+      setExpenseSaving(false);
+    }
+  };
+
+  const handleDeleteExpense = async (transaction: Transaction) => {
+    if (expenseDeletingId || expenseSaving) return;
+    setExpenseDeletingId(transaction.id);
+    try {
+      await apiClient.delete<void>(`expenses/${encodeURIComponent(transaction.id)}`);
+      setTransactions((current) => current.filter((tx) => tx.id !== transaction.id));
+      await loadFinancialData(false);
+    } finally {
+      setExpenseDeletingId(null);
     }
   };
 
@@ -267,49 +413,94 @@ function AuthenticatedApp({ user, onSignOut }: AuthenticatedAppProps) {
     }
   };
 
-  // Add Transaction Handler
-  const handleAddTransaction = (newTx: Partial<Transaction>) => {
-    const created: Transaction = {
-      id: `tx-${Date.now()}`,
-      title: newTx.title || 'General Expense',
-      category: newTx.category || 'other',
-      amount: newTx.amount || 0,
-      date: newTx.date || 'Today',
-      time: 'Just now',
-      source: newTx.source || 'manual',
-      merchant: newTx.merchant,
-      notes: newTx.notes,
-      isUnusual: newTx.isUnusual || false,
-    };
-
-    // Voice and receipt flows are not connected to the backend in this phase.
-    // Keep their existing demo behavior out of the authenticated expense list.
-    showAppAlert(
-      'Expense Logged',
-      `Rs. ${created.amount.toLocaleString()} added under ${created.title}.`,
-      [{ text: 'OK' }]
-    );
+  const handleAddVoiceExpense = async (voiceExpense: VoiceExpenseSaveInput) => {
+    if (expenseSaving) return;
+    setExpenseSaving(true);
+    try {
+      const created = await apiClient.post<Expense, ExpenseCreate>('expenses', {
+        title: voiceExpense.title,
+        amount: voiceExpense.amount,
+        user_id: user.uid,
+        category: voiceExpense.category,
+        merchant: voiceExpense.merchant,
+        notes: null,
+        source: 'voice',
+        payment_method: 'Cash',
+      });
+      // Optimistically prepend so transactions list and StatCard update immediately
+      setTransactions((prev) => [toTransaction(created), ...prev]);
+      void loadFinancialData(false);
+      showAppAlert('Voice expense saved', `Rs. ${created.amount.toLocaleString()} added under ${created.category}.`);
+    } finally {
+      setExpenseSaving(false);
+    }
   };
 
-  // Toggle Grocery Item Checked
-  const handleToggleGrocery = (id: string) => {
+  // Toggle Grocery Item Checked in Database
+  const handleToggleGrocery = async (id: string) => {
+    const item = groceryItems.find((it) => it.id === id);
+    if (!item) return;
+    const newChecked = !item.checked;
     setGroceryItems((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, checked: !item.checked } : item))
+      prev.map((it) => (it.id === id ? { ...it, checked: newChecked } : it))
     );
+    try {
+      await apiClient.patch<ApiGroceryItem, ApiGroceryItemUpdate>(
+        `groceries/${encodeURIComponent(id)}`,
+        { checked: newChecked }
+      );
+    } catch (err) {
+      console.warn('Failed to update grocery item in database:', err);
+    }
   };
 
-  // Add Grocery Item
-  const handleAddGrocery = (item: Partial<GroceryItem>) => {
-    const newItem: GroceryItem = {
-      id: `g-${Date.now()}`,
-      name: item.name || 'Grocery Item',
-      quantity: item.quantity || '1 pack',
-      estimatedPrice: item.estimatedPrice || 500,
-      isEssential: item.isEssential ?? true,
-      checked: false,
-      category: item.category || 'Pantry',
-    };
-    setGroceryItems((prev) => [newItem, ...prev]);
+  // Add Grocery Item to Database
+  const handleAddGrocery = async (item: Partial<GroceryItem>) => {
+    const name = item.name?.trim() || 'Grocery Item';
+    const rawQty = item.quantity?.trim() || '1 pack';
+    const numMatch = rawQty.match(/^([\d.]+)\s*(.*)$/);
+    const qtyNum = numMatch ? parseFloat(numMatch[1]) || 1.0 : 1.0;
+    const unitStr = numMatch && numMatch[2] ? numMatch[2].trim() : 'pack';
+    const priceVal = item.estimatedPrice || 500;
+    const categoryVal = item.category || 'Pantry';
+    const isEssentialVal = item.isEssential ?? true;
+
+    try {
+      const created = await apiClient.post<ApiGroceryItem, ApiGroceryItemCreate>('groceries', {
+        name,
+        urdu_name: item.urduName ?? null,
+        quantity: qtyNum,
+        unit: unitStr,
+        price: priceVal,
+        category: categoryVal,
+        is_essential: isEssentialVal,
+        checked: false,
+      });
+      setGroceryItems((prev) => [toUiGroceryItem(created), ...prev]);
+    } catch (err) {
+      console.warn('Failed to save grocery item to database:', err);
+      // Fallback local
+      const fallbackItem: GroceryItem = {
+        id: `g-${Date.now()}`,
+        name,
+        quantity: rawQty,
+        estimatedPrice: priceVal,
+        isEssential: isEssentialVal,
+        checked: false,
+        category: categoryVal,
+      };
+      setGroceryItems((prev) => [fallbackItem, ...prev]);
+    }
+  };
+
+  // Delete Grocery Item permanently from Database
+  const handleDeleteGrocery = async (id: string) => {
+    setGroceryItems((prev) => prev.filter((item) => item.id !== id));
+    try {
+      await apiClient.delete<void>(`groceries/${encodeURIComponent(id)}`);
+    } catch (err) {
+      console.warn('Failed to delete grocery item from database:', err);
+    }
   };
 
   // Screen Title for Header
@@ -364,11 +555,7 @@ function AuthenticatedApp({ user, onSignOut }: AuthenticatedAppProps) {
       <View style={styles.contentContainer}>
         {isScanActive ? (
           <ScanScreen
-            onAddTransaction={(tx) => {
-              handleAddTransaction(tx);
-              setIsScanActive(false);
-              setCurrentTab('transactions');
-            }}
+            onConfirmReceipt={handleConfirmReceipt}
             onOpenVoice={() => setIsVoiceModalOpen(true)}
           />
         ) : (
@@ -396,6 +583,9 @@ function AuthenticatedApp({ user, onSignOut }: AuthenticatedAppProps) {
                 error={expensesError}
                 onRetry={() => void loadFinancialData()}
                 onOpenAddExpense={() => setIsAddExpenseModalOpen(true)}
+                onEditExpense={(transaction) => void handleOpenEditExpense(transaction)}
+                onDeleteExpense={handleDeleteExpense}
+                deletingExpenseId={expenseDeletingId}
               />
             )}
 
@@ -404,6 +594,9 @@ function AuthenticatedApp({ user, onSignOut }: AuthenticatedAppProps) {
                 groceryItems={groceryItems}
                 onToggleItem={handleToggleGrocery}
                 onAddItem={handleAddGrocery}
+                onDeleteItem={handleDeleteGrocery}
+                groceryBudget={budgets.find((b) => b.category === 'Groceries')?.monthly_limit}
+                actualSpent={summary?.category_breakdown?.['Groceries']?.amount_pkr}
               />
             )}
 
@@ -411,6 +604,7 @@ function AuthenticatedApp({ user, onSignOut }: AuthenticatedAppProps) {
               <InsightsScreen
                 summary={summary}
                 budgetStatus={budgetStatus}
+                transactions={transactions}
                 dataLoading={financialLoading}
                 dataError={dashboardError ?? budgetsError}
                 onRetryData={() => void loadFinancialData()}
@@ -451,7 +645,7 @@ function AuthenticatedApp({ user, onSignOut }: AuthenticatedAppProps) {
       <VoiceModal
         visible={isVoiceModalOpen}
         onClose={() => setIsVoiceModalOpen(false)}
-        onAddTransaction={handleAddTransaction}
+        onAddTransaction={handleAddVoiceExpense}
       />
 
       {/* Add Expense Modal */}
@@ -460,6 +654,12 @@ function AuthenticatedApp({ user, onSignOut }: AuthenticatedAppProps) {
         onClose={() => setIsAddExpenseModalOpen(false)}
         onAddTransaction={handleAddExpense}
         saving={expenseSaving}
+      />
+      <EditExpenseModal
+        expense={editingExpense}
+        saving={expenseSaving}
+        onClose={() => { if (!expenseSaving) setEditingExpense(null); }}
+        onSave={handleUpdateExpense}
       />
     </SafeAreaView>
   );

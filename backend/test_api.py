@@ -132,6 +132,10 @@ def setup_mock_repositories():
 
     def mock_list_expenses(user_id, start_date=None, end_date=None, category=None, limit=50):
         res = [e for e in store.expenses.values() if e.user_id == user_id]
+        if start_date:
+            res = [e for e in res if e.expense_date >= start_date]
+        if end_date:
+            res = [e for e in res if e.expense_date <= end_date]
         if category:
             cat_val = category.value if hasattr(category, "value") else str(category)
             res = [e for e in res if (e.category.value if hasattr(e.category, "value") else str(e.category)) == cat_val]
@@ -413,6 +417,9 @@ class TestKharchaAIApi(unittest.TestCase):
         # 7. User A deletes expense
         del_res = self.client.delete(f"/api/v1/expenses/{expense_id}", headers=self.user_a_header)
         self.assertEqual(del_res.status_code, 204)
+        deleted_list = self.client.get("/api/v1/expenses", headers=self.user_a_header)
+        self.assertEqual(deleted_list.status_code, 200)
+        self.assertEqual(deleted_list.json(), [])
 
     def test_validation_errors(self):
         # Negative amount rejected
@@ -430,6 +437,20 @@ class TestKharchaAIApi(unittest.TestCase):
             json={"title": "Test", "amount": 100.555, "user_id": "user_a"},
         )
         self.assertEqual(prec_res.status_code, 422)
+
+        # Missing amount and invalid date are rejected by request validation.
+        missing_res = self.client.post(
+            "/api/v1/expenses",
+            headers=self.user_a_header,
+            json={"title": "Missing amount", "category": "Groceries"},
+        )
+        self.assertEqual(missing_res.status_code, 422)
+        date_res = self.client.post(
+            "/api/v1/expenses",
+            headers=self.user_a_header,
+            json={"title": "Invalid date", "amount": 100, "expense_date": "not-a-date"},
+        )
+        self.assertEqual(date_res.status_code, 422)
 
     def test_budget_endpoints(self):
         # Create monthly budget

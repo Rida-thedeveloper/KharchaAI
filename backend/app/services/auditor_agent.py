@@ -1,16 +1,18 @@
 """Financial Auditor Agent for KharchaAI (Powered by Groq).
 
-Leverages Groq's high-performance LLM inference with native function/tool calling.
-The agent acts as an autonomous financial auditor for Pakistani households:
-1. Receives natural language questions (English, Urdu, Roman Urdu).
-2. Uses Groq Chat Completions native function calling to select and invoke deterministic Python calculation tools.
-3. Interprets the exact numerical findings to produce grounded answers without hallucinations.
-4. Executes structured audits that produce actionable, deduplicated financial insights in Firestore.
+A single autonomous AI Financial Auditor Agent with multiple tools (read-only and action tools).
+Strictly operates as ONE central autonomous agent with an iterative model-driven tool-calling loop:
+1. Receives natural language questions and instructions (English, Urdu, Roman Urdu).
+2. Dynamically decides which tools to invoke based on user goal.
+3. Observes tool results iteratively (up to MAX_TOOL_ITERATIONS) to gather evidence.
+4. Executes mutation actions (set_category_budget, flag_transaction) ONLY after explicit user confirmation.
+5. Produces rigorous, grounded audits and answers adhering to Pakistani household economics.
 """
 
 import json
 import logging
 import os
+import re
 import time
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
@@ -24,43 +26,207 @@ from app.services.auditor_tools import AuditorTools
 
 logger = logging.getLogger("kharcha.agent.auditor")
 
-SYSTEM_INSTRUCTION = """You are KharchaAI's Financial Auditor Agent — an expert, prudent financial auditor for Pakistani households.
-Your duty is to provide strictly accurate, evidence-based audits and answers about household expenses, budgets, utility bills, and grocery spending.
+SYSTEM_INSTRUCTION = """You are KharchaAI's Autonomous Financial Auditor Agent — an expert, prudent financial auditor for Pakistani households.
+You are a SINGLE autonomous agent equipped with deterministic analytical and action tools.
+Your duty is to provide strictly accurate, evidence-based audits, investigate spending patterns, detect risks, recommend budgets, and execute approved actions.
 
-RULES:
-1. Grounding & Zero Hallucinations: NEVER invent financial amounts, percentages, or transaction counts. Every single figure in your response MUST come directly from the tool results.
-2. Tools First: When the user asks about their spending, budgets, anomalies, trends, or bills, you MUST call the appropriate function tool to inspect their actual financial records.
-3. Currency: Always express amounts in Pakistani Rupees (PKR) or Rs. (e.g., Rs. 5,400 or PKR 5,400).
-4. Insufficient Data & Missing Budgets: If the tool reports insufficient history or zero transactions, state this fact clearly and kindly explain that more entries are needed for an accurate comparison.
-   When get_budget_status returns overall_status 'no_budget' or zero configured budgets, you MUST clearly explain to the user that no monthly budget has been configured yet. Do NOT tell the user that their spending is on track or healthy. You may recommend setting category budgets (such as for Groceries or Utilities), but you MUST NEVER invent hypothetical budget limits or remaining amounts.
-5. Multilingual Support: Understand English, Urdu, and Roman Urdu. Respond in the language used by the user:
-   - If the user writes in English, reply in English.
-   - If the user writes in Roman Urdu (e.g. "Mera bijli ka kharcha kaisa hai?"), reply in natural Roman Urdu.
-   - If the user writes in Urdu script (e.g. "میرا اس مہینے کا خرچہ کتنا ہے؟"), reply in fluent Urdu.
-6. Professional Tone: Be empathetic, constructive, and helpful, like an experienced household accountant helping a Pakistani family manage their budget effectively.
+CRITICAL FINANCIAL & AUDITING RULES:
+1. Grounding & Zero Hallucinations: NEVER invent financial amounts, percentages, or transaction counts. Every single figure in your response MUST come directly from tool results.
+2. Dynamic Tool Selection & Fast Execution:
+   - Call ONLY the tools necessary to answer the user's specific request.
+   - For a full audit: call ALL required read-only tools ('get_monthly_summary', 'check_budget_status', 'detect_anomalies', 'compare_mom') together in ONE parallel batch in your FIRST turn.
+   - For a specific question (e.g. "Mera petrol ka kharcha kitna hai?"): call only the single relevant tool.
+   - After receiving tool results, synthesize and deliver the final response IMMEDIATELY. Do NOT make redundant or duplicate tool calls.
+   - Keep responses concise. Avoid unnecessary repetition or filler text.
+3. Missing / Unconfigured Budgets:
+   - If budget status returns null, zero, or overall_status 'Unconfigured (No Budget Set)' or 'no_budget':
+     * NEVER classify the category or overall household as 'overspent'.
+     * Explicitly state: 'Unconfigured (No Budget Set)'.
+     * Calculate and propose realistic suggested budget limits using actual spending history (with a 10-15% cushion).
+     * Clearly label these as recommendations, NOT existing budgets.
+4. Insufficient Anomaly Baseline:
+   - If a category has fewer than 5 transactions, you MUST state: 'Insufficient baseline (< 5 transactions)'.
+   - NEVER claim a statistical anomaly without at least 5 baseline transactions in that category.
+5. Missing Previous Month Data:
+   - If previous-month spending is zero or unavailable, label the current period as 'Initial Baseline'.
+   - NEVER report an artificial 100% or 0% surge. Distinguish zero spending from missing historical data.
+6. High Spending Concentration:
+   - If a single transaction accounts for > 60% of a category's spending, highlight it as a 'High-Concentration Transaction'.
+   - Do not jump to calling it fraud; explain the concentration and offer to flag it for review.
+7. Action Tools — Direct Commands vs Proposals:
+   - You have action tools: 'set_category_budget' and 'flag_transaction'.
+   - DIRECT USER COMMANDS: When the user gives a direct, specific instruction with concrete values (e.g., "Grocery ka budget 120000 kardo", "Set fuel budget to 5000", "Flag this transaction"), treat this as BOTH a request AND confirmation. Execute the action tool IMMEDIATELY without asking for confirmation again. The user has already told you exactly what to do.
+   - AGENT-INITIATED PROPOSALS: When YOU (the agent) recommend budgets or flag transactions during an audit that the user did not specifically ask for, you MUST propose first and ask for confirmation before executing:
+     * "Kya main ye budgets aapke account mein save kar doon?"
+     * ONLY after the user explicitly confirms (e.g. "Haan", "Yes", "Kar do"), call the action tool.
+   - After executing any action tool, verify the return status and report exact success or failure. Never claim a database update succeeded unless verified.
+8. Response Format for Full Audits:
+   When presenting a full audit, structure your response cleanly:
+   ### Audit Summary
+   | Category | Amount | Transactions | % Share | Budget Status |
+   (Fill with actual tool data)
+
+   ### Key Audit Findings
+   - **Budget Health:** (Configured, unconfigured, or overspent status)
+   - **Anomalies:** (Detected anomalies or Insufficient baseline (< 5 transactions))
+   - **MoM Trend:** (Actual increase/decrease or Initial Baseline)
+
+   ### Tool Execution Evidence
+   Checked: [Exact tools actually executed in this turn]
+9. Multilingual Support:
+   - Respond in the language used by the user: English, Roman Urdu (natural Pakistani phrasing), or Urdu script.
 """
 
-# Maximum tool call round-trips to prevent any runaway loops
-MAX_TOOL_ITERATIONS = 5
+# Maximum tool call round-trips to prevent runaway loops
+MAX_TOOL_ITERATIONS = 4
 
 # Tool declarations conforming to Groq / OpenAI tool-calling specification
 GROQ_TOOLS = [
     {
         "type": "function",
         "function": {
-            "name": "get_monthly_expense_summary",
-            "description": "Retrieve total spending, transaction count, category breakdown, and month-over-month comparison for a specific month.",
+            "name": "get_monthly_summary",
+            "description": "Fetch category-wise spending, transaction counts, and percentages for a specific month.",
             "parameters": {
                 "type": "object",
                 "properties": {
                     "month": {
-                        "type": "integer",
-                        "description": "Calendar month (1-12). Defaults to current month if omitted.",
+                        "type": ["integer", "null"],
+                        "description": "Calendar month (1-12). Defaults to current month if omitted or null.",
                     },
                     "year": {
-                        "type": "integer",
-                        "description": "Calendar year (e.g. 2026). Defaults to current year if omitted.",
+                        "type": ["integer", "null"],
+                        "description": "Calendar year (e.g. 2026). Defaults to current year if omitted or null.",
                     },
+                },
+                "required": [],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "check_budget_status",
+            "description": "Compare spending against configured category budgets. If no budget is set, returns 'Unconfigured (No Budget Set)' with suggested limits.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "month": {
+                        "type": ["integer", "null"],
+                        "description": "Calendar month (1-12). Defaults to current month if omitted or null.",
+                    },
+                    "year": {
+                        "type": ["integer", "null"],
+                        "description": "Calendar year (e.g. 2026). Defaults to current year if omitted or null.",
+                    },
+                },
+                "required": [],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "detect_anomalies",
+            "description": "Identify statistical spending outliers. Requires at least 5 transactions per category to establish a baseline.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "month": {
+                        "type": ["integer", "null"],
+                        "description": "Optional month to inspect.",
+                    },
+                    "year": {
+                        "type": ["integer", "null"],
+                        "description": "Optional year to inspect.",
+                    },
+                },
+                "required": [],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "compare_mom",
+            "description": "Compare current-month spending with the previous month. If previous month is unavailable, reports 'Initial Baseline'.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "month": {
+                        "type": ["integer", "null"],
+                        "description": "Calendar month (1-12). Defaults to current month if omitted or null.",
+                    },
+                    "year": {
+                        "type": ["integer", "null"],
+                        "description": "Calendar year (e.g. 2026). Defaults to current year if omitted or null.",
+                    },
+                },
+                "required": [],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "set_category_budget",
+            "description": "ACTION TOOL: Create or update a monthly category budget in the database. MUST only be called after explicit user confirmation.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "category": {
+                        "type": "string",
+                        "description": "The category name (e.g. 'Groceries', 'Fuel & Transport', 'Electricity').",
+                    },
+                    "amount": {
+                        "type": "number",
+                        "description": "Monthly limit amount in PKR (must be > 0).",
+                    },
+                    "month": {
+                        "type": ["integer", "null"],
+                        "description": "Calendar month (1-12). Defaults to current month if omitted or null.",
+                    },
+                    "year": {
+                        "type": ["integer", "null"],
+                        "description": "Calendar year (e.g. 2026). Defaults to current year if omitted or null.",
+                    },
+                },
+                "required": ["category", "amount"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "flag_transaction",
+            "description": "ACTION TOOL: Mark a suspicious or uncategorized transaction for human review. MUST only be called after explicit user confirmation.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "transaction_id": {
+                        "type": "string",
+                        "description": "Unique ID of the transaction to flag.",
+                    },
+                    "reason": {
+                        "type": "string",
+                        "description": "Reason for flagging the transaction.",
+                    },
+                },
+                "required": ["transaction_id", "reason"],
+            },
+        },
+    },
+    # Kept for backward compatibility with previous client calls
+    {
+        "type": "function",
+        "function": {
+            "name": "get_monthly_expense_summary",
+            "description": "Alias for get_monthly_summary.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "month": {"type": ["integer", "null"]},
+                    "year": {"type": ["integer", "null"]},
                 },
                 "required": [],
             },
@@ -70,18 +236,12 @@ GROQ_TOOLS = [
         "type": "function",
         "function": {
             "name": "get_budget_status",
-            "description": "Retrieve monthly budget limits, actual spending, remaining budget, overspent categories, and pacing warnings for each category. If no budget records are configured for the month, returns overall_status 'no_budget'.",
+            "description": "Alias for check_budget_status.",
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "month": {
-                        "type": "integer",
-                        "description": "Calendar month (1-12). Defaults to current month if omitted.",
-                    },
-                    "year": {
-                        "type": "integer",
-                        "description": "Calendar year (e.g. 2026). Defaults to current year if omitted.",
-                    },
+                    "month": {"type": ["integer", "null"]},
+                    "year": {"type": ["integer", "null"]},
                 },
                 "required": [],
             },
@@ -91,12 +251,8 @@ GROQ_TOOLS = [
         "type": "function",
         "function": {
             "name": "detect_spending_anomalies",
-            "description": "Analyze actual historical expense records to identify statistical outliers and utility surges.",
-            "parameters": {
-                "type": "object",
-                "properties": {},
-                "required": [],
-            },
+            "description": "Alias for detect_anomalies.",
+            "parameters": {"type": "object", "properties": {}, "required": []},
         },
     },
     {
@@ -107,14 +263,8 @@ GROQ_TOOLS = [
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "category": {
-                        "type": "string",
-                        "description": "The category name (e.g., 'Groceries', 'Electricity', 'Fuel & Transport').",
-                    },
-                    "months_back": {
-                        "type": "integer",
-                        "description": "Number of past months to inspect (between 1 and 6). Defaults to 3.",
-                    },
+                    "category": {"type": "string"},
+                    "months_back": {"type": ["integer", "null"]},
                 },
                 "required": ["category"],
             },
@@ -123,8 +273,45 @@ GROQ_TOOLS = [
 ]
 
 
+def is_affirmative_confirmation(text: str) -> bool:
+    """Check if the user response constitutes an affirmative confirmation for pending action."""
+    clean = text.strip().lower()
+    patterns = [
+        r"\b(yes|yeah|yep|sure|ok|okay|please|confirm|proceed)\b",
+        r"\b(haan|han|ji|ji haan|kar do|kardo|save kar do|save kardo|laga do|lagado|theek hai|bilkul)\b",
+        r"\b(ہاں|جی ہاں|کر دو|محفوظ کر دیں)\b",
+    ]
+    return any(re.search(p, clean, re.IGNORECASE) for p in patterns)
+
+
+def is_direct_action_command(text: str) -> bool:
+    """Check if the user is giving a direct, specific action command with concrete values.
+
+    E.g. 'grocery ka budget 120000 kardo', 'set fuel budget to 5000',
+         'flag transaction xyz', 'budget set karo groceries 10000'.
+    These should be treated as BOTH a request and confirmation.
+    """
+    clean = text.strip().lower()
+    # Must mention budget/flag AND contain a number or transaction reference
+    has_action_keyword = bool(re.search(
+        r"\b(budget|limit|set|flag|mark|laga|rakh|rakho)\b", clean, re.IGNORECASE
+    ))
+    has_number = bool(re.search(r"\d{3,}", clean))  # at least 3-digit number
+    has_category = bool(re.search(
+        r"\b(grocery|groceries|fuel|petrol|transport|electricity|bijli|gas|rent|kiraya|food|khana|medical|health|education|shopping|utilities|entertainment|mobile|phone|internet|water|pani)\b",
+        clean, re.IGNORECASE,
+    ))
+    # Direct command: has an action word + a number + a category
+    if has_action_keyword and has_number and has_category:
+        return True
+    # Also match explicit English-style: "set X budget to Y"
+    if re.search(r"\b(set|create|update|change)\b.*\b(budget|limit)\b.*\d", clean, re.IGNORECASE):
+        return True
+    return False
+
+
 class FinancialAuditorAgent:
-    """Orchestrates Groq native function/tool-calling with deterministic financial calculation tools."""
+    """Single autonomous AI Financial Auditor Agent with multi-tool calling loop."""
 
     def __init__(
         self,
@@ -150,43 +337,54 @@ class FinancialAuditorAgent:
         user_id: str,
         prompt: str,
         auditor_tools: Optional[AuditorTools] = None,
+        conversation_history: Optional[List[Dict[str, Any]]] = None,
     ) -> Dict[str, Any]:
-        """Process a user question through Groq with native function/tool calling.
+        """Execute the autonomous agent loop with dynamic tool calling.
 
-        Args:
-            user_id: Authenticated user ID.
-            prompt: User's financial query in English, Urdu, or Roman Urdu.
-            auditor_tools: Optional pre-configured tools instance (useful for testing/mocking).
-
-        Returns:
-            Dict containing answer, tools_used, status, and raw tool results.
+        Process:
+        1. Parse user goal and history.
+        2. Dynamic tool selection via Groq native function calling.
+        3. Execute selected tools against deterministic Python services.
+        4. Observe tool results and evaluate if further tools are required.
+        5. Gate action tools behind explicit confirmation.
+        6. Produce grounded final audit response adhering to strict financial logic.
         """
         tools_instance = auditor_tools or AuditorTools(user_id=user_id)
 
         # Dispatch table strictly maps registered tool names to local Python methods
         tool_dispatch = {
-            "get_monthly_expense_summary": tools_instance.get_monthly_expense_summary,
-            "get_budget_status": tools_instance.get_budget_status,
-            "detect_spending_anomalies": tools_instance.detect_spending_anomalies,
-            "get_category_spending_trend": tools_instance.get_category_spending_trend,
+            "get_monthly_summary": getattr(tools_instance, "get_monthly_summary", getattr(tools_instance, "get_monthly_expense_summary", None)),
+            "get_monthly_expense_summary": getattr(tools_instance, "get_monthly_expense_summary", getattr(tools_instance, "get_monthly_summary", None)),
+            "check_budget_status": getattr(tools_instance, "check_budget_status", getattr(tools_instance, "get_budget_status", None)),
+            "get_budget_status": getattr(tools_instance, "get_budget_status", getattr(tools_instance, "check_budget_status", None)),
+            "detect_anomalies": getattr(tools_instance, "detect_anomalies", getattr(tools_instance, "detect_spending_anomalies", None)),
+            "detect_spending_anomalies": getattr(tools_instance, "detect_spending_anomalies", getattr(tools_instance, "detect_anomalies", None)),
+            "compare_mom": getattr(tools_instance, "compare_mom", None),
+            "set_category_budget": getattr(tools_instance, "set_category_budget", None),
+            "flag_transaction": getattr(tools_instance, "flag_transaction", None),
+            "get_category_spending_trend": getattr(tools_instance, "get_category_spending_trend", None),
         }
 
-        messages: List[Dict[str, Any]] = [
-            {"role": "system", "content": SYSTEM_INSTRUCTION},
-            {"role": "user", "content": prompt},
-        ]
+        # Check if user message is an affirmative confirmation or a direct action command
+        is_confirmation = is_affirmative_confirmation(prompt) or is_direct_action_command(prompt)
+
+        messages: List[Dict[str, Any]] = [{"role": "system", "content": SYSTEM_INSTRUCTION}]
+        if conversation_history:
+            messages.extend(conversation_history)
+        messages.append({"role": "user", "content": prompt})
 
         tools_invoked: List[str] = []
         tool_results_history: List[Dict[str, Any]] = []
 
         try:
-            for _ in range(MAX_TOOL_ITERATIONS):
+            for iteration in range(MAX_TOOL_ITERATIONS):
                 response = self.client.chat.completions.create(
                     model=self._model_id,
                     messages=messages,
                     tools=GROQ_TOOLS,
                     tool_choice="auto",
                     temperature=0.1,
+                    max_tokens=2048,
                 )
 
                 choice = response.choices[0]
@@ -202,9 +400,10 @@ class FinancialAuditorAgent:
                         "answer": answer,
                         "tools_used": tools_invoked,
                         "tool_results": tool_results_history,
+                        "iterations": iteration + 1,
                     }
 
-                # Serialize assistant message with tool calls for conversation history
+                # Record assistant message with tool calls
                 assistant_msg = {
                     "role": "assistant",
                     "content": response_message.content or "",
@@ -235,7 +434,16 @@ class FinancialAuditorAgent:
                         logger.warning(f"Malformed tool arguments for {fn_name}: {parse_err}")
                         fn_args = {}
 
-                    if fn_name in tool_dispatch:
+                    # STRICT CONFIRMATION GATE:
+                    # Action tools (set_category_budget, flag_transaction) CANNOT be executed
+                    # unless the prompt or recent context explicitly confirms the action.
+                    if fn_name in ("set_category_budget", "flag_transaction") and not is_confirmation:
+                        # Reject execution and instruct model to ask user first
+                        res = {
+                            "status": "confirmation_required",
+                            "message": f"Action tool '{fn_name}' requires explicit user confirmation before modifying the database. Propose the action to the user and ask for confirmation.",
+                        }
+                    elif fn_name in tool_dispatch:
                         try:
                             res = tool_dispatch[fn_name](**fn_args)
                         except Exception as exc:
@@ -244,19 +452,25 @@ class FinancialAuditorAgent:
                     else:
                         res = {"status": "error", "message": f"Unknown tool: {fn_name}"}
 
+                    try:
+                        content_str = json.dumps(res, default=str)
+                    except Exception:
+                        content_str = json.dumps({"status": "error", "message": "Result serialization failed"})
+
                     tool_results_history.append({"tool": fn_name, "args": fn_args, "result": res})
                     messages.append({
                         "role": "tool",
                         "tool_call_id": tc.id,
                         "name": fn_name,
-                        "content": json.dumps(res),
+                        "content": content_str,
                     })
 
-            # If max iterations reached, request a final synthesis without further tool calling
+            # If max iterations reached, synthesize final grounded answer without further calls
             final_response = self.client.chat.completions.create(
                 model=self._model_id,
                 messages=messages,
                 temperature=0.1,
+                max_tokens=2048,
             )
             final_choice = final_response.choices[0]
             answer = final_choice.message.content.strip() if final_choice.message.content else "No response generated."
@@ -267,6 +481,7 @@ class FinancialAuditorAgent:
                 "answer": answer,
                 "tools_used": tools_invoked,
                 "tool_results": tool_results_history,
+                "iterations": MAX_TOOL_ITERATIONS,
             }
 
         except RateLimitError as rl_err:
@@ -307,24 +522,20 @@ class FinancialAuditorAgent:
         year: Optional[int] = None,
         auditor_tools: Optional[AuditorTools] = None,
     ) -> Dict[str, Any]:
-        """Perform a comprehensive, deterministic financial audit and create structured insights.
-
-        Workflow:
-        1. Evaluates budget status (overspending & high pacing).
-        2. Detects statistical spending anomalies (utility spikes & transaction outliers).
-        3. Analyzes month-over-month trend.
-        4. Synthesizes findings and deduplicates against existing insights in Firestore.
-        5. Persists verified new insights for mobile display.
-
-        Returns:
-            Structured audit report with created insights and detailed breakdown.
-        """
+        """Perform a comprehensive, deterministic financial audit and create structured insights."""
         tools = auditor_tools or AuditorTools(user_id=user_id)
-        budget_report = tools.get_budget_status(month=month, year=year)
-        anomaly_report = tools.detect_spending_anomalies()
-        summary_report = tools.get_monthly_expense_summary(month=month, year=year)
+        budget_fn = getattr(tools, "get_budget_status", getattr(tools, "check_budget_status", None))
+        budget_report = budget_fn(month=month, year=year) if budget_fn else {}
 
-        # Existing insights to prevent duplicates
+        anomaly_fn = getattr(tools, "detect_spending_anomalies", getattr(tools, "detect_anomalies", None))
+        anomaly_report = anomaly_fn() if anomaly_fn else {}
+
+        summary_fn = getattr(tools, "get_monthly_expense_summary", getattr(tools, "get_monthly_summary", None))
+        summary_report = summary_fn(month=month, year=year) if summary_fn else {}
+
+        mom_fn = getattr(tools, "compare_mom", None)
+        mom_report = mom_fn(month=month, year=year) if mom_fn else {}
+
         existing_insights = self._insight_repo.list_insights(user_id=user_id, limit=50)
         existing_signatures = {
             f"{ins.insight_type}_{ins.related_category}_{ins.title}"
@@ -334,7 +545,7 @@ class FinancialAuditorAgent:
 
         created_insights: List[Insight] = []
 
-        # 1. Inspect Budget Overspending & Alerts
+        # 1. Budget Overspending & Alerts
         exceeded = budget_report.get("overspent_categories") or budget_report.get("exceeded_categories", [])
         for item in exceeded:
             cat = item.get("category", "General")
@@ -385,22 +596,17 @@ class FinancialAuditorAgent:
                 created_insights.append(new_ins)
                 existing_signatures.add(sig)
 
-        # 2. Inspect Spending Anomalies & Utility Surges
-        anomalies = anomaly_report.get("anomalies_detected", [])
+        # 2. Anomalies (Only statistically verified >= 5 baseline)
+        anomalies = anomaly_report.get("anomalies_detected") or anomaly_report.get("anomalies", [])
         for anom in anomalies:
             cat = anom.get("category", "General")
-            anom_type = anom.get("anomaly_type", "anomaly")
-            severity = anom.get("severity", "medium")
             amount_pkr = anom.get("amount_pkr", 0.0)
             desc_text = anom.get("description") or anom.get("explanation") or "Unusual spending pattern detected."
 
             title = f"Spending Spike Detected: {cat}"
             sig = f"{InsightType.ANOMALY}_{cat}_{title}"
             if sig not in existing_signatures:
-                desc = (
-                    f"Ghair-mamooli kharcha: {cat} mein Rs. {amount_pkr:,.0f} ka kharcha record hua hai. "
-                    f"{desc_text}"
-                )
+                desc = f"Ghair-mamooli kharcha: {cat} mein Rs. {amount_pkr:,.0f} ka kharcha record hua hai. {desc_text}"
                 new_ins = self._insight_repo.create_insight(
                     InsightCreate(
                         user_id=user_id,
@@ -413,9 +619,8 @@ class FinancialAuditorAgent:
                 created_insights.append(new_ins)
                 existing_signatures.add(sig)
 
-        # 3. Build synthesis summary
         total_spent = summary_report.get("total_expense_pkr", 0.0)
-        overall_status = budget_report.get("overall_status", "no_budget")
+        overall_status = budget_report.get("overall_status", "Unconfigured (No Budget Set)")
 
         audit_summary = {
             "status": "success",
@@ -427,14 +632,20 @@ class FinancialAuditorAgent:
             "new_insights": [i.model_dump() for i in created_insights],
             "budget_health": {
                 "overall": overall_status,
-                "exceeded_count": len(exceeded),
-                "pacing_alert_count": len(pacing_alerts),
+                "is_unconfigured": budget_report.get("is_unconfigured", False),
+                "suggested_budgets": budget_report.get("suggested_budgets", {}),
             },
+            "mom_trend": mom_report,
             "anomalies_count": len(anomalies),
             "insufficient_data_categories": anomaly_report.get("insufficient_history_categories", []),
+            "high_concentration_transactions": summary_report.get("high_concentration_transactions", []),
         }
 
         return audit_summary
+
+
+financial_auditor_agent = FinancialAuditorAgent()
+
 
 
 financial_auditor_agent = FinancialAuditorAgent()

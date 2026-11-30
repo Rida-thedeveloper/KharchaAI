@@ -35,10 +35,34 @@ from app.repositories.expense_repository import (
     ReceiptAlreadyConfirmedError,
     expense_repo,
 )
-from app.services.receipt_extraction_service import receipt_extraction_service
+from app.services.receipt_extraction_service import (
+    ReceiptOCRConfigurationError,
+    receipt_extraction_service,
+)
 from app.services.storage_service import storage_service
 
 logger = logging.getLogger("kharcha.receipts")
+
+GROQ_RATE_LIMIT_HEADERS = (
+    "retry-after",
+    "x-ratelimit-limit-requests",
+    "x-ratelimit-remaining-requests",
+    "x-ratelimit-reset-requests",
+    "x-ratelimit-limit-tokens",
+    "x-ratelimit-remaining-tokens",
+    "x-ratelimit-reset-tokens",
+)
+
+
+def _safe_rate_limit_headers(provider_response: Any) -> Dict[str, str]:
+    """Copy only documented rate-limit metadata from a provider response."""
+    provider_headers = getattr(provider_response, "headers", {}) or {}
+    forwarded: Dict[str, str] = {}
+    for name in GROQ_RATE_LIMIT_HEADERS:
+        value = provider_headers.get(name)
+        if value is not None:
+            forwarded[name] = str(value)
+    return forwarded
 
 router = APIRouter(prefix="/receipts", tags=["Receipts & Bills"])
 
@@ -239,6 +263,15 @@ async def extract_receipt(
             upload_id=upload_id,
             user_id=current_user.user_id,
         )
+    except ReceiptOCRConfigurationError:
+        logger.error("Receipt OCR request rejected because the server-side provider key is not configured.")
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=(
+                "Receipt OCR is not configured on this backend. Configure GROQ_API_KEY "
+                "in the backend environment and restart the service."
+            ),
+        )
     except FileNotFoundError as exc:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -250,10 +283,14 @@ async def extract_receipt(
             detail=str(exc),
         )
     except RateLimitError as exc:
-        logger.warning("Groq rate limit exceeded during receipt extraction: %s", exc)
+        # Forward only documented throttling metadata. Never log provider bodies,
+        # request details, or credentials from the exception.
+        forwarded_headers = _safe_rate_limit_headers(getattr(exc, "response", None))
+        logger.warning("Groq rate limit exceeded during receipt extraction (HTTP 429).")
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail="AI vision service rate limit reached. Please wait a moment and try again.",
+            detail="AI vision service rate limit reached. Wait before retrying the receipt scan.",
+            headers=forwarded_headers,
         )
     except APIConnectionError as exc:
         logger.error("Failed to connect to Groq API during receipt extraction: %s", exc)

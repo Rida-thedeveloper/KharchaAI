@@ -12,6 +12,7 @@ router = APIRouter(prefix="/agent", tags=["Financial Auditor Agent"])
 
 class AgentQueryRequest(BaseModel):
     prompt: str = Field(..., min_length=1, max_length=1000, description="Financial query in Urdu, Roman Urdu, or English")
+    conversation_history: Optional[List[Dict[str, Any]]] = Field(default=None, description="Optional previous messages for multi-turn confirmation context")
 
 
 class AgentQueryResponse(BaseModel):
@@ -20,6 +21,8 @@ class AgentQueryResponse(BaseModel):
     prompt: str
     answer: str
     tools_used: List[str] = Field(default_factory=list)
+    iterations: Optional[int] = Field(default=1, description="Number of model tool-calling iterations")
+    tool_results: Optional[List[Dict[str, Any]]] = Field(default=None, description="Execution traces of tools invoked")
     error: Optional[str] = None
 
 
@@ -42,6 +45,7 @@ def query_financial_agent(
     res = financial_auditor_agent.ask(
         user_id=current_user.user_id,
         prompt=payload.prompt,
+        conversation_history=payload.conversation_history,
     )
     if res.get("status") == "error":
         return AgentQueryResponse(
@@ -50,6 +54,8 @@ def query_financial_agent(
             prompt=payload.prompt,
             answer=res.get("answer", "Unable to complete request."),
             tools_used=res.get("tools_used", []),
+            iterations=res.get("iterations", 1),
+            tool_results=res.get("tool_results"),
             error=res.get("error"),
         )
 
@@ -59,6 +65,8 @@ def query_financial_agent(
         prompt=payload.prompt,
         answer=res.get("answer", ""),
         tools_used=res.get("tools_used", []),
+        iterations=res.get("iterations", 1),
+        tool_results=res.get("tool_results"),
     )
 
 

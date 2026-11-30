@@ -7,9 +7,11 @@ import {
   TextInput,
   TouchableOpacity,
   ActivityIndicator,
+  Modal,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { TransactionRow } from '../components/TransactionRow';
+import { ApiError } from '../services/apiClient';
 import { CategoryPills } from '../components/CategoryPills';
 import { Transaction } from '../types';
 import { COLORS, SPACING, RADIUS, TYPOGRAPHY, SHADOWS, ANDROID_SAFE_INSETS } from '../theme/tokens';
@@ -20,6 +22,9 @@ interface TransactionsScreenProps {
   error: string | null;
   onRetry: () => void;
   onOpenAddExpense: () => void;
+  onEditExpense: (transaction: Transaction) => void;
+  onDeleteExpense: (transaction: Transaction) => Promise<void>;
+  deletingExpenseId: string | null;
 }
 
 export const TransactionsScreen: React.FC<TransactionsScreenProps> = ({
@@ -28,9 +33,29 @@ export const TransactionsScreen: React.FC<TransactionsScreenProps> = ({
   error,
   onRetry,
   onOpenAddExpense,
+  onEditExpense,
+  onDeleteExpense,
+  deletingExpenseId,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
+  const [pendingDelete, setPendingDelete] = useState<Transaction | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [deleteInProgress, setDeleteInProgress] = useState(false);
+
+  const confirmDelete = async () => {
+    if (!pendingDelete || deleteInProgress) return;
+    setDeleteInProgress(true);
+    setDeleteError(null);
+    try {
+      await onDeleteExpense(pendingDelete);
+      setPendingDelete(null);
+    } catch (error) {
+      setDeleteError(error instanceof ApiError ? `${error.message} The expense remains in your list.` : 'Could not delete this expense. It remains in your list. Please try again.');
+    } finally {
+      setDeleteInProgress(false);
+    }
+  };
 
   const filtered = transactions.filter((tx) => {
     const matchesCategory =
@@ -111,9 +136,28 @@ export const TransactionsScreen: React.FC<TransactionsScreenProps> = ({
             </Text>
           </View>
         ) : (
-          filtered.map((tx) => <TransactionRow key={tx.id} transaction={tx} />)
+          filtered.map((tx) => <TransactionRow key={tx.id} transaction={tx} onEdit={onEditExpense} onDelete={(transaction) => { setDeleteError(null); setPendingDelete(transaction); }} deleting={deletingExpenseId === tx.id} />)
         )}
       </View>
+      <Modal visible={pendingDelete !== null} transparent animationType="fade" onRequestClose={() => { if (!deleteInProgress) setPendingDelete(null); }}>
+        <View style={styles.confirmBackdrop}>
+          <View style={styles.confirmCard}>
+            <Text style={styles.confirmTitle}>Delete this expense?</Text>
+            {pendingDelete && <Text style={styles.confirmDescription}>
+              Delete “{pendingDelete.title}” for Rs. {pendingDelete.amount.toFixed(2)}? This cannot be undone.
+            </Text>}
+            {deleteError && <Text accessibilityRole="alert" style={styles.errorText}>{deleteError}</Text>}
+            <View style={styles.confirmActions}>
+              <TouchableOpacity accessibilityRole="button" disabled={deleteInProgress} onPress={() => setPendingDelete(null)} style={styles.cancelButton}>
+                <Text style={styles.cancelText}>Cancel</Text>
+              </TouchableOpacity>
+              <TouchableOpacity accessibilityRole="button" disabled={deleteInProgress} onPress={() => void confirmDelete()} style={[styles.deleteButton, deleteInProgress && styles.disabledButton]}>
+                {deleteInProgress ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.deleteText}>Delete</Text>}
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </ScrollView>
   );
 };
@@ -198,4 +242,14 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   errorText: { color: COLORS.danger, fontSize: 13, textAlign: 'center' },
+  confirmBackdrop: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: SPACING.base, backgroundColor: 'rgba(12, 24, 48, 0.48)' },
+  confirmCard: { width: '100%', maxWidth: 360, backgroundColor: COLORS.surfaceCard, padding: SPACING.base, borderRadius: RADIUS.lg },
+  confirmTitle: { fontSize: 18, fontWeight: TYPOGRAPHY.fontWeights.bold, color: COLORS.deepNavy },
+  confirmDescription: { marginTop: SPACING.sm, color: COLORS.charcoal, lineHeight: 21 },
+  confirmActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: SPACING.sm, marginTop: SPACING.base },
+  cancelButton: { minHeight: 42, justifyContent: 'center', paddingHorizontal: SPACING.md },
+  cancelText: { color: COLORS.charcoal, fontWeight: TYPOGRAPHY.fontWeights.semibold },
+  deleteButton: { minWidth: 86, minHeight: 42, alignItems: 'center', justifyContent: 'center', borderRadius: RADIUS.full, backgroundColor: COLORS.danger, paddingHorizontal: SPACING.md },
+  deleteText: { color: '#FFFFFF', fontWeight: TYPOGRAPHY.fontWeights.bold },
+  disabledButton: { opacity: 0.65 },
 });
