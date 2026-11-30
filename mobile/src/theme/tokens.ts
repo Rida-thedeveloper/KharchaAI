@@ -1,64 +1,76 @@
-// KharchaAI Private Wealth & Luxury Forest Green Design Tokens
+// KharchaAI Modern Minimalist Design Tokens (White & Vibrant Categorical Folders)
 // Design Reference Theme:
-// - Primary Dark: Deep Forest Green (#0A2417 / #0F3220)
-// - Secondary Accent: Champagne Gold (#D4AF37 / #C5A869)
-// - Mint Indicator: Vivid Emerald / Mint (#10B981 / #34D399)
-// - Background: Soft Luxury Off-White / Ivory Sage (#F3F5F0 / #F7F9F5)
-// - Card Surface: Pure White (#FFFFFF) with crisp hairline border (#E2E7DE)
-// - Text: Deep Charcoal Onyx (#111827) and Muted Sage (#6B7569)
+// - Background: Crisp Ultra-Clean Light Grey/White (#F7F8FA / #FFFFFF)
+// - Text: Deep Pitch Black / Charcoal (#000000 / #111827)
+// - Pill Nav & Primary Buttons: Deep Matte Black (#111315 / #1C1E22)
+// - Folder Colors:
+//   * Purple: #7C4DFF / #8E54E9 (Groceries)
+//   * Vivid Blue: #0088FF / #2196F3 (Transport)
+//   * Emerald Green: #00C853 / #10B981 (Entertainment)
+//   * Radiant Orange: #FF6D00 / #FF7A00 (Rent & Utilities)
 
 import { Platform, StatusBar } from 'react-native';
 
 export const COLORS = {
-  // Brand Primary & Luxury Forest Green Foundation
-  deepNavy: '#0B291A',         // Luxury Deep Forest Green hero, headers, dominant card
-  deepNavyDark: '#071C11',     // Ultra deep background / card contrast
-  royalBlue: '#123D28',        // Primary action color, buttons, active highlights
-  royalBlueHover: '#0E3020',   // Button active state
-  iceBlue: '#E8EFE8',          // Soft badge, chip, and highlight backgrounds
-  iceBlueSubtle: '#F1F5F0',    // Very soft tinted surfaces
-  charcoal: '#111827',         // High-contrast primary text
-  charcoalMuted: '#5F6C5D',    // Secondary label / supporting text
-  charcoalLight: '#8C988A',    // Subtle timestamps & placeholder text
-  mutedGold: '#C5A869',        // Champagne / Warm Gold accent
-  mutedGoldLight: '#FAF5E8',   // Warm subtle gold tint
-  goldVibrant: '#E3BE6A',      // High-visibility gold tag & badge
+  // Brand Foundation
+  deepNavy: '#111315',         // Matte Black for pills, primary actions, floating nav
+  deepNavyDark: '#0A0A0C',
+  royalBlue: '#111315',        // Primary text/button actions
+  royalBlueHover: '#2A2D32',
+  iceBlue: '#F0F2F6',          // Soft badge/button background
+  iceBlueSubtle: '#F7F8FA',    // Clean subtle background
+  charcoal: '#111827',         // Pure deep dark text
+  charcoalMuted: '#6B7280',    // Secondary subtext
+  charcoalLight: '#9CA3AF',    // Placeholder & faint text
+  mutedGold: '#FF7A00',
+  mutedGoldLight: '#FFF7ED',
+  goldVibrant: '#FFB800',
 
   // Semantic surfaces
-  background: '#F3F5F0',       // Luxury parchment / sage-tinted off-white
-  surfaceCard: '#FFFFFF',      // Crisp card background
+  background: '#F8F9FB',       // Crisp bright clean backdrop
+  surfaceCard: '#FFFFFF',      // Pure white card surfaces
   surfaceElevated: '#FFFFFF',
-  surfaceSubtle: '#EAEFE7',    // Inactive chips & inner input backgrounds
-  surfaceBorder: '#DEE4D9',    // Hairline border
-  surfaceBorderLight: '#E8ECE4',
+  surfaceSubtle: '#F2F4F7',    // Input backgrounds and circle action buttons
+  surfaceBorder: '#E5E7EB',    // Minimal clean border
+  surfaceBorderLight: '#F3F4F6',
 
   // Text hierarchy
-  textPrimary: '#111827',      // Charcoal Onyx
-  textSecondary: '#5F6C5D',    // Sage Charcoal Muted
-  textTertiary: '#8C988A',     // Neutral grey-green
+  textPrimary: '#111827',
+  textSecondary: '#6B7280',
+  textTertiary: '#9CA3AF',
   textInverse: '#FFFFFF',
-  textBrand: '#0B291A',
-  textLink: '#123D28',
+  textBrand: '#111315',
+  textLink: '#0088FF',
 
   // Status & Financial Indicators
-  success: '#10B981',          // Mint Emerald (positive / cleared / safe)
-  successLight: '#E6F8F0',
-  warning: '#C5A869',          // Champagne Gold
-  warningLight: '#FAF5E8',
-  danger: '#E05252',           // Coral Red (expenses / anomalies)
-  dangerLight: '#FDF2F2',
-  info: '#123D28',             // Forest Green
-  infoLight: '#E8EFE8',
+  success: '#00C853',          // Fresh green
+  successLight: '#E8F5E9',
+  warning: '#FF7A00',          // Radiant orange
+  warningLight: '#FFF3E0',
+  danger: '#EF4444',
+  dangerLight: '#FEE2E2',
+  info: '#0088FF',             // Bright cyan blue
+  infoLight: '#E3F2FD',
 
-  // Banking category tags (curated palette)
-  categoryGrocery: '#123D28',
-  categoryElectricity: '#2D5B44',
-  categoryGas: '#C5A869',
-  categoryWater: '#3A7056',
-  categoryTransport: '#0B291A',
-  categoryHealth: '#8A4356',
-  categoryEducation: '#2C4A3A',
-  categoryOther: '#5F6C5D',
+  // Vibrant Folder Theme Colors (as seen in reference design)
+  folderPurple: '#8050FF',
+  folderPurpleTab: '#6C38F8',
+  folderBlue: '#0084FF',
+  folderBlueTab: '#0070E0',
+  folderGreen: '#00C853',
+  folderGreenTab: '#00A844',
+  folderOrange: '#FF6F00',
+  folderOrangeTab: '#E65D00',
+
+  // Banking category tags
+  categoryGrocery: '#8050FF',
+  categoryElectricity: '#FF6F00',
+  categoryGas: '#FF9100',
+  categoryWater: '#0084FF',
+  categoryTransport: '#0084FF',
+  categoryHealth: '#E91E63',
+  categoryEducation: '#00C853',
+  categoryOther: '#6B7280',
 };
 
 export const SPACING = {
