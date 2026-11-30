@@ -32,7 +32,7 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({ visible, onClo
     if (saving) return;
     const numAmount = Number(amount.replace(/,/g, '').trim());
     if (!title.trim() || !Number.isFinite(numAmount) || numAmount <= 0) {
-      setSubmitError('Amount aur kharchay ka naam dono likhein.');
+      setSubmitError('Enter both an amount and a description.');
       hapticError();
       shake();
       return;
@@ -72,13 +72,13 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({ visible, onClo
     <Sheet
       visible={visible}
       onClose={onClose}
-      title="Naya Kharcha"
-      subtitle="Record a household expense · نیا خرچہ"
+      title="Add expense"
+      subtitle="Record a household expense"
       icon={<IconBadge icon="add" gradient={gradients.brand} size={42} />}
       footer={
         <Animated.View style={shakeStyle}>
           <GradientButton
-            label={saving ? 'Saving…' : 'Kharcha Save Karein'}
+            label={saving ? 'Saving…' : 'Save expense'}
             icon="checkmark-circle"
             onPress={() => void handleSubmit()}
             loading={saving}
@@ -88,7 +88,7 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({ visible, onClo
       }
     >
       <View style={[styles.amountCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-        <Text style={[styles.amountLabel, { color: colors.textTertiary }]}>AMOUNT · رقم</Text>
+        <Text style={[styles.amountLabel, { color: colors.textTertiary }]}>AMOUNT</Text>
         <TextField
           prefix="Rs"
           big
@@ -107,7 +107,7 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({ visible, onClo
       </View>
 
       <TextField
-        label="Kis cheez par kharcha?"
+        label="Description"
         icon="pricetag"
         placeholder="e.g. Atta 10kg, Doodh, Naan"
         value={title}
@@ -137,7 +137,7 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({ visible, onClo
             >
               <IconBadge icon={meta.icon} gradient={meta.gradient} size={36} soft={!selected} />
               <Text style={[styles.catText, { color: selected ? colors.text : colors.textSecondary }]} numberOfLines={1}>
-                {meta.roman}
+                {meta.short}
               </Text>
               {selected ? (
                 <View style={[styles.check, { backgroundColor: meta.color }]}>
@@ -150,7 +150,7 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({ visible, onClo
       </View>
 
       <TextField
-        label="Dukan / Merchant (optional)"
+        label="Merchant (optional)"
         icon="storefront"
         placeholder="e.g. Imtiaz, Shell, K-Electric"
         value={merchant}
@@ -159,7 +159,7 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({ visible, onClo
       <TextField
         label="Notes"
         icon="chatbubble-ellipses"
-        placeholder="Koi khaas baat…"
+        placeholder="Optional notes"
         value={notes}
         onChangeText={setNotes}
         multiline

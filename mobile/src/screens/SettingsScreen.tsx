@@ -32,9 +32,9 @@ interface SettingsScreenProps {
 }
 
 const THEME_OPTIONS: Array<{ value: ThemePreference; label: string; icon: keyof typeof Ionicons.glyphMap }> = [
-  { value: 'dark', label: 'Raat', icon: 'moon' },
-  { value: 'light', label: 'Din', icon: 'sunny' },
-  { value: 'system', label: 'Auto', icon: 'phone-portrait' },
+  { value: 'dark', label: 'Dark', icon: 'moon' },
+  { value: 'light', label: 'Light', icon: 'sunny' },
+  { value: 'system', label: 'System', icon: 'phone-portrait' },
 ];
 
 export const SettingsScreen: React.FC<SettingsScreenProps> = ({
@@ -69,7 +69,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
     const monthlyLimit = Number(monthlyLimitInput.replace(/,/g, '').trim());
     const category = editingBudget ? (editingBudget.category as ApiExpenseCategory) : createCategory;
     if (!category || !Number.isFinite(monthlyLimit) || monthlyLimit <= 0) {
-      setBudgetFormError('Category chunein aur zero se zyada limit likhein.');
+      setBudgetFormError('Choose a category and enter a monthly limit greater than zero.');
       hapticError();
       shake();
       return;
@@ -127,7 +127,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
       {/* Profile */}
       <FadeIn from="scale" style={styles.hPad}>
-        <View style={[styles.profileShell, shadow(gradients.hero[0], 16, 0.4)]}>
+        <View style={[styles.profileShell, shadow('#000', 12, 0.22)]}>
           <LinearGradient colors={gradients.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.profile}>
             <View style={styles.profileOrb} />
             <Float distance={4}>
@@ -140,7 +140,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
               <Text style={styles.profileEmail} numberOfLines={1}>{userEmail || 'Signed in account'}</Text>
               <View style={styles.memberPill}>
                 <Ionicons name="shield-checkmark" size={11} color="#FFFFFF" />
-                <Text style={styles.memberText}>Verified · Ghar ka Hisab-daar</Text>
+                <Text style={styles.memberText}>Verified account</Text>
               </View>
             </View>
           </LinearGradient>
@@ -148,7 +148,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
       </FadeIn>
 
       {/* Appearance */}
-      <SectionHeader title="Andaaz (Appearance)" subtitle="Dark mode pehle — aankhon ko araam" />
+      <SectionHeader title="Appearance" />
       <FadeIn delay={80} style={[styles.hPad, styles.themeRow]}>
         {THEME_OPTIONS.map((option) => {
           const selected = preference === option.value;
@@ -190,7 +190,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
       </FadeIn>
 
       {/* Budgets */}
-      <SectionHeader title="Category budgets" subtitle="Har category ki mahana hadd" />
+      <SectionHeader title="Category budgets" subtitle="Monthly limit per category" />
       <FadeIn delay={120} style={styles.hPad}>
         <Card>
           {!!error && <ErrorBanner message={error} onRetry={onRetry} style={{ marginBottom: SPACING.md }} />}
@@ -198,7 +198,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
           <View style={[styles.totalRow, { backgroundColor: colors.surfaceAlt }]}>
             <IconBadge icon="wallet" gradient={gradients.brand} size={40} />
             <View style={{ flex: 1 }}>
-              <Text style={[styles.totalLabel, { color: colors.textSecondary }]}>Kul mahana budget</Text>
+              <Text style={[styles.totalLabel, { color: colors.textSecondary }]}>Total monthly budget</Text>
               {loading ? (
                 <ActivityIndicator color={colors.primary} size="small" style={{ alignSelf: 'flex-start', marginTop: 4 }} />
               ) : budgetStatusError || !budgetStatus ? (
@@ -213,7 +213,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
           </View>
           {!!budgetStatusError && <ErrorBanner message={budgetStatusError} onRetry={onRetry} style={{ marginTop: SPACING.sm }} />}
           {!loading && budgetStatus?.overall_status === 'no_budget' && (
-            <Text style={[styles.note, { color: colors.textSecondary }]}>🎯 Is mahine koi budget set nahi. Neeche se pehla budget banayein!</Text>
+            <Text style={[styles.note, { color: colors.textSecondary }]}>No budgets set for this month. Add your first one below.</Text>
           )}
           {!loading && budgetStatus?.overall_status === 'zero_limit' && (
             <Text style={[styles.note, { color: colors.textSecondary }]}>A budget has a zero limit; it is not treated as healthy.</Text>
@@ -241,7 +241,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                       style={{ marginTop: 6 }}
                     />
                     <Text style={[styles.budgetSpent, { color: colors.textTertiary }]}>
-                      {detail ? `${money(detail.spent_pkr)} kharch · ${Math.round(pct)}%` : 'Abhi tak koi kharcha nahi'}
+                      {detail ? `${money(detail.spent_pkr)} spent · ${Math.round(pct)}%` : 'No spending yet'}
                     </Text>
                   </View>
                   <View style={styles.budgetActions}>
@@ -262,7 +262,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
           <Animated.View style={shakeStyle}>
             <View style={[styles.form, { backgroundColor: colors.surfaceAlt, borderColor: editingBudget ? colors.primary : colors.border }]}>
               <Text style={[styles.formTitle, { color: colors.text }]}>
-                {editingBudget ? `✏️ ${getCategoryMeta(editingBudget.category).label} budget edit karein` : '➕ Naya budget'}
+                {editingBudget ? `Edit ${getCategoryMeta(editingBudget.category).label} budget` : 'Add a budget'}
               </Text>
               {!editingBudget && (
                 <View style={styles.chips}>
@@ -284,7 +284,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                     );
                   })}
                   {availableCategories.length === 0 && (
-                    <Text style={[styles.note, { color: colors.textSecondary }]}>Har category ka budget ban chuka hai 🎉</Text>
+                    <Text style={[styles.note, { color: colors.textSecondary }]}>Every category already has a budget this month.</Text>
                   )}
                 </View>
               )}
@@ -298,7 +298,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                     setBudgetFormError(null);
                   }}
                   keyboardType="decimal-pad"
-                  placeholder="Mahana limit"
+                  placeholder="Monthly limit"
                   editable={!formLocked}
                   containerStyle={{ flex: 1, marginBottom: 0 }}
                 />
@@ -330,8 +330,8 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
       <FadeIn delay={160} style={styles.hPad}>
         <Card padded={false}>
           {[
-            { title: 'Smart price alerts', desc: 'Bijli slab ya daam barhne par alert', icon: 'notifications' as const, gradient: gradients.saffron, value: autoAlerts, onChange: setAutoAlerts },
-            { title: 'Offline receipt cache', desc: 'Kharchay device par mehfooz rakhein', icon: 'cloud-offline' as const, gradient: gradients.sky, value: offlineMode, onChange: setOfflineMode },
+            { title: 'Smart price alerts', desc: 'Notify when utility slabs or prices rise', icon: 'notifications' as const, gradient: gradients.saffron, value: autoAlerts, onChange: setAutoAlerts },
+            { title: 'Offline receipt cache', desc: 'Keep expenses on this device when offline', icon: 'cloud-offline' as const, gradient: gradients.sky, value: offlineMode, onChange: setOfflineMode },
           ].map((pref, index) => (
             <View key={pref.title} style={[styles.prefRow, index > 0 && { borderTopWidth: 1, borderTopColor: colors.border }]}>
               <IconBadge icon={pref.icon} gradient={pref.gradient} size={38} />
@@ -361,19 +361,19 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
         <Text style={[styles.aboutBrand, { color: colors.text }]}>
           Kharcha<Text style={{ color: colors.primaryText }}>AI</Text>
         </Text>
-        <Text style={[styles.aboutTag, { color: colors.textSecondary }]}>Har Kharchay Ka Smart Hisaab ✨</Text>
-        <Text style={[styles.aboutVersion, { color: colors.textTertiary }]}>v1.1.0 · DevFest Pakistan 2026 · Made with ❤️ in Pakistan</Text>
+        <Text style={[styles.aboutTag, { color: colors.textSecondary }]}>Smart household finance for Pakistan</Text>
+        <Text style={[styles.aboutVersion, { color: colors.textTertiary }]}>Version 1.1.0 · DevFest Pakistan 2026</Text>
       </FadeIn>
 
       <Dialog
         visible={Boolean(budgetToDelete)}
         onClose={() => setBudgetToDelete(null)}
         icon={<IconBadge icon="trash" gradient={gradients.coral} size={56} />}
-        title="Budget delete karein?"
+        title="Delete this budget?"
         message={budgetToDelete ? `${getCategoryMeta(budgetToDelete.category).label} · ${money(budgetToDelete.monthly_limit)}` : undefined}
         actions={
           <>
-            <GradientButton label="Rehne dein" variant="outline" onPress={() => setBudgetToDelete(null)} disabled={saving} style={{ flex: 1 }} />
+            <GradientButton label="Cancel" variant="outline" onPress={() => setBudgetToDelete(null)} disabled={saving} style={{ flex: 1 }} />
             <GradientButton label="Delete" icon="trash" gradient={gradients.coral} onPress={() => void confirmDelete()} loading={saving} style={{ flex: 1 }} />
           </>
         }
@@ -404,15 +404,15 @@ const styles = StyleSheet.create({
     borderRadius: 100,
     right: -60,
     top: -90,
-    backgroundColor: 'rgba(255,255,255,0.09)',
+    backgroundColor: 'rgba(255,255,255,0.03)',
   },
   avatar: {
-    width: 68,
-    height: 68,
-    borderRadius: 24,
-    backgroundColor: 'rgba(255,255,255,0.22)',
-    borderWidth: 2,
-    borderColor: 'rgba(255,255,255,0.4)',
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: 'rgba(255,255,255,0.12)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.2)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -424,7 +424,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 5,
     alignSelf: 'flex-start',
-    backgroundColor: 'rgba(10,8,30,0.28)',
+    backgroundColor: 'rgba(255,255,255,0.1)',
     paddingHorizontal: 9,
     paddingVertical: 4,
     borderRadius: RADIUS.full,

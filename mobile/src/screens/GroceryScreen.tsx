@@ -19,11 +19,11 @@ interface GroceryScreenProps {
 }
 
 const SUGGESTIONS = [
-  { name: 'Doodh (2 Liter)', price: 420, qty: '2 L', emoji: '🥛' },
-  { name: 'Anday (1 Dozen)', price: 340, qty: '1 Dozen', emoji: '🥚' },
-  { name: 'Chini (5kg)', price: 750, qty: '5 kg', emoji: '🍬' },
-  { name: 'Chai Patti (Tapal)', price: 780, qty: '475g', emoji: '🍵' },
-  { name: 'Ghee / Cooking Oil', price: 2900, qty: '5 L', emoji: '🫗' },
+  { name: 'Doodh (2 Liter)', price: 420, qty: '2 L' },
+  { name: 'Anday (1 Dozen)', price: 340, qty: '1 Dozen' },
+  { name: 'Chini (5kg)', price: 750, qty: '5 kg' },
+  { name: 'Chai Patti (Tapal)', price: 780, qty: '475g' },
+  { name: 'Ghee / Cooking Oil', price: 2900, qty: '5 L' },
 ];
 
 const Checkbox: React.FC<{ checked: boolean }> = ({ checked }) => {
@@ -38,7 +38,7 @@ const Checkbox: React.FC<{ checked: boolean }> = ({ checked }) => {
         <LinearGradient colors={gradients.mint} style={[StyleSheet.absoluteFill, { borderRadius: 9 }]} />
       </Animated.View>
       <Animated.View style={{ transform: [{ scale: anim }, { rotate: anim.interpolate({ inputRange: [0, 1], outputRange: ['-45deg', '0deg'] }) }] }}>
-        <Ionicons name="checkmark" size={16} color="#062A1E" />
+        <Ionicons name="checkmark" size={16} color="#FFFFFF" />
       </Animated.View>
     </View>
   );
@@ -74,7 +74,7 @@ export const GroceryScreen: React.FC<GroceryScreenProps> = ({
   const wasAllDone = useRef(allDone);
   useEffect(() => {
     if (allDone && !wasAllDone.current) {
-      toast({ kind: 'success', title: 'Rashan mukammal! 🎉', message: 'Saari list khareed li — shabash!', celebrate: true });
+      toast({ kind: 'success', title: 'Grocery list complete', message: 'All planned items are marked as purchased.' });
     }
     wasAllDone.current = allDone;
   }, [allDone, toast]);
@@ -110,33 +110,33 @@ export const GroceryScreen: React.FC<GroceryScreenProps> = ({
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
       {/* Hero */}
       <FadeIn from="scale" style={styles.hPad}>
-        <View style={[styles.heroShell, shadow(gradients.saffron[1], 16, 0.4)]}>
-          <LinearGradient colors={gradients.saffron} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
+        <View style={[styles.heroShell, shadow('#000', 12, 0.22)]}>
+          <LinearGradient colors={gradients.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.hero, { borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' }]}>
             <View style={styles.heroOrb} />
             <View style={styles.heroTop}>
               <View style={{ flex: 1 }}>
-                <Text style={styles.heroKicker}>RASHAN PLAN · راشن</Text>
-                <Text style={styles.heroTitle}>Is mahine ka sauda</Text>
+                <Text style={styles.heroKicker}>GROCERY PLAN</Text>
+                <Text style={styles.heroTitle}>This month's list</Text>
                 <View style={styles.budgetPill}>
-                  <Ionicons name="wallet" size={12} color="#3B1D00" />
+                  <Ionicons name="wallet-outline" size={12} color="#FFFFFF" />
                   <Text style={styles.budgetPillText}>
                     {hasBudget ? `Budget ${money(effectiveBudget)}` : `Default ${money(effectiveBudget)}`}
                   </Text>
                 </View>
               </View>
-              <ProgressRing size={92} strokeWidth={10} progress={progress} colors={['#FFFFFF', '#FFF3D6']} trackColor="rgba(59,29,0,0.18)">
+              <ProgressRing size={92} progress={progress} colors={['#8FE3C2', '#34C38F']} trackColor="rgba(255,255,255,0.12)" strokeWidth={8}>
                 <Text style={[styles.ringValue, NUMERIC]}>
                   {purchasedItems.length}/{groceryItems.length}
                 </Text>
-                <Text style={styles.ringLabel}>khareeda</Text>
+                <Text style={styles.ringLabel}>bought</Text>
               </ProgressRing>
             </View>
 
             <View style={styles.heroStats}>
               {[
-                { label: 'Plan', value: money(totalEstimated) },
-                { label: 'Kharcha', value: money(spentSoFar) },
-                { label: 'Baqi', value: money(remainingInBudget) },
+                { label: 'Planned', value: money(totalEstimated) },
+                { label: 'Spent', value: money(spentSoFar) },
+                { label: 'Remaining', value: money(remainingInBudget) },
               ].map((stat, index) => (
                 <React.Fragment key={stat.label}>
                   {index > 0 && <View style={styles.statDivider} />}
@@ -156,14 +156,14 @@ export const GroceryScreen: React.FC<GroceryScreenProps> = ({
       {/* Add item */}
       <FadeIn delay={80} style={[styles.hPad, { marginTop: SPACING.lg }]}>
         <Animated.View style={[styles.addCard, { backgroundColor: colors.surface, borderColor: colors.border }, shakeStyle]}>
-          <Text style={[styles.addTitle, { color: colors.text }]}>Naya item add karein</Text>
-          <TextField icon="basket" placeholder="Cheez ka naam (Atta 10kg, Doodh…)" value={newItemName} onChangeText={setNewItemName} containerStyle={{ marginBottom: SPACING.sm }} />
+          <Text style={[styles.addTitle, { color: colors.text }]}>Add item</Text>
+          <TextField icon="basket" placeholder="Item name (e.g. Atta 10kg)" value={newItemName} onChangeText={setNewItemName} containerStyle={{ marginBottom: SPACING.sm }} />
           <View style={styles.addRow}>
             <TextField placeholder="Qty (2kg)" value={newItemQty} onChangeText={setNewItemQty} containerStyle={{ flex: 1, marginBottom: 0 }} />
             <TextField prefix="Rs" placeholder="Price" keyboardType="numeric" value={newItemPrice} onChangeText={setNewItemPrice} onSubmitEditing={handleAddNew} containerStyle={{ flex: 1, marginBottom: 0 }} />
-            <PressableScale onPress={handleAddNew} haptic="press" accessibilityLabel="Add item" style={[styles.addBtn, shadow(gradients.saffron[1], 8, 0.4)]}>
-              <LinearGradient colors={gradients.saffron} style={styles.addBtnGradient}>
-                <Ionicons name="add" size={24} color="#3B1D00" />
+            <PressableScale onPress={handleAddNew} haptic="press" accessibilityLabel="Add item" style={styles.addBtn}>
+              <LinearGradient colors={gradients.brand} style={styles.addBtnGradient}>
+                <Ionicons name="add" size={24} color="#FFFFFF" />
               </LinearGradient>
             </PressableScale>
           </View>
@@ -177,11 +177,10 @@ export const GroceryScreen: React.FC<GroceryScreenProps> = ({
                 }}
                 style={[styles.suggestion, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}
               >
-                <Text style={{ fontSize: 16 }}>{sug.emoji}</Text>
                 <Text style={[styles.suggestionText, { color: colors.text }]} numberOfLines={1}>
                   {sug.name}
                 </Text>
-                <Ionicons name="add-circle" size={16} color={colors.saffron} />
+                <Ionicons name="add" size={15} color={colors.primaryText} />
               </PressableScale>
             ))}
           </ScrollView>
@@ -190,9 +189,9 @@ export const GroceryScreen: React.FC<GroceryScreenProps> = ({
 
       {/* Filters */}
       <FadeIn delay={120} style={[styles.hPad, styles.filters]}>
-        <Chip label="Sab" trailing={String(groceryItems.length)} selected={filterType === 'all'} onPress={() => setFilterType('all')} />
-        <Chip label="Zaroori" icon="star" trailing={String(groceryItems.filter((i) => i.isEssential).length)} selected={filterType === 'essential'} onPress={() => setFilterType('essential')} color={colors.saffron} />
-        <Chip label="Khareed liya" icon="checkmark-done" trailing={String(purchasedItems.length)} selected={filterType === 'purchased'} onPress={() => setFilterType('purchased')} color={colors.mint} />
+        <Chip label="All" trailing={String(groceryItems.length)} selected={filterType === 'all'} onPress={() => setFilterType('all')} />
+        <Chip label="Essentials" icon="star" trailing={String(groceryItems.filter((i) => i.isEssential).length)} selected={filterType === 'essential'} onPress={() => setFilterType('essential')} color={colors.saffron} />
+        <Chip label="Purchased" icon="checkmark-done" trailing={String(purchasedItems.length)} selected={filterType === 'purchased'} onPress={() => setFilterType('purchased')} color={colors.mint} />
       </FadeIn>
 
       {/* Items */}
@@ -201,8 +200,8 @@ export const GroceryScreen: React.FC<GroceryScreenProps> = ({
           <EmptyState
             icon="basket"
             gradient={gradients.saffron}
-            title={groceryItems.length === 0 ? 'List khaali hai' : 'Yahan kuch nahi'}
-            message={groceryItems.length === 0 ? 'Upar se item add karein ya suggestion par tap karein.' : 'Doosra filter try karein.'}
+            title={groceryItems.length === 0 ? 'Your list is empty' : 'No items here'}
+            message={groceryItems.length === 0 ? 'Add an item above or tap a suggestion.' : 'Try a different filter.'}
           />
         ) : (
           filteredItems.map((item, index) => (
@@ -263,17 +262,17 @@ const styles = StyleSheet.create({
     borderRadius: 100,
     top: -80,
     left: -60,
-    backgroundColor: 'rgba(255,255,255,0.14)',
+    backgroundColor: 'rgba(255,255,255,0.03)',
   },
   heroTop: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md },
   heroKicker: {
-    color: 'rgba(59,29,0,0.7)',
+    color: 'rgba(255,255,255,0.7)',
     fontSize: 10.5,
     fontWeight: TYPOGRAPHY.fontWeights.black,
     letterSpacing: 1,
   },
   heroTitle: {
-    color: '#2A1400',
+    color: '#FFFFFF',
     fontSize: 23,
     fontWeight: TYPOGRAPHY.fontWeights.black,
     letterSpacing: -0.5,
@@ -284,27 +283,27 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 5,
     alignSelf: 'flex-start',
-    backgroundColor: 'rgba(255,255,255,0.45)',
+    backgroundColor: 'rgba(255,255,255,0.1)',
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: RADIUS.full,
     marginTop: SPACING.md,
   },
-  budgetPillText: { color: '#3B1D00', fontSize: 12, fontWeight: TYPOGRAPHY.fontWeights.heavy },
-  ringValue: { color: '#2A1400', fontSize: 18, fontWeight: TYPOGRAPHY.fontWeights.black },
-  ringLabel: { color: 'rgba(42,20,0,0.7)', fontSize: 10, fontWeight: TYPOGRAPHY.fontWeights.bold },
+  budgetPillText: { color: '#FFFFFF', fontSize: 12, fontWeight: TYPOGRAPHY.fontWeights.heavy },
+  ringValue: { color: '#FFFFFF', fontSize: 18, fontWeight: TYPOGRAPHY.fontWeights.black },
+  ringLabel: { color: 'rgba(255,255,255,0.7)', fontSize: 10, fontWeight: TYPOGRAPHY.fontWeights.bold },
   heroStats: {
     flexDirection: 'row',
     alignItems: 'center',
     marginTop: SPACING.lg,
-    backgroundColor: 'rgba(255,255,255,0.3)',
+    backgroundColor: 'rgba(255,255,255,0.06)',
     borderRadius: RADIUS.lg,
     paddingVertical: SPACING.md,
   },
   stat: { flex: 1, alignItems: 'center', paddingHorizontal: 4 },
-  statLabel: { color: 'rgba(42,20,0,0.7)', fontSize: 11, fontWeight: TYPOGRAPHY.fontWeights.bold },
-  statValue: { color: '#2A1400', fontSize: 14.5, fontWeight: TYPOGRAPHY.fontWeights.black, marginTop: 2 },
-  statDivider: { width: 1, height: 26, backgroundColor: 'rgba(42,20,0,0.15)' },
+  statLabel: { color: 'rgba(255,255,255,0.7)', fontSize: 11, fontWeight: TYPOGRAPHY.fontWeights.bold },
+  statValue: { color: '#FFFFFF', fontSize: 14.5, fontWeight: TYPOGRAPHY.fontWeights.black, marginTop: 2 },
+  statDivider: { width: 1, height: 26, backgroundColor: 'rgba(255,255,255,0.12)' },
   addCard: {
     borderRadius: RADIUS.xl,
     borderWidth: 1,

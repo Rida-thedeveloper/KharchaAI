@@ -4,7 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useTheme } from '../theme/ThemeContext';
 import { NUMERIC, RADIUS, SPACING, TYPOGRAPHY, shadow } from '../theme/tokens';
-import { AnimatedNumber, AnimatedProgressBar, Float, PressableScale, ProgressRing, Skeleton } from '../motion';
+import { AnimatedNumber, AnimatedProgressBar, PressableScale, ProgressRing, Skeleton } from '../motion';
 import { daysLeftInMonth, money, pick, type AppLanguage } from '../utils/format';
 import type { BudgetStatus } from '../types/api';
 
@@ -35,15 +35,15 @@ export const StatCard: React.FC<StatCardProps> = ({
   const daysLeft = Math.max(1, daysLeftInMonth());
   const perDay = hasBudget ? remaining / daysLeft : 0;
 
-  const mood = !hasBudget
-    ? { emoji: '🎯', text: pick(language, 'Budget set karein', 'Set a budget', 'بجٹ مقرر کریں') }
+  const mood: { icon: keyof typeof Ionicons.glyphMap; color: string; text: string } = !hasBudget
+    ? { icon: 'add-circle', color: '#C7CCF9', text: pick(language, 'Mahana budget set karein', 'Set a monthly budget', 'ماہانہ بجٹ مقرر کریں') }
     : budgetStatus!.overall_status === 'exceeded'
-    ? { emoji: '🔥', text: pick(language, 'Budget se bahar!', 'Over budget!', 'بجٹ سے زیادہ!') }
+    ? { icon: 'alert-circle', color: '#FF8A9B', text: pick(language, 'Budget se zyada', 'Over budget', 'بجٹ سے زیادہ') }
     : budgetStatus!.overall_status === 'near_limit'
-    ? { emoji: '😬', text: pick(language, 'Thora dhyan se', 'Near the limit', 'احتیاط کریں') }
+    ? { icon: 'warning', color: '#F3C06B', text: pick(language, 'Hadd ke qareeb', 'Near limit', 'حد کے قریب') }
     : budgetStatus!.overall_status === 'pacing_fast'
-    ? { emoji: '🏃', text: pick(language, 'Raftaar tez hai', 'Spending fast', 'رفتار تیز ہے') }
-    : { emoji: '😎', text: pick(language, 'Sab control mein', 'All under control', 'سب قابو میں') };
+    ? { icon: 'speedometer', color: '#F3C06B', text: pick(language, 'Kharcha tez raftaar se', 'Ahead of pace', 'خرچ کی رفتار تیز') }
+    : { icon: 'checkmark-circle', color: '#6EDCB0', text: pick(language, 'Budget ke andar', 'On track', 'بجٹ کے اندر') };
 
   const statusMessage = budgetLoading
     ? null
@@ -52,19 +52,15 @@ export const StatCard: React.FC<StatCardProps> = ({
     : null;
 
   return (
-    <View style={[styles.shell, shadow(gradients.hero[0], 18, 0.45)]}>
-      <LinearGradient colors={gradients.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.card}>
+    <View style={[styles.shell, shadow('#000', 14, 0.25)]}>
+      <LinearGradient colors={gradients.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.card, styles.cardBorder]}>
         {/* Decorative orbs */}
         <View style={[styles.orb, { width: 220, height: 220, top: -90, right: -70 }]} />
-        <View style={[styles.orb, { width: 140, height: 140, bottom: -60, left: -40 }]} />
-        <Float style={styles.sparkle} distance={5}>
-          <Ionicons name="sparkles" size={16} color="rgba(255,255,255,0.55)" />
-        </Float>
 
         <View style={styles.topRow}>
           <View style={styles.label}>
-            <Ionicons name="wallet" size={12} color="#FFFFFF" />
-            <Text style={styles.labelText}>{pick(language, 'IS MAHINE KA KHARCHA', 'SPENT THIS MONTH', 'اس ماہ کا خرچہ')}</Text>
+            <Ionicons name="wallet-outline" size={13} color="rgba(255,255,255,0.75)" />
+            <Text style={styles.labelText}>{pick(language, 'Spent this month', 'Spent this month', 'اس ماہ کا خرچہ')}</Text>
           </View>
           <PressableScale
             onPress={() => setHidden((value) => !value)}
@@ -90,17 +86,17 @@ export const StatCard: React.FC<StatCardProps> = ({
                 : statusMessage ?? pick(language, 'Abhi koi budget set nahi', 'No budget set yet', 'ابھی کوئی بجٹ نہیں')}
             </Text>
             <View style={styles.moodPill}>
-              <Text style={styles.moodEmoji}>{mood.emoji}</Text>
+              <Ionicons name={mood.icon} size={13} color={mood.color} />
               <Text style={styles.moodText}>{mood.text}</Text>
             </View>
           </View>
 
           <ProgressRing
             size={96}
-            strokeWidth={10}
+            strokeWidth={8}
             progress={utilization / 100}
-            colors={utilization > 90 ? ['#FFD3DC', '#FF5C7C'] : ['#FFFFFF', '#2EE6A6']}
-            trackColor="rgba(255,255,255,0.18)"
+            colors={utilization > 100 ? ['#FF8A9B', '#EF5A6F'] : utilization > 80 ? ['#F3C06B', '#E9A23B'] : ['#8FE3C2', '#34C38F']}
+            trackColor="rgba(255,255,255,0.12)"
           >
             {hasBudget ? (
               <>
@@ -110,7 +106,7 @@ export const StatCard: React.FC<StatCardProps> = ({
                   style={[styles.ringValue, NUMERIC]}
                   duration={1200}
                 />
-                <Text style={styles.ringLabel}>{pick(language, 'istemal', 'used', 'استعمال')}</Text>
+                <Text style={styles.ringLabel}>{pick(language, 'used', 'used', 'استعمال')}</Text>
               </>
             ) : (
               <PressableScale onPress={onSetBudget} disabled={!onSetBudget} style={{ alignItems: 'center' }}>
@@ -123,7 +119,7 @@ export const StatCard: React.FC<StatCardProps> = ({
 
         <AnimatedProgressBar
           progress={hasBudget ? utilization / 100 : 0}
-          colors={utilization > 90 ? ['#FFB3C3', '#FF5C7C'] : ['#B8FFE6', '#2EE6A6']}
+          colors={utilization > 100 ? ['#FF8A9B', '#EF5A6F'] : utilization > 80 ? ['#F3C06B', '#E9A23B'] : ['#8FE3C2', '#34C38F']}
           trackColor="rgba(255,255,255,0.18)"
           height={8}
           style={{ marginTop: SPACING.base }}
@@ -132,15 +128,15 @@ export const StatCard: React.FC<StatCardProps> = ({
         <View style={styles.statsRow}>
           <Stat
             icon="shield-checkmark"
-            label={pick(language, 'Baqi', 'Left', 'باقی')}
+            label={pick(language, 'Remaining', 'Remaining', 'باقی')}
             value={hasBudget ? (hidden ? '••••' : money(remaining)) : '—'}
           />
           <View style={styles.divider} />
-          <Stat icon="hourglass" label={pick(language, 'Din baqi', 'Days left', 'دن باقی')} value={`${daysLeft}`} />
+          <Stat icon="hourglass" label={pick(language, 'Days left', 'Days left', 'دن باقی')} value={`${daysLeft}`} />
           <View style={styles.divider} />
           <Stat
             icon="today"
-            label={pick(language, 'Roz ka hadd', 'Per day', 'روزانہ حد')}
+            label={pick(language, 'Daily allowance', 'Daily allowance', 'روزانہ حد')}
             value={hasBudget ? (hidden ? '••••' : money(perDay)) : '—'}
           />
         </View>
@@ -172,15 +168,14 @@ const styles = StyleSheet.create({
     padding: SPACING.lg,
     overflow: 'hidden',
   },
+  cardBorder: {
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.08)',
+  },
   orb: {
     position: 'absolute',
     borderRadius: 200,
-    backgroundColor: 'rgba(255,255,255,0.08)',
-  },
-  sparkle: {
-    position: 'absolute',
-    top: 56,
-    right: 128,
+    backgroundColor: 'rgba(255,255,255,0.04)',
   },
   topRow: {
     flexDirection: 'row',
@@ -191,22 +186,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: 'rgba(255,255,255,0.16)',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: RADIUS.full,
+    paddingVertical: 2,
   },
   labelText: {
-    color: '#FFFFFF',
-    fontSize: 10.5,
-    fontWeight: TYPOGRAPHY.fontWeights.heavy,
-    letterSpacing: 0.8,
+    color: 'rgba(255,255,255,0.75)',
+    fontSize: 11,
+    fontWeight: TYPOGRAPHY.fontWeights.semibold,
+    letterSpacing: 0.2,
   },
   eye: {
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: 'rgba(255,255,255,0.16)',
+    backgroundColor: 'rgba(255,255,255,0.08)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -218,9 +210,9 @@ const styles = StyleSheet.create({
   },
   amount: {
     color: '#FFFFFF',
-    fontSize: 36,
+    fontSize: 32,
     fontWeight: TYPOGRAPHY.fontWeights.black,
-    letterSpacing: -1,
+    letterSpacing: -0.6,
     fontVariant: ['tabular-nums'],
   },
   ofBudget: {
@@ -234,13 +226,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
     alignSelf: 'flex-start',
-    backgroundColor: 'rgba(10,8,30,0.28)',
+    backgroundColor: 'rgba(255,255,255,0.08)',
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: RADIUS.full,
     marginTop: SPACING.md,
   },
-  moodEmoji: { fontSize: 13 },
   moodText: {
     color: '#FFFFFF',
     fontSize: 12,
@@ -261,7 +252,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     marginTop: SPACING.base,
-    backgroundColor: 'rgba(10,8,30,0.22)',
+    backgroundColor: 'rgba(255,255,255,0.06)',
     borderRadius: RADIUS.lg,
     paddingVertical: SPACING.md,
   },

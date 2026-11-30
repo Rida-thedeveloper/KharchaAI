@@ -183,7 +183,7 @@ function AppContent() {
           </LinearGradient>
         </Breathe>
         <ActivityIndicator color={colors.primary} />
-        <Text style={[styles.authLoadingText, { color: colors.textSecondary }]}>Aapka hisab tayyar ho raha hai…</Text>
+        <Text style={[styles.authLoadingText, { color: colors.textSecondary }]}>Securing your session…</Text>
       </View>
     );
   }
@@ -334,7 +334,7 @@ function AuthenticatedApp({ user, onSignOut }: AuthenticatedAppProps) {
       });
       setTransactions((prev) => [toTransaction(created), ...prev]);
       void loadFinancialData(false);
-      toast({ kind: 'success', title: 'Kharcha save ho gaya! 🎉', message: `Rs ${created.amount.toLocaleString()} · ${created.title}`, celebrate: true });
+      toast({ kind: 'success', title: 'Expense saved', message: `Rs ${created.amount.toLocaleString()} · ${created.title}` });
     } catch (error) {
       // The modal displays this safe error inline; don't show a duplicate alert.
       throw error;
@@ -369,7 +369,7 @@ function AuthenticatedApp({ user, onSignOut }: AuthenticatedAppProps) {
     void loadFinancialData(false);
     setIsScanActive(false);
     setCurrentTab('transactions');
-    toast({ kind: 'success', title: 'Receipt khaate mein! 🧾', message: `Rs ${saved.amount.toFixed(2)} aapke transactions mein add ho gaye.`, celebrate: true });
+    toast({ kind: 'success', title: 'Receipt saved', message: `Rs ${saved.amount.toFixed(2)} added to your transactions.` });
   };
 
   const handleOpenEditExpense = async (transaction: Transaction) => {
@@ -395,7 +395,7 @@ function AuthenticatedApp({ user, onSignOut }: AuthenticatedAppProps) {
       );
       setTransactions((current) => current.map((tx) => tx.id === updated.expense_id ? toTransaction(updated) : tx));
       setEditingExpense(null);
-      toast({ kind: 'success', title: 'Update ho gaya ✏️', message: updated.title });
+      toast({ kind: 'success', title: 'Expense updated', message: updated.title });
       await loadFinancialData(false);
     } finally {
       setExpenseSaving(false);
@@ -408,7 +408,7 @@ function AuthenticatedApp({ user, onSignOut }: AuthenticatedAppProps) {
     try {
       await apiClient.delete<void>(`expenses/${encodeURIComponent(transaction.id)}`);
       setTransactions((current) => current.filter((tx) => tx.id !== transaction.id));
-      toast({ kind: 'info', title: 'Kharcha delete ho gaya', message: transaction.title });
+      toast({ kind: 'info', title: 'Expense deleted', message: transaction.title });
       await loadFinancialData(false);
     } finally {
       setExpenseDeletingId(null);
@@ -447,7 +447,7 @@ function AuthenticatedApp({ user, onSignOut }: AuthenticatedAppProps) {
         });
       }
       await loadFinancialData(false);
-      toast({ kind: 'success', title: 'Budget set! 🎯', message: `${category} · Rs ${monthlyLimit.toLocaleString()} har mahine`, celebrate: !existingBudget });
+      toast({ kind: 'success', title: 'Budget saved', message: `${category} · Rs ${monthlyLimit.toLocaleString()} per month` });
     } finally {
       setBudgetSaving(false);
     }
@@ -458,7 +458,7 @@ function AuthenticatedApp({ user, onSignOut }: AuthenticatedAppProps) {
     try {
       await apiClient.delete(`budgets/${encodeURIComponent(budget.budget_id)}`);
       await loadFinancialData(false);
-      toast({ kind: 'info', title: 'Budget delete ho gaya', message: `${budget.category} budget hata diya gaya.` });
+      toast({ kind: 'info', title: 'Budget deleted', message: `${budget.category} budget removed.` });
     } finally {
       setBudgetSaving(false);
     }
@@ -481,7 +481,7 @@ function AuthenticatedApp({ user, onSignOut }: AuthenticatedAppProps) {
       // Optimistically prepend so transactions list and StatCard update immediately
       setTransactions((prev) => [toTransaction(created), ...prev]);
       void loadFinancialData(false);
-      toast({ kind: 'success', title: 'Awaaz se save! 🎙️', message: `Rs ${created.amount.toLocaleString()} · ${created.category}`, celebrate: true });
+      toast({ kind: 'success', title: 'Voice expense saved', message: `Rs ${created.amount.toLocaleString()} · ${created.category}` });
     } finally {
       setExpenseSaving(false);
     }

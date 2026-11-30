@@ -4,7 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useTheme } from '../theme/ThemeContext';
 import { RADIUS, TYPOGRAPHY, shadow } from '../theme/tokens';
-import { Breathe, ND, PressableScale, PulseRings } from '../motion';
+import { ND, PressableScale } from '../motion';
 import type { AppLanguage } from '../utils/format';
 
 export type NavTab = 'home' | 'transactions' | 'grocery' | 'insights' | 'settings';
@@ -36,7 +36,7 @@ const NavItem: React.FC<{
   const progress = useRef(new Animated.Value(active ? 1 : 0)).current;
 
   useEffect(() => {
-    Animated.spring(progress, { toValue: active ? 1 : 0, useNativeDriver: ND, speed: 16, bounciness: 10 }).start();
+    Animated.spring(progress, { toValue: active ? 1 : 0, useNativeDriver: ND, speed: 20, bounciness: 4 }).start();
   }, [active, progress]);
 
   return (
@@ -62,7 +62,7 @@ const NavItem: React.FC<{
         style={{
           transform: [
             { translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [5, -3] }) },
-            { scale: progress.interpolate({ inputRange: [0, 1], outputRange: [1, 1.12] }) },
+            { scale: progress.interpolate({ inputRange: [0, 1], outputRange: [1, 1.04] }) },
           ],
         }}
       >
@@ -116,21 +116,18 @@ export const BottomNav: React.FC<BottomNavProps> = ({ currentTab, onSelectTab, o
 
         <View style={styles.micSlot}>
           <View style={styles.micLift}>
-            <PulseRings size={62} color={colors.mint} rings={2} />
-            <Breathe min={0.97} max={1.04}>
               <PressableScale
                 onPress={onOpenAddExpense}
                 haptic="press"
                 scaleTo={0.88}
                 accessibilityRole="button"
                 accessibilityLabel="Speak an expense"
-                style={[styles.mic, shadow(gradients.mint[0], 14, 0.55)]}
+                style={[styles.mic, shadow(gradients.brand[1], 10, isDark ? 0.5 : 0.3)]}
               >
-                <LinearGradient colors={gradients.mint} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.micGradient}>
-                  <Ionicons name="mic" size={27} color="#062A1E" />
+                <LinearGradient colors={gradients.brand} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.micGradient}>
+                  <Ionicons name="mic" size={24} color="#FFFFFF" />
                 </LinearGradient>
               </PressableScale>
-            </Breathe>
           </View>
         </View>
 
@@ -185,23 +182,23 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   micLift: {
-    marginTop: -34,
-    width: 62,
-    height: 62,
+    marginTop: -26,
+    width: 58,
+    height: 58,
     alignItems: 'center',
     justifyContent: 'center',
   },
   mic: {
-    width: 62,
-    height: 62,
-    borderRadius: 31,
+    width: 58,
+    height: 58,
+    borderRadius: 29,
   },
   micGradient: {
     flex: 1,
-    borderRadius: 31,
+    borderRadius: 29,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 3,
-    borderColor: 'rgba(255,255,255,0.25)',
+    borderWidth: 4,
+    borderColor: 'transparent',
   },
 });

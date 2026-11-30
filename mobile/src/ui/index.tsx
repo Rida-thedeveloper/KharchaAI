@@ -75,7 +75,7 @@ export const IconBadge: React.FC<{
   color?: string;
   soft?: boolean;
   style?: StyleProp<ViewStyle>;
-}> = ({ icon, gradient, size = 44, iconSize, color = '#FFFFFF', soft = false, style }) => {
+}> = ({ icon, gradient, size = 44, iconSize, color = '#FFFFFF', soft = true, style }) => {
   const { gradients } = useTheme();
   const g = gradient ?? gradients.brand;
   const radius = size * 0.34;
@@ -83,7 +83,7 @@ export const IconBadge: React.FC<{
     return (
       <View
         style={[
-          { width: size, height: size, borderRadius: radius, alignItems: 'center', justifyContent: 'center', backgroundColor: `${g[0]}26` },
+          { width: size, height: size, borderRadius: radius, alignItems: 'center', justifyContent: 'center', backgroundColor: `${g[0]}22` },
           style,
         ]}
       >
@@ -464,9 +464,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING.lg,
   },
   sectionTitle: {
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: TYPOGRAPHY.fontWeights.heavy,
-    letterSpacing: -0.3,
+    letterSpacing: -0.2,
   },
   sectionSubtitle: {
     fontSize: 12,
