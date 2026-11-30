@@ -52,7 +52,7 @@ class Settings(BaseSettings):
     FIREBASE_AUTH_EMULATOR_HOST: str = Field(
         default="127.0.0.1:9099", validation_alias="FIREBASE_AUTH_EMULATOR_HOST"
     )
-    GROQ_MODEL: str = Field(default="openai/gpt-oss-20b", validation_alias="GROQ_MODEL")
+    GROQ_MODEL: str = Field(default="qwen/qwen3.8-27b", validation_alias="GROQ_MODEL")
     GROQ_VISION_MODEL: str = Field(default="qwen/qwen3.8-27b", validation_alias="GROQ_VISION_MODEL")
     GROQ_API_KEY: Optional[str] = Field(default=None, validation_alias="GROQ_API_KEY")
     

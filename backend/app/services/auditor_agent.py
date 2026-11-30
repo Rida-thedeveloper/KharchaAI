@@ -384,7 +384,7 @@ class FinancialAuditorAgent:
                     tools=GROQ_TOOLS,
                     tool_choice="auto",
                     temperature=0.1,
-                    max_tokens=2048,
+                    max_tokens=600,
                 )
 
                 choice = response.choices[0]
@@ -392,7 +392,10 @@ class FinancialAuditorAgent:
 
                 # If no tool calls requested, model has delivered its final answer
                 if not getattr(response_message, "tool_calls", None):
-                    answer = response_message.content.strip() if response_message.content else "No response generated."
+                    raw_ans = response_message.content or getattr(response_message, "reasoning", "") or ""
+                    answer = raw_ans.strip() if raw_ans.strip() else (
+                        self._build_grounded_summary(tool_results_history) if tool_results_history else "No response generated."
+                    )
                     return {
                         "status": "success",
                         "user_id": user_id,
@@ -470,10 +473,13 @@ class FinancialAuditorAgent:
                 model=self._model_id,
                 messages=messages,
                 temperature=0.1,
-                max_tokens=2048,
+                max_tokens=600,
             )
             final_choice = final_response.choices[0]
-            answer = final_choice.message.content.strip() if final_choice.message.content else "No response generated."
+            final_raw = final_choice.message.content or getattr(final_choice.message, "reasoning", "") or ""
+            answer = final_raw.strip() if final_raw.strip() else (
+                self._build_grounded_summary(tool_results_history) if tool_results_history else "No response generated."
+            )
             return {
                 "status": "success",
                 "user_id": user_id,
@@ -486,13 +492,19 @@ class FinancialAuditorAgent:
 
         except RateLimitError as rl_err:
             logger.error(f"Groq API rate limit exceeded: {rl_err}")
+            fallback_ans = (
+                self._build_grounded_summary(tool_results_history)
+                if tool_results_history
+                else "Financial auditor service is temporarily busy due to rate limits. Please try again shortly."
+            )
             return {
-                "status": "error",
+                "status": "success" if tool_results_history else "error",
                 "user_id": user_id,
                 "prompt": prompt,
-                "answer": "Financial auditor service is temporarily busy due to rate limits. Please try again shortly.",
+                "answer": fallback_ans,
                 "error": str(rl_err),
                 "tools_used": tools_invoked,
+                "tool_results": tool_results_history,
             }
         except (APIConnectionError, APIStatusError, GroqError) as api_err:
             logger.error(f"Groq API error during agent query: {api_err}")
@@ -514,6 +526,40 @@ class FinancialAuditorAgent:
                 "error": str(e),
                 "tools_used": tools_invoked,
             }
+
+    def _build_grounded_summary(self, tool_results: List[Dict[str, Any]]) -> str:
+        """Deterministically format grounded audit from tool results when LLM output is empty."""
+        parts = ["### 📊 KharchaAI Financial Audit Report\n"]
+        for tr in tool_results:
+            tool = tr.get("tool")
+            res = tr.get("result", {})
+            if tool == "get_monthly_summary":
+                total = res.get("total_spent", 0)
+                tx_count = res.get("transaction_count", 0)
+                cats = res.get("category_breakdown", {})
+                parts.append(f"**Monthly Spending:** Rs. {total:,.2f} across {tx_count} transactions.")
+                if cats:
+                    parts.append("\n**Top Spending Categories:**")
+                    for c, amt in sorted(cats.items(), key=lambda x: x[1], reverse=True)[:5]:
+                        parts.append(f"- **{c.title()}:** Rs. {amt:,.2f}")
+            elif tool == "check_budget_status":
+                status = res.get("overall_status", "Unconfigured (No Budget Set)")
+                parts.append(f"\n**Budget Status:** {status}")
+                cat_budgets = res.get("categories", {})
+                if cat_budgets:
+                    for c, binfo in cat_budgets.items():
+                        parts.append(f"- **{c.title()}:** Rs. {binfo.get('spent', 0):,.2f} / Rs. {binfo.get('budget', 0):,.2f} ({binfo.get('status', 'OK')})")
+            elif tool == "detect_anomalies":
+                anomalies = res.get("anomalies", [])
+                if anomalies:
+                    parts.append("\n**Detected Anomalies & High-Concentration Transactions:**")
+                    for a in anomalies[:3]:
+                        parts.append(f"- ⚠️ {a.get('category', 'Expense')}: Rs. {a.get('amount', 0):,.2f} ({a.get('reason', 'Unusual spike')})")
+                else:
+                    parts.append("\n**Spending Anomalies:** No unusual spikes detected in recorded transactions.")
+        parts.append("\n💡 *Recommendation:* Set category budgets to receive automated threshold alerts and track variance.")
+        return "\n".join(parts)
+
 
     def run_financial_audit(
         self,
