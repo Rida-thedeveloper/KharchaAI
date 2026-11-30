@@ -36,7 +36,7 @@ export const StatCard: React.FC<StatCardProps> = ({
   const perDay = hasBudget ? remaining / daysLeft : 0;
 
   const mood: { icon: keyof typeof Ionicons.glyphMap; color: string; text: string } = !hasBudget
-    ? { icon: 'add-circle', color: '#C7CCF9', text: pick(language, 'Mahana budget set karein', 'Set a monthly budget', 'ماہانہ بجٹ مقرر کریں') }
+    ? { icon: 'add-circle', color: '#D3C6FB', text: pick(language, 'Mahana budget set karein', 'Set a monthly budget', 'ماہانہ بجٹ مقرر کریں') }
     : budgetStatus!.overall_status === 'exceeded'
     ? { icon: 'alert-circle', color: '#FF8A9B', text: pick(language, 'Budget se zyada', 'Over budget', 'بجٹ سے زیادہ') }
     : budgetStatus!.overall_status === 'near_limit'

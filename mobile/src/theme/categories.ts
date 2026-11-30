@@ -15,12 +15,12 @@ export interface CategoryMeta {
 }
 
 const META: Record<string, CategoryMeta> = {
-  Groceries: { key: 'Groceries', label: 'Groceries', short: 'Groceries', roman: 'Rashan', urdu: 'راشن', icon: 'cart', color: '#7C86F0', gradient: ['#7C86F0', '#5F6AE0'] },
+  Groceries: { key: 'Groceries', label: 'Groceries', short: 'Groceries', roman: 'Rashan', urdu: 'راشن', icon: 'cart', color: '#9B7CF4', gradient: ['#9B7CF4', '#7F5EE3'] },
   Electricity: { key: 'Electricity', label: 'Electricity', short: 'Electricity', roman: 'Bijli', urdu: 'بجلی', icon: 'flash', color: '#E3A43C', gradient: ['#E3A43C', '#C98A22'] },
   Gas: { key: 'Gas', label: 'Sui Gas', short: 'Gas', roman: 'Gas', urdu: 'گیس', icon: 'flame', color: '#E07A5F', gradient: ['#E07A5F', '#C9634A'] },
   Water: { key: 'Water', label: 'Water', short: 'Water', roman: 'Paani', urdu: 'پانی', icon: 'water', color: '#4FA3E0', gradient: ['#4FA3E0', '#3A86C4'] },
   'Fuel & Transport': { key: 'Fuel & Transport', label: 'Fuel & Transport', short: 'Fuel', roman: 'Petrol', urdu: 'پٹرول', icon: 'car', color: '#34C38F', gradient: ['#34C38F', '#27A578'] },
-  Education: { key: 'Education', label: 'Education', short: 'Education', roman: 'Taleem', urdu: 'تعلیم', icon: 'school', color: '#9B87E8', gradient: ['#9B87E8', '#7F6AD6'] },
+  Education: { key: 'Education', label: 'Education', short: 'Education', roman: 'Taleem', urdu: 'تعلیم', icon: 'school', color: '#4FB0C6', gradient: ['#4FB0C6', '#3A95AA'] },
   Healthcare: { key: 'Healthcare', label: 'Healthcare', short: 'Health', roman: 'Dawai', urdu: 'دوا', icon: 'medkit', color: '#D46BA3', gradient: ['#D46BA3', '#B9538A'] },
   'Home Maintenance': { key: 'Home Maintenance', label: 'Home', short: 'Home', roman: 'Ghar', urdu: 'گھر', icon: 'hammer', color: '#C9A24A', gradient: ['#C9A24A', '#AE8834'] },
   Entertainment: { key: 'Entertainment', label: 'Leisure', short: 'Leisure', roman: 'Tafreeh', urdu: 'تفریح', icon: 'film', color: '#E07AA8', gradient: ['#E07AA8', '#C7608E'] },

@@ -1,5 +1,5 @@
 // KharchaAI design system — dark-first, calm fintech palette.
-// Indigo for brand and AI, green for healthy money, amber for caution, red for overspend.
+// Violet for brand and AI, green for healthy money, amber for caution, red for overspend.
 
 export type ThemeMode = 'dark' | 'light';
 export type ThemePreference = ThemeMode | 'system';
@@ -59,23 +59,23 @@ export interface ThemeGradients {
 }
 
 export const DARK_COLORS: ThemeColors = {
-  background: '#0B0D14',
-  backgroundAlt: '#10131C',
-  surface: '#141823',
-  surfaceAlt: '#1A1F2C',
-  surfaceRaised: '#222837',
+  background: '#0C0B12',
+  backgroundAlt: '#110F19',
+  surface: '#16141F',
+  surfaceAlt: '#1C1928',
+  surfaceRaised: '#252135',
   border: 'rgba(255,255,255,0.06)',
   borderStrong: 'rgba(255,255,255,0.12)',
   overlay: 'rgba(3,4,8,0.72)',
 
   text: '#F2F4F8',
-  textSecondary: '#9AA3B5',
-  textTertiary: '#636C80',
+  textSecondary: '#A39FB5',
+  textTertiary: '#6B6780',
   textOnBrand: '#FFFFFF',
 
-  primary: '#6E7BF2',
-  primarySoft: 'rgba(110,123,242,0.14)',
-  primaryText: '#A3ACFA',
+  primary: '#8E6CF0',
+  primarySoft: 'rgba(142,108,240,0.15)',
+  primaryText: '#BBA6FA',
   mint: '#34C38F',
   mintSoft: 'rgba(52,195,143,0.13)',
   saffron: '#E9A23B',
@@ -86,20 +86,20 @@ export const DARK_COLORS: ThemeColors = {
   skySoft: 'rgba(79,163,224,0.13)',
   pink: '#D46BA3',
 
-  navBackground: 'rgba(20,24,35,0.97)',
+  navBackground: 'rgba(22,20,31,0.97)',
   navBorder: 'rgba(255,255,255,0.07)',
 
-  inputBackground: '#10131C',
-  placeholder: '#566074',
+  inputBackground: '#110F19',
+  placeholder: '#5E5A72',
 
   shadow: '#000000',
 };
 
 export const LIGHT_COLORS: ThemeColors = {
-  background: '#F5F6F9',
+  background: '#F6F5FA',
   backgroundAlt: '#FFFFFF',
   surface: '#FFFFFF',
-  surfaceAlt: '#F1F3F7',
+  surfaceAlt: '#F2F0F8',
   surfaceRaised: '#FFFFFF',
   border: 'rgba(15,23,42,0.07)',
   borderStrong: 'rgba(15,23,42,0.14)',
@@ -110,9 +110,9 @@ export const LIGHT_COLORS: ThemeColors = {
   textTertiary: '#8A93A6',
   textOnBrand: '#FFFFFF',
 
-  primary: '#4F5BD5',
-  primarySoft: 'rgba(79,91,213,0.09)',
-  primaryText: '#4351C8',
+  primary: '#6A46D9',
+  primarySoft: 'rgba(106,70,217,0.09)',
+  primaryText: '#5B38C9',
   mint: '#14966A',
   mintSoft: 'rgba(20,150,106,0.10)',
   saffron: '#C27C0E',
@@ -126,32 +126,32 @@ export const LIGHT_COLORS: ThemeColors = {
   navBackground: 'rgba(255,255,255,0.98)',
   navBorder: 'rgba(15,23,42,0.08)',
 
-  inputBackground: '#F5F6F9',
+  inputBackground: '#F6F5FA',
   placeholder: '#A0A8B8',
 
-  shadow: '#0F172A',
+  shadow: '#1E1438',
 };
 
 export const DARK_GRADIENTS: ThemeGradients = {
-  hero: ['#2A3170', '#1E2350', '#171B3B'],
-  brand: ['#6E7BF2', '#5865E0'],
+  hero: ['#3D2A78', '#2D1F5C', '#211843'],
+  brand: ['#8E6CF0', '#7652DE'],
   mint: ['#34C38F', '#27A578'],
   saffron: ['#E9A23B', '#D48A22'],
   coral: ['#EF5A6F', '#D9435A'],
   sky: ['#4FA3E0', '#3D86C6'],
-  screen: ['#0D1018', '#0B0D14'],
-  glowA: 'rgba(110,123,242,0.10)',
+  screen: ['#0F0D17', '#0C0B12'],
+  glowA: 'rgba(142,108,240,0.12)',
   glowB: 'rgba(52,195,143,0.04)',
 };
 
 export const LIGHT_GRADIENTS: ThemeGradients = {
-  hero: ['#3B47B8', '#2F3A9E', '#26307F'],
-  brand: ['#5763DD', '#4551C9'],
+  hero: ['#5B3CC4', '#4A2FA6', '#3A2486'],
+  brand: ['#7350E0', '#5E3CCB'],
   mint: ['#1AA673', '#14906A'],
   saffron: ['#D99227', '#C27C0E'],
   coral: ['#E04A63', '#C93550'],
   sky: ['#3A8BD0', '#2F7EC4'],
-  screen: ['#F7F8FB', '#F3F4F8'],
-  glowA: 'rgba(79,91,213,0.05)',
+  screen: ['#F8F7FC', '#F4F2FA'],
+  glowA: 'rgba(106,70,217,0.06)',
   glowB: 'rgba(20,150,106,0.00)',
 };

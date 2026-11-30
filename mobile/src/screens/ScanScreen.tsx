@@ -400,7 +400,7 @@ export const ScanScreen: React.FC<ScanScreenProps> = ({ onConfirmReceipt, onOpen
                 key={corner}
                 style={[
                   styles.bracket,
-                  { borderColor: draft ? '#34C38F' : '#6E7BF2' },
+                  { borderColor: draft ? '#34C38F' : '#8E6CF0' },
                   corner === 'tl' && { top: 14, left: 14, borderTopWidth: 4, borderLeftWidth: 4, borderTopLeftRadius: 14 },
                   corner === 'tr' && { top: 14, right: 14, borderTopWidth: 4, borderRightWidth: 4, borderTopRightRadius: 14 },
                   corner === 'bl' && { bottom: 14, left: 14, borderBottomWidth: 4, borderLeftWidth: 4, borderBottomLeftRadius: 14 },
@@ -415,7 +415,7 @@ export const ScanScreen: React.FC<ScanScreenProps> = ({ onConfirmReceipt, onOpen
               <View style={styles.vfHeader}>
                 <Tag
                   label={draft ? 'EXTRACTED' : scanning ? 'READING RECEIPT' : 'IMAGE READY'}
-                  color={draft ? '#34C38F' : '#A3ACFA'}
+                  color={draft ? '#34C38F' : '#BBA6FA'}
                   icon={draft ? 'checkmark-circle' : 'scan'}
                 />
                 {draft ? <Text style={[styles.vfTotal, NUMERIC]}>Rs {draft.total}</Text> : null}
@@ -684,7 +684,7 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(110,123,242,0.18)',
+    backgroundColor: 'rgba(142,108,240,0.18)',
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.18)',
   },
