@@ -3,10 +3,13 @@ import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { COLORS, SPACING, TYPOGRAPHY } from '../theme/tokens';
+import type { BudgetStatus } from '../types/api';
 
 interface StatCardProps {
-  totalSpent: number;
-  monthlyBudget: number;
+  totalSpent: number | null;
+  budgetStatus: BudgetStatus | null;
+  budgetLoading: boolean;
+  budgetError: string | null;
 }
 
 const money = (amount: number, decimals = 0) => {
@@ -15,13 +18,16 @@ const money = (amount: number, decimals = 0) => {
   return `Rs. ${decimals ? `${groupedWhole}.${fraction}` : groupedWhole}`;
 };
 
-export const StatCard: React.FC<StatCardProps> = ({ totalSpent, monthlyBudget }) => {
+export const StatCard: React.FC<StatCardProps> = ({ totalSpent, budgetStatus, budgetLoading, budgetError }) => {
   const [isAmountVisible, setIsAmountVisible] = useState(true);
-  const [account, setAccount] = useState<'Main Account' | 'Savings Account'>('Main Account');
-  const remainingBudget = Math.max(0, monthlyBudget - totalSpent);
-  const spentPercent = monthlyBudget > 0 ? Math.min(100, Math.round((totalSpent / monthlyBudget) * 100)) : 0;
-  const balance = Math.max(0, (account === 'Main Account' ? 159062.78 : 48350) + 50420 - totalSpent);
-  const income = monthlyBudget;
+  const hasBudget = budgetStatus && budgetStatus.overall_status !== 'no_budget' && budgetStatus.overall_status !== 'zero_limit';
+  const spentPercent = hasBudget ? Math.min(100, Math.max(0, Math.round(budgetStatus.overall_utilization_percentage))) : 0;
+  const statusLabel = budgetLoading ? 'Loading…' : budgetError ? 'Budget unavailable' : !budgetStatus ? 'No budget data' :
+    budgetStatus.overall_status === 'no_budget' ? 'No budget set' :
+    budgetStatus?.overall_status === 'zero_limit' ? 'Budget limit is zero' :
+    budgetStatus?.overall_status === 'exceeded' ? 'Budget exceeded' :
+    budgetStatus?.overall_status === 'near_limit' ? 'Near budget limit' :
+    budgetStatus?.overall_status === 'pacing_fast' ? 'Spending ahead of pace' : 'On track';
 
   return (
     <>
@@ -36,24 +42,15 @@ export const StatCard: React.FC<StatCardProps> = ({ totalSpent, monthlyBudget })
           <View pointerEvents="none" style={styles.glowTop} />
           <View pointerEvents="none" style={styles.glowBottom} />
           <View style={styles.cardTopRow}>
-            <TouchableOpacity
-              style={styles.accountPill}
-              onPress={() => setAccount(account === 'Main Account' ? 'Savings Account' : 'Main Account')}
-              activeOpacity={0.8}
-              accessibilityRole="button"
-              accessibilityLabel={`Switch account, current account ${account}`}
-            >
-              <Text style={styles.accountName}>{account}</Text>
-              <Ionicons name="chevron-down" size={14} color="#FFFFFF" />
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.moreButton} onPress={() => setIsAmountVisible(!isAmountVisible)} accessibilityLabel="Hide or show balance">
+            <Text style={styles.accountName}>This Month</Text>
+            <TouchableOpacity style={styles.moreButton} onPress={() => setIsAmountVisible(!isAmountVisible)} accessibilityLabel="Hide or show amounts">
               <Ionicons name="ellipsis-vertical" size={18} color="rgba(255,255,255,0.9)" />
             </TouchableOpacity>
           </View>
 
-          <Text style={styles.balanceLabel}>Total Balance</Text>
+          <Text style={styles.balanceLabel}>Monthly Expense</Text>
           <View style={styles.balanceLine}>
-            <Text style={styles.balanceAmount}>{isAmountVisible ? money(balance, 2) : 'Rs. ••••••'}</Text>
+            <Text style={styles.balanceAmount}>{isAmountVisible ? totalSpent === null ? '—' : money(totalSpent) : 'Rs. ••••••'}</Text>
             <TouchableOpacity onPress={() => setIsAmountVisible(!isAmountVisible)} style={styles.eyeButton} accessibilityLabel={isAmountVisible ? 'Hide balance' : 'Show balance'}>
               <Ionicons name={isAmountVisible ? 'eye-outline' : 'eye-off-outline'} size={18} color="rgba(255,255,255,0.78)" />
             </TouchableOpacity>
@@ -62,17 +59,9 @@ export const StatCard: React.FC<StatCardProps> = ({ totalSpent, monthlyBudget })
           <View style={styles.cardDivider} />
           <View style={styles.summaryRow}>
             <View style={styles.summaryBlock}>
-              <Text style={styles.summaryLabel}>Monthly Income</Text>
+              <Text style={styles.summaryLabel}>Budget limit</Text>
               <View style={styles.summaryAmountRow}>
-                <Text style={styles.summaryAmount}>{isAmountVisible ? money(income) : 'Rs. •••••'}</Text>
-                <Text style={styles.positiveTrend}>↗ 5.2%</Text>
-              </View>
-            </View>
-            <View style={styles.summaryBlock}>
-              <Text style={styles.summaryLabel}>Monthly Expense</Text>
-              <View style={styles.summaryAmountRow}>
-                <Text style={styles.summaryAmount}>{isAmountVisible ? money(totalSpent) : 'Rs. •••••'}</Text>
-                <Text style={styles.negativeTrend}>↗ 2.6%</Text>
+                <Text style={styles.summaryAmount}>{hasBudget ? money(budgetStatus.total_budget_pkr, 2) : statusLabel}</Text>
               </View>
             </View>
           </View>
@@ -83,17 +72,17 @@ export const StatCard: React.FC<StatCardProps> = ({ totalSpent, monthlyBudget })
         <View style={styles.budgetHeader}>
           <View>
             <Text style={styles.budgetTitle}>Monthly Budget</Text>
-            <Text style={styles.budgetSubtitle}>{money(totalSpent)} spent of {money(monthlyBudget)}</Text>
+          <Text style={styles.budgetSubtitle}>{hasBudget ? `${money(budgetStatus.total_spent_pkr)} spent of ${money(budgetStatus.total_budget_pkr, 2)}` : statusLabel}</Text>
           </View>
-          <Text style={styles.percentText}>{spentPercent}%</Text>
+          {hasBudget && <Text style={styles.percentText}>{spentPercent}%</Text>}
         </View>
-        <View style={styles.progressTrack}>
+        {hasBudget && <View style={styles.progressTrack}>
           <View style={[styles.progressFill, { width: `${spentPercent}%` }]} />
-        </View>
-        <View style={styles.budgetFooter}>
-          <Text style={styles.mutedText}>Remaining {money(remainingBudget)}</Text>
-          <Text style={styles.mutedText}>{spentPercent >= 80 ? 'Almost at limit' : 'On track'}</Text>
-        </View>
+        </View>}
+        {hasBudget && <View style={styles.budgetFooter}>
+          <Text style={styles.mutedText}>Remaining {money(budgetStatus.total_remaining_pkr, 2)}</Text>
+          <Text style={styles.mutedText}>{statusLabel}</Text>
+        </View>}
       </View>
     </>
   );
@@ -136,17 +125,6 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(35, 50, 193, 0.22)',
   },
   cardTopRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  accountPill: {
-    height: 31,
-    paddingHorizontal: 11,
-    borderRadius: 16,
-    backgroundColor: 'rgba(255,255,255,0.15)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.14)',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
   accountName: { color: '#FFFFFF', fontSize: 11, fontWeight: TYPOGRAPHY.fontWeights.medium },
   moreButton: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center' },
   balanceLabel: { color: 'rgba(255,255,255,0.74)', fontSize: 12, marginTop: 12 },

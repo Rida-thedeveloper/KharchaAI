@@ -9,6 +9,7 @@ interface HeaderProps {
   title?: string;
   subtitle?: string;
   showDetails?: boolean;
+  profileInitials?: string;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -17,6 +18,7 @@ export const Header: React.FC<HeaderProps> = ({
   title = 'KharchaAI',
   subtitle = 'Your AI-Powered Household Financial Agent',
   showDetails = true,
+  profileInitials = 'AY',
 }) => {
   return (
     <View style={styles.headerContainer}>
@@ -28,7 +30,7 @@ export const Header: React.FC<HeaderProps> = ({
           activeOpacity={0.8}
         >
           <View style={styles.avatar}>
-            <Text style={styles.avatarText}>AY</Text>
+            <Text style={styles.avatarText}>{profileInitials}</Text>
           </View>
           <View style={styles.titleContainer}>
             <Text style={styles.titleText}>{title}</Text>

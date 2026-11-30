@@ -12,7 +12,7 @@ class Settings(BaseSettings):
     LOCATION: str = Field(default="us-central1", validation_alias="LOCATION")
     GCS_BUCKET_NAME: str = Field(default="kharcha-ai-assets-0154702453", validation_alias="GCS_BUCKET_NAME")
     FIRESTORE_DATABASE: str = Field(
-        default="ai-studio-b37eb05d-2f45-4588-b1e1-2f8cc6ffd363", 
+        default="ai-studio-b37eb05d-2f45-4588-b1e1-2f8cc6ffd363",
         validation_alias="FIRESTORE_DATABASE"
     )
     GROQ_MODEL: str = Field(default="openai/gpt-oss-20b", validation_alias="GROQ_MODEL")

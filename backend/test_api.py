@@ -456,6 +456,34 @@ class TestKharchaAIApi(unittest.TestCase):
         b_list = self.client.get("/api/v1/budgets?month=11&year=2026", headers=self.user_b_header)
         self.assertEqual(len(b_list.json()), 0)
 
+        # Update the existing category budget without creating a second record.
+        update_res = self.client.patch(
+            f"/api/v1/budgets/{budget_id}",
+            headers=self.user_a_header,
+            json={"monthly_limit": 17500.25},
+        )
+        self.assertEqual(update_res.status_code, 200)
+        self.assertEqual(update_res.json()["monthly_limit_paisa"], 1750025)
+        refreshed_list = self.client.get(
+            "/api/v1/budgets?month=11&year=2026", headers=self.user_a_header
+        )
+        self.assertEqual(len(refreshed_list.json()), 1)
+        self.assertEqual(refreshed_list.json()[0]["budget_id"], budget_id)
+
+        # A different user cannot delete the record; its owner can.
+        denied_delete = self.client.delete(
+            f"/api/v1/budgets/{budget_id}", headers=self.user_b_header
+        )
+        self.assertEqual(denied_delete.status_code, 404)
+        delete_res = self.client.delete(
+            f"/api/v1/budgets/{budget_id}", headers=self.user_a_header
+        )
+        self.assertEqual(delete_res.status_code, 204)
+        final_list = self.client.get(
+            "/api/v1/budgets?month=11&year=2026", headers=self.user_a_header
+        )
+        self.assertEqual(len(final_list.json()), 0)
+
     def test_grocery_endpoints(self):
         g_payload = {
             "name": "Super Basmati Rice",

@@ -8,6 +8,7 @@ import {
   TouchableOpacity,
   ScrollView,
   Platform,
+  ActivityIndicator,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, SPACING, RADIUS, TYPOGRAPHY, SHADOWS } from '../theme/tokens';
@@ -16,7 +17,8 @@ import { ExpenseCategory, Transaction } from '../types';
 interface AddExpenseModalProps {
   visible: boolean;
   onClose: () => void;
-  onAddTransaction: (tx: Partial<Transaction>) => void;
+  onAddTransaction: (tx: Partial<Transaction>) => Promise<void>;
+  saving: boolean;
 }
 
 const CATEGORY_OPTIONS: { id: ExpenseCategory; label: string; icon: keyof typeof Ionicons.glyphMap }[] = [
@@ -33,28 +35,37 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
   visible,
   onClose,
   onAddTransaction,
+  saving,
 }) => {
   const [title, setTitle] = useState('');
   const [amount, setAmount] = useState('');
   const [category, setCategory] = useState<ExpenseCategory>('groceries');
   const [merchant, setMerchant] = useState('');
   const [notes, setNotes] = useState('');
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
+    if (saving) return;
     const numAmount = parseFloat(amount.replace(/[^0-9]/g, ''));
     if (!title.trim() || isNaN(numAmount) || numAmount <= 0) {
       return;
     }
 
-    onAddTransaction({
-      title: title.trim(),
-      amount: numAmount,
-      category,
-      merchant: merchant.trim() || undefined,
-      notes: notes.trim() || undefined,
-      source: 'manual',
-      date: 'Today',
-    });
+    setSubmitError(null);
+    try {
+      await onAddTransaction({
+        title: title.trim(),
+        amount: numAmount,
+        category,
+        merchant: merchant.trim() || undefined,
+        notes: notes.trim() || undefined,
+        source: 'manual',
+        date: 'Today',
+      });
+    } catch (error) {
+      setSubmitError(error instanceof Error ? error.message : 'Could not save this expense. Try again.');
+      return;
+    }
 
     setTitle('');
     setAmount('');
@@ -79,6 +90,7 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
           </View>
 
           <ScrollView showsVerticalScrollIndicator={false}>
+            {!!submitError && <Text style={styles.errorText}>{submitError}</Text>}
             {/* Amount Input */}
             <View style={styles.inputGroup}>
               <Text style={styles.inputLabel}>Amount (PKR روپے)</Text>
@@ -176,10 +188,10 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
               ]}
               onPress={handleSubmit}
               activeOpacity={0.8}
-              disabled={!title.trim() || !amount.trim()}
+              disabled={!title.trim() || !amount.trim() || saving}
             >
-              <Ionicons name="checkmark" size={17} color={COLORS.textInverse} />
-              <Text style={styles.saveButtonText}>Confirm & Log Expense</Text>
+              {saving ? <ActivityIndicator color={COLORS.textInverse} /> : <Ionicons name="checkmark" size={17} color={COLORS.textInverse} />}
+              <Text style={styles.saveButtonText}>{saving ? 'Saving…' : 'Confirm & Log Expense'}</Text>
             </TouchableOpacity>
           </ScrollView>
         </View>
@@ -322,4 +334,5 @@ const styles = StyleSheet.create({
     fontSize: TYPOGRAPHY.fontSizes.body,
     fontWeight: TYPOGRAPHY.fontWeights.bold,
   },
+  errorText: { color: COLORS.danger, fontSize: 12, marginBottom: SPACING.sm },
 });

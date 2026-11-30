@@ -6,6 +6,7 @@ import {
   ScrollView,
   TextInput,
   TouchableOpacity,
+  ActivityIndicator,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { TransactionRow } from '../components/TransactionRow';
@@ -15,11 +16,17 @@ import { COLORS, SPACING, RADIUS, TYPOGRAPHY, SHADOWS, ANDROID_SAFE_INSETS } fro
 
 interface TransactionsScreenProps {
   transactions: Transaction[];
+  loading: boolean;
+  error: string | null;
+  onRetry: () => void;
   onOpenAddExpense: () => void;
 }
 
 export const TransactionsScreen: React.FC<TransactionsScreenProps> = ({
   transactions,
+  loading,
+  error,
+  onRetry,
   onOpenAddExpense,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
@@ -52,7 +59,7 @@ export const TransactionsScreen: React.FC<TransactionsScreenProps> = ({
         <View>
           <Text style={styles.screenTitle}>Transactions</Text>
           <Text style={styles.screenSubtitle}>
-            {filtered.length} entries • Total: Rs. {totalFilteredAmount.toLocaleString()}
+            {loading ? 'Loading expenses…' : error ? 'Expenses unavailable' : `${filtered.length} entries • Total: Rs. ${totalFilteredAmount.toLocaleString()}`}
           </Text>
         </View>
         <TouchableOpacity
@@ -93,12 +100,14 @@ export const TransactionsScreen: React.FC<TransactionsScreenProps> = ({
 
       {/* Transactions List */}
       <View style={styles.listContainer}>
-        {filtered.length === 0 ? (
+        {loading ? <View style={styles.emptyState}><ActivityIndicator color={COLORS.royalBlue} /><Text style={styles.emptyText}>Loading expenses…</Text></View> : error ? (
+          <TouchableOpacity onPress={onRetry} style={styles.emptyState}><Text style={styles.errorText}>{error}</Text><Text style={styles.emptyText}>Tap to retry.</Text></TouchableOpacity>
+        ) : filtered.length === 0 ? (
           <View style={styles.emptyState}>
             <Ionicons name="receipt-outline" size={44} color={COLORS.charcoalLight} />
             <Text style={styles.emptyTitle}>No matching transactions</Text>
             <Text style={styles.emptyText}>
-              Adjust your category filter or search keywords.
+              {transactions.length === 0 ? 'No expenses have been recorded yet.' : 'Adjust your category filter or search keywords.'}
             </Text>
           </View>
         ) : (
@@ -188,4 +197,5 @@ const styles = StyleSheet.create({
     color: COLORS.charcoalLight,
     marginTop: 4,
   },
+  errorText: { color: COLORS.danger, fontSize: 13, textAlign: 'center' },
 });

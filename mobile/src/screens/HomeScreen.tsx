@@ -5,43 +5,43 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
+  ActivityIndicator,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { StatCard } from '../components/StatCard';
 import { TransactionRow } from '../components/TransactionRow';
-import { Transaction, AIInsight } from '../types';
+import { Transaction } from '../types';
 import { COLORS, SPACING, RADIUS, TYPOGRAPHY, SHADOWS, ANDROID_SAFE_INSETS } from '../theme/tokens';
-
-const UPCOMING_BILLS = [
-  { name: 'Internet · Nayatel', date: 'Due 02 Dec · 4 days left', amount: 4500, icon: 'wifi-outline' as const, tint: '#3671E8' },
-  { name: 'Electricity · K-Electric', date: 'Due 06 Dec · 8 days left', amount: 8400, icon: 'flash' as const, tint: '#EAA928' },
-  { name: 'Mobile · Telenor', date: 'Due 10 Dec · 12 days left', amount: 1800, icon: 'phone-portrait-outline' as const, tint: '#E35F58' },
-];
+import type { MonthlyExpenseSummary, BudgetStatus } from '../types/api';
 
 interface HomeScreenProps {
-  totalSpent: number;
-  monthlyBudget: number;
+  summary: MonthlyExpenseSummary | null;
+  budgetStatus: BudgetStatus | null;
+  budgetStatusError: string | null;
   transactions: Transaction[];
-  insights: AIInsight[];
+  loading: boolean;
+  error: string | null;
+  onRetry: () => void;
   onOpenScan: () => void;
   onOpenVoice: () => void;
   onOpenGrocery: () => void;
-  onOpenInsights: () => void;
   onOpenTransactions: () => void;
 }
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({
-  totalSpent,
-  monthlyBudget,
+  summary,
+  budgetStatus,
+  budgetStatusError,
   transactions,
-  insights,
+  loading,
+  error,
+  onRetry,
   onOpenScan,
   onOpenVoice,
   onOpenGrocery,
-  onOpenInsights,
   onOpenTransactions,
 }) => {
-  const topInsight = insights[0];
+  const totalSpent = summary?.total_expense_pkr ?? null;
 
   return (
     <ScrollView
@@ -51,35 +51,26 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       {/* Balance and monthly budget */}
       <StatCard
         totalSpent={totalSpent}
-        monthlyBudget={monthlyBudget}
+        budgetStatus={budgetStatus}
+        budgetLoading={loading}
+        budgetError={budgetStatusError}
       />
 
-      <View style={styles.billsHeading}>
-        <Text style={styles.sectionTitle}>Upcoming Bills</Text>
-        <TouchableOpacity onPress={onOpenTransactions} activeOpacity={0.7} style={styles.viewAllButton}>
-          <Text style={styles.seeAllText}>View All</Text>
-          <Ionicons name="chevron-forward" size={14} color={COLORS.royalBlue} />
-        </TouchableOpacity>
+      {loading && <View style={styles.dataState}><ActivityIndicator color={COLORS.royalBlue} /><Text style={styles.stateText}>Loading your financial data…</Text></View>}
+      {!!error && <TouchableOpacity onPress={onRetry} style={styles.errorState}><Text style={styles.errorText}>{error}  Tap to retry.</Text></TouchableOpacity>}
+
+      <View style={styles.sectionHeaderBetween}>
+        <Text style={styles.sectionTitle}>Spending by Category</Text>
       </View>
-      <View style={styles.billsCard}>
-        {UPCOMING_BILLS.map((bill, index) => (
-          <TouchableOpacity
-            key={bill.name}
-            style={[styles.billRow, index < UPCOMING_BILLS.length - 1 && styles.billDivider]}
-            onPress={onOpenTransactions}
-            activeOpacity={0.72}
-          >
-            <View style={[styles.billIcon, { backgroundColor: `${bill.tint}15` }]}>
-              <Ionicons name={bill.icon} size={17} color={bill.tint} />
-            </View>
-            <View style={styles.billInfo}>
-              <Text style={styles.billName}>{bill.name}</Text>
-              <Text style={styles.billDate}>{bill.date}</Text>
-            </View>
-            <Text style={styles.billAmount}>{`Rs. ${bill.amount.toLocaleString()}`}</Text>
-          </TouchableOpacity>
-        ))}
+      <View style={styles.categoryCard}>
+        {summary && Object.entries(summary.category_breakdown).length > 0 ? Object.entries(summary.category_breakdown).map(([category, detail]) => (
+          <View key={category} style={styles.categoryRow}>
+            <Text style={styles.categoryName}>{category}</Text>
+            <Text style={styles.categoryAmount}>Rs. {detail.amount_pkr.toLocaleString()}</Text>
+          </View>
+        )) : <Text style={styles.stateText}>{loading ? ' ' : error ? 'Category breakdown unavailable.' : 'No expenses recorded this month.'}</Text>}
       </View>
+
 
       <View style={styles.quickActions}>
         <TouchableOpacity style={styles.quickAction} onPress={onOpenGrocery} activeOpacity={0.75}>
@@ -97,25 +88,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       </View>
 
       {/* 3. AI Proactive Alert Banner (Minimal & Clean) */}
-      {topInsight && (
-        <TouchableOpacity
-          style={[styles.insightCard, SHADOWS.subtle]}
-          onPress={onOpenInsights}
-          activeOpacity={0.8}
-        >
-          <View style={styles.insightIconBox}>
-            <Ionicons name="sparkles" size={18} color={COLORS.royalBlue} />
-          </View>
-          <View style={styles.insightContent}>
-            <Text style={styles.insightTitle}>{topInsight.title}</Text>
-            <Text style={styles.insightDescription} numberOfLines={2}>
-              {topInsight.description}
-            </Text>
-          </View>
-          <Ionicons name="chevron-forward" size={16} color={COLORS.charcoalLight} />
-        </TouchableOpacity>
-      )}
-
       {/* 4. Recent Transactions Section */}
       <View style={styles.sectionHeaderBetween}>
         <Text style={styles.sectionTitle}>Recent Transactions</Text>
@@ -125,6 +97,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       </View>
 
       <View style={styles.transactionsList}>
+        {!loading && !error && transactions.length === 0 && <Text style={styles.stateText}>No expenses recorded yet.</Text>}
         {transactions.slice(0, 5).map((tx) => (
           <TransactionRow key={tx.id} transaction={tx} />
         ))}
@@ -134,6 +107,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 };
 
 const styles = StyleSheet.create({
+  dataState: { marginHorizontal: SPACING.base, marginTop: SPACING.sm, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  errorState: { marginHorizontal: SPACING.base, marginTop: SPACING.sm },
+  errorText: { color: COLORS.danger, fontSize: 12 },
+  stateText: { color: COLORS.charcoalMuted, fontSize: 12, paddingVertical: SPACING.sm },
+  categoryCard: { marginHorizontal: SPACING.base, paddingHorizontal: SPACING.md, backgroundColor: COLORS.surfaceCard, borderRadius: 16, borderWidth: 1, borderColor: '#EEF0F5' },
+  categoryRow: { minHeight: 42, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: '#F0F1F5' },
+  categoryName: { color: COLORS.charcoal, fontSize: 12 },
+  categoryAmount: { color: COLORS.charcoal, fontSize: 12, fontWeight: TYPOGRAPHY.fontWeights.semibold },
   scrollContent: {
     paddingBottom: ANDROID_SAFE_INSETS.contentPaddingBottom + 12,
     backgroundColor: COLORS.background,

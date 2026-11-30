@@ -1,7 +1,7 @@
 """Deterministic Tool Functions for the KharchaAI Financial Auditor Agent.
 
 These tools wrap Phase 1 deterministic engines (AnalyticsService, BudgetService, AnomalyService)
-to provide exact, grounded mathematical figures for the Gemini Agent.
+to provide exact, grounded mathematical figures for the Groq-powered Auditor Agent.
 Zero hallucinations, pure integer Paisa precision, and explicit reporting of insufficient data.
 """
 

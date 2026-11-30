@@ -37,7 +37,7 @@ def query_financial_agent(
 
     The Agent dynamically determines and invokes required deterministic tools
     (monthly summary, budget status, anomaly detection, spending trends)
-    via Gemini native function calling, returning a grounded, hallucination-free response.
+    via Groq native function calling, returning a grounded, evidence-based response.
     """
     res = financial_auditor_agent.ask(
         user_id=current_user.user_id,

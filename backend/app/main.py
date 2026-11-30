@@ -24,15 +24,6 @@ app = FastAPI(
     openapi_url=f"{settings.API_PREFIX}/v1/openapi.json",
 )
 
-# CORS Middleware to allow React Native mobile app & emulator requests
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-
 # Health router at base API prefix
 app.include_router(health_router, prefix=settings.API_PREFIX)
 
@@ -57,3 +48,17 @@ def root():
         "docs": "/docs",
         "api_v1": V1_PREFIX,
     }
+
+
+# Keep CORS outside FastAPI's ServerErrorMiddleware so browser clients receive
+# CORS headers on unhandled 500 responses as well as normal API responses.
+# Expo native requests do not use browser CORS. Production web origins must be
+# explicitly added here; never combine wildcard origins with credentials.
+app = CORSMiddleware(
+    app=app,
+    allow_origins=[],
+    allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$",
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
