@@ -142,7 +142,11 @@ function safeErrorMessage(error: unknown, fallback: string): string {
 }
 
 export const ScanScreen: React.FC<ScanScreenProps> = ({ onConfirmReceipt, onOpenVoice, onOpenManualEntry }) => {
-  const { colors, gradients } = useTheme();
+  const { colors, gradients, isDark } = useTheme();
+  // The viewfinder follows the theme: a camera-like dark panel at night, a light card by day.
+  const vf = isDark
+    ? { bg: ['#15132E', '#0B0A1A'] as [string, string], border: 'transparent', title: '#FFFFFF', hint: 'rgba(255,255,255,0.65)', muted: 'rgba(255,255,255,0.7)', haloBg: 'rgba(139,108,255,0.25)', haloBorder: 'rgba(255,255,255,0.18)', haloIcon: '#FFFFFF', imageBg: 'rgba(255,255,255,0.04)', outlineBorder: 'rgba(255,255,255,0.25)', outlineText: '#FFFFFF', accent: '#2EE6A6', bracket: '#8B6CFF', tag: '#B6A4FF' }
+    : { bg: ['#FFFFFF', '#F3F0FF'] as [string, string], border: colors.border, title: colors.text, hint: colors.textSecondary, muted: colors.textSecondary, haloBg: colors.primarySoft, haloBorder: colors.border, haloIcon: colors.primary, imageBg: colors.surfaceAlt, outlineBorder: colors.borderStrong, outlineText: colors.text, accent: colors.mint, bracket: colors.primary, tag: colors.primaryText };
   const [asset, setAsset] = useState<ImagePicker.ImagePickerAsset | null>(null);
   const [uploadId, setUploadId] = useState<string | null>(null);
   const [extraction, setExtraction] = useState<ReceiptExtractionResponse | null>(null);
@@ -394,15 +398,15 @@ export const ScanScreen: React.FC<ScanScreenProps> = ({ onConfirmReceipt, onOpen
 
       {/* Viewfinder */}
       <FadeIn delay={120} from="scale" style={styles.hPad}>
-        <View style={[styles.viewfinder, shadow('#000', 14, 0.35)]}>
-          <LinearGradient colors={['#15132E', '#0B0A1A']} style={StyleSheet.absoluteFill} />
+        <View style={[styles.viewfinder, { borderWidth: isDark ? 0 : 1, borderColor: vf.border }, shadow(isDark ? '#000' : colors.shadow, 14, isDark ? 0.35 : 0.08)]}>
+          <LinearGradient colors={vf.bg} style={StyleSheet.absoluteFill} />
           <Breathe min={0.985} max={1.015} duration={2600} style={StyleSheet.absoluteFill}>
             {(['tl', 'tr', 'bl', 'br'] as const).map((corner) => (
               <View
                 key={corner}
                 style={[
                   styles.bracket,
-                  { borderColor: draft ? '#2EE6A6' : '#8B6CFF' },
+                  { borderColor: draft ? vf.accent : vf.bracket },
                   corner === 'tl' && { top: 14, left: 14, borderTopWidth: 4, borderLeftWidth: 4, borderTopLeftRadius: 14 },
                   corner === 'tr' && { top: 14, right: 14, borderTopWidth: 4, borderRightWidth: 4, borderTopRightRadius: 14 },
                   corner === 'bl' && { bottom: 14, left: 14, borderBottomWidth: 4, borderLeftWidth: 4, borderBottomLeftRadius: 14 },
@@ -417,20 +421,20 @@ export const ScanScreen: React.FC<ScanScreenProps> = ({ onConfirmReceipt, onOpen
               <View style={styles.vfHeader}>
                 <Tag
                   label={draft ? 'AI NE PARH LIYA' : scanning ? 'AI PARH RAHA HAI' : 'PHOTO READY'}
-                  color={draft ? '#2EE6A6' : '#B6A4FF'}
+                  color={draft ? vf.accent : vf.tag}
                   icon={draft ? 'checkmark-circle' : 'scan'}
                 />
-                {draft ? <Text style={[styles.vfTotal, NUMERIC]}>Rs {draft.total}</Text> : null}
+                {draft ? <Text style={[styles.vfTotal, NUMERIC, { color: vf.accent }]}>Rs {draft.total}</Text> : null}
               </View>
-              <View style={styles.imageWrap}>
+              <View style={[styles.imageWrap, { backgroundColor: vf.imageBg }]}>
                 <Image source={{ uri: asset.uri }} style={styles.image} resizeMode="contain" />
-                <ScanLine height={220} color="#2EE6A6" active={scanning} />
+                <ScanLine height={220} color={vf.accent} active={scanning} />
               </View>
 
               {busy && (
                 <View style={styles.processing}>
-                  <TypingDots color="#2EE6A6" size={7} />
-                  <Text style={styles.processingText}>
+                  <TypingDots color={vf.accent} size={7} />
+                  <Text style={[styles.processingText, { color: vf.title }]}>
                     {busy === 'upload' ? 'Receipt upload ho rahi hai…' : busy === 'extract' ? 'AI receipt parh raha hai…' : busy === 'save' ? 'Khaate mein save ho raha hai…' : 'Processing…'}
                   </Text>
                 </View>
@@ -450,23 +454,23 @@ export const ScanScreen: React.FC<ScanScreenProps> = ({ onConfirmReceipt, onOpen
                     />
                   )}
                   <PressableScale onPress={clearSelection} style={styles.linkButton}>
-                    <Ionicons name="images" size={14} color="rgba(255,255,255,0.7)" />
-                    <Text style={styles.linkText}>Doosri photo chunein</Text>
+                    <Ionicons name="images" size={14} color={vf.muted} />
+                    <Text style={[styles.linkText, { color: vf.muted }]}>Doosri photo chunein</Text>
                   </PressableScale>
                 </View>
               )}
             </View>
           ) : (
             <View style={styles.vfEmpty}>
-              <ScanLine height={300} color="#8B6CFF" active />
-              <Tag label="AI SCANNER READY" color="#2EE6A6" icon="radio-button-on" />
+              <ScanLine height={300} color={vf.bracket} active />
+              <Tag label="AI SCANNER READY" color={vf.accent} icon="radio-button-on" />
               <Float distance={8} style={{ marginVertical: SPACING.lg }}>
-                <View style={styles.cameraHalo}>
-                  <Ionicons name="receipt" size={44} color="#FFFFFF" />
+                <View style={[styles.cameraHalo, { backgroundColor: vf.haloBg, borderColor: vf.haloBorder }]}>
+                  <Ionicons name="receipt" size={44} color={vf.haloIcon} />
                 </View>
               </Float>
-              <Text style={styles.vfTitle}>Receipt ki photo lein</Text>
-              <Text style={styles.vfHint}>Rashan, petrol, bijli, gas — koi bhi Pakistani bill ya kachi parchi</Text>
+              <Text style={[styles.vfTitle, { color: vf.title }]}>Receipt ki photo lein</Text>
+              <Text style={[styles.vfHint, { color: vf.hint }]}>Rashan, petrol, bijli, gas — koi bhi Pakistani bill ya kachi parchi</Text>
               <View style={styles.vfButtons}>
                 <GradientButton
                   label="Camera"
@@ -481,10 +485,10 @@ export const ScanScreen: React.FC<ScanScreenProps> = ({ onConfirmReceipt, onOpen
                   label="Gallery"
                   icon="images"
                   variant="outline"
-                  textStyle={{ color: '#FFFFFF' }}
+                  textStyle={{ color: vf.outlineText }}
                   onPress={() => void pickFromGallery()}
                   disabled={busy !== null}
-                  style={{ flex: 1, borderColor: 'rgba(255,255,255,0.25)' }}
+                  style={{ flex: 1, borderColor: vf.outlineBorder }}
                 />
               </View>
             </View>
