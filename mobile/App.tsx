@@ -30,6 +30,27 @@ import { AuthProvider, useAuth } from './src/auth/AuthContext';
 import { AuthScreen } from './src/screens/AuthScreen';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { apiClient, ApiError } from './src/services/apiClient';
+
+// Ensure Ionicons web font is injected cleanly in browser DOM
+if (Platform.OS === 'web' && typeof document !== 'undefined') {
+  try {
+    const iconFont = require('@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/Ionicons.ttf');
+    const fontStyles = `@font-face {
+      font-family: 'Ionicons';
+      src: url(${iconFont}) format('truetype');
+    }`;
+    const styleId = 'expo-vector-icons-ionicons';
+    if (!document.getElementById(styleId)) {
+      const style = document.createElement('style');
+      style.id = styleId;
+      style.type = 'text/css';
+      style.appendChild(document.createTextNode(fontStyles));
+      document.head.appendChild(style);
+    }
+  } catch (e) {
+    // Non-fatal if font loading in SSR
+  }
+}
 import type {
   Expense,
   ExpenseCreate,
@@ -104,9 +125,9 @@ export default function App() {
   const { width, height } = useWindowDimensions();
   const isDesktopWeb = Platform.OS === 'web' && width >= 768;
   const phoneWidth = isDesktopWeb
-    ? Math.max(180, Math.min(390, width - 80, (height - 80) * 390 / 844))
+    ? Math.min(420, Math.max(380, Math.min(width - 48, (height - 48) * 420 / 844)))
     : undefined;
-  const phoneHeight = phoneWidth ? phoneWidth * 844 / 390 : undefined;
+  const phoneHeight = phoneWidth ? Math.min(height - 48, phoneWidth * 844 / 420) : undefined;
 
   return (
     <View
