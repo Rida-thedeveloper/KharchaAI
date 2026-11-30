@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View, SafeAreaView, Alert, Text, Platform, useWindowDimensions } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
+import { useFonts } from 'expo-font';
 import type { User } from 'firebase/auth';
 
 // Design System & Tokens
@@ -31,26 +32,7 @@ import { AuthScreen } from './src/screens/AuthScreen';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { apiClient, ApiError } from './src/services/apiClient';
 
-// Ensure Ionicons web font is injected cleanly in browser DOM
-if (Platform.OS === 'web' && typeof document !== 'undefined') {
-  try {
-    const iconFont = require('@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/Ionicons.ttf');
-    const fontStyles = `@font-face {
-      font-family: 'Ionicons';
-      src: url(${iconFont}) format('truetype');
-    }`;
-    const styleId = 'expo-vector-icons-ionicons';
-    if (!document.getElementById(styleId)) {
-      const style = document.createElement('style');
-      style.id = styleId;
-      style.type = 'text/css';
-      style.appendChild(document.createTextNode(fontStyles));
-      document.head.appendChild(style);
-    }
-  } catch (e) {
-    // Non-fatal if font loading in SSR
-  }
-}
+
 import type {
   Expense,
   ExpenseCreate,
@@ -154,6 +136,14 @@ export default function App() {
 
 function AppContent() {
   const auth = useAuth();
+
+  // Load Ionicons font properly via expo-font so it renders on web
+  useFonts({
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    'ionicons': require('@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/Ionicons.ttf'),
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    'Ionicons': require('@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/Ionicons.ttf'),
+  });
 
   if (auth.isLoading) {
     return (

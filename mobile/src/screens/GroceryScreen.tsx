@@ -72,7 +72,7 @@ export const GroceryScreen: React.FC<GroceryScreenProps> = ({
       {/* Top Banner: Grocery Budget Card */}
       <View style={[styles.plannerHeaderCard, SHADOWS.card]}>
         <View style={styles.headerTitleRow}>
-          <View>
+          <View style={{ flex: 1, flexShrink: 1 }}>
             <Text style={styles.plannerHeading}>Grocery Plan / راشن پلان</Text>
             <Text style={styles.plannerSub}>Smart monthly grocery budget tracker</Text>
           </View>
@@ -266,19 +266,23 @@ const styles = StyleSheet.create({
   headerTitleRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     marginBottom: SPACING.md,
+    gap: SPACING.sm,
   },
   budgetBadge: {
     backgroundColor: 'rgba(255, 255, 255, 0.15)',
     paddingHorizontal: SPACING.sm,
     paddingVertical: 4,
     borderRadius: RADIUS.sm,
+    flexShrink: 0,
+    maxWidth: 130,
   },
   budgetBadgeText: {
     fontSize: 11,
     color: '#FFFFFF',
     fontWeight: TYPOGRAPHY.fontWeights.semibold,
+    flexShrink: 1,
   },
   budgetRow: {
     flexDirection: 'row',
@@ -347,6 +351,7 @@ const styles = StyleSheet.create({
   addInputRow: {
     flexDirection: 'row',
     gap: SPACING.sm,
+    overflow: 'hidden',
   },
   quickChipsRow: {
     flexDirection: 'row',
