@@ -381,78 +381,31 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
 
   return (
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
-      {/* 1. Spend Analysis Header (Matching Reference Screen 3) */}
-      <View style={styles.spendAnalysisHeader}>
-        <Text style={styles.analysisTitle}>Spend analysis</Text>
-        <Text style={styles.totalSpendingLabel}>Total spending</Text>
-        <Text style={styles.heroSpendingAmount}>
-          {summary ? money(summary.total_expense_pkr) : 'Rs. 0'}
-        </Text>
-
-        {/* Multi-Color Segmented Horizontal Bar (Purple, Blue, Green, Orange) */}
-        <View style={styles.segmentedProgressBar}>
-          <View style={[styles.segment, { flex: 3.5, backgroundColor: '#8050FF' }]} />
-          <View style={[styles.segment, { flex: 2.2, backgroundColor: '#0084FF' }]} />
-          <View style={[styles.segment, { flex: 2.5, backgroundColor: '#00C853' }]} />
-          <View style={[styles.segment, { flex: 2.0, backgroundColor: '#FF6F00' }]} />
-        </View>
-
-        {/* 2x2 Category Metrics Grid (Matching Reference Screen 3) */}
-        <View style={styles.spendMetricsGrid}>
-          {/* Card 1: Groceries */}
-          <View style={styles.spendMetricCard}>
-            <View style={styles.metricTitleRow}>
-              <View style={[styles.metricDot, { backgroundColor: '#8050FF' }]} />
-              <Text style={[styles.metricCategoryName, { color: '#8050FF' }]}>Groceries</Text>
+      <View style={[styles.headerBanner, SHADOWS.card]}>
+        <View style={styles.bannerHeaderRow}>
+          <View style={{ flex: 1 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 }}>
+              <View style={{ backgroundColor: 'rgba(52, 211, 153, 0.15)', paddingHorizontal: 7, paddingVertical: 2, borderRadius: 4, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                <Ionicons name="shield-checkmark" size={11} color="#34D399" />
+                <Text style={{ color: '#34D399', fontSize: 9.5, fontWeight: '700', letterSpacing: 0.5 }}>AUDITOR AGENT ACTIVE</Text>
+              </View>
+              <View style={{ backgroundColor: 'rgba(227, 190, 106, 0.2)', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 }}>
+                <Text style={{ color: '#E3BE6A', fontSize: 9, fontWeight: '700' }}>LIVE</Text>
+              </View>
             </View>
-            <Text style={styles.metricAmount}>
-              Rs. {(summary?.category_breakdown?.['Groceries']?.amount_pkr || 12450).toLocaleString()}
-            </Text>
+            <Text style={styles.bannerTitle}>Financial Insights</Text>
+            <Text style={styles.bannerSubtitle}>Autonomous Private Ledger Guard & Real-Time Audit</Text>
           </View>
-
-          {/* Card 2: Transport */}
-          <View style={styles.spendMetricCard}>
-            <View style={styles.metricTitleRow}>
-              <View style={[styles.metricDot, { backgroundColor: '#0084FF' }]} />
-              <Text style={[styles.metricCategoryName, { color: '#0084FF' }]}>Transport</Text>
-            </View>
-            <Text style={styles.metricAmount}>
-              Rs. {(summary?.category_breakdown?.['Fuel & Transport']?.amount_pkr || 5400).toLocaleString()}
-            </Text>
-          </View>
-
-          {/* Card 3: Entertainment */}
-          <View style={styles.spendMetricCard}>
-            <View style={styles.metricTitleRow}>
-              <View style={[styles.metricDot, { backgroundColor: '#00C853' }]} />
-              <Text style={[styles.metricCategoryName, { color: '#00C853' }]}>Entertainment</Text>
-            </View>
-            <Text style={styles.metricAmount}>
-              Rs. {(summary?.category_breakdown?.['Entertainment']?.amount_pkr || 6000).toLocaleString()}
-            </Text>
-          </View>
-
-          {/* Card 4: Rent & Utilities */}
-          <View style={styles.spendMetricCard}>
-            <View style={styles.metricTitleRow}>
-              <View style={[styles.metricDot, { backgroundColor: '#FF6F00' }]} />
-              <Text style={[styles.metricCategoryName, { color: '#FF6F00' }]}>Rent & Utilities</Text>
-            </View>
-            <Text style={styles.metricAmount}>
-              Rs. {(summary?.category_breakdown?.['Electricity']?.amount_pkr || 10800).toLocaleString()}
-            </Text>
-          </View>
-        </View>
-
-        {/* Smart Category Advisory Box (Matching Reference Screen 3) */}
-        <View style={styles.smartCategoryCard}>
-          <View style={styles.smartCategoryHeader}>
-            <Ionicons name="sparkles" size={15} color="#FF9100" />
-            <Text style={styles.smartCategoryTitle}>Smart category & Audit</Text>
-          </View>
-          <Text style={styles.smartCategoryDesc}>
-            KharchaAI has audited your household ledger pacing and detected 0 reconciliation anomalies.
-          </Text>
+          <TouchableOpacity
+            style={styles.syncBtn}
+            onPress={() => {
+              if (onRetryData) onRetryData();
+              void loadAnomalies();
+            }}
+          >
+            <Ionicons name="sync" size={13} color="#FFFFFF" />
+            <Text style={styles.syncBtnText}>Live Sync</Text>
+          </TouchableOpacity>
         </View>
       </View>
 
@@ -785,103 +738,6 @@ const RetryMessage: React.FC<{ message: string; onRetry: () => void }> = ({ mess
 
 const styles = StyleSheet.create({
   scrollContent: { paddingBottom: ANDROID_SAFE_INSETS.contentPaddingBottom, backgroundColor: COLORS.background },
-  spendAnalysisHeader: {
-    paddingHorizontal: SPACING.base,
-    paddingTop: SPACING.base,
-    paddingBottom: SPACING.md,
-  },
-  analysisTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#0A0C0E',
-    marginBottom: 12,
-  },
-  totalSpendingLabel: {
-    fontSize: 13,
-    color: '#8E949F',
-    fontWeight: TYPOGRAPHY.fontWeights.medium,
-  },
-  heroSpendingAmount: {
-    fontSize: 32,
-    lineHeight: 40,
-    fontWeight: '800',
-    color: '#0A0C0E',
-    letterSpacing: -0.8,
-    marginTop: 2,
-    marginBottom: SPACING.md,
-  },
-  segmentedProgressBar: {
-    flexDirection: 'row',
-    height: 12,
-    borderRadius: 6,
-    overflow: 'hidden',
-    gap: 4,
-    marginBottom: SPACING.base,
-  },
-  segment: {
-    height: '100%',
-    borderRadius: 6,
-  },
-  spendMetricsGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 12,
-    marginBottom: SPACING.md,
-  },
-  spendMetricCard: {
-    width: '48%',
-    flexGrow: 1,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    padding: 14,
-    borderWidth: 1,
-    borderColor: '#ECEFF3',
-  },
-  metricTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginBottom: 6,
-  },
-  metricDot: {
-    width: 7,
-    height: 7,
-    borderRadius: 3.5,
-  },
-  metricCategoryName: {
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  metricAmount: {
-    fontSize: 16,
-    fontWeight: '800',
-    color: '#0A0C0E',
-    letterSpacing: -0.2,
-  },
-  smartCategoryCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    padding: 14,
-    borderWidth: 1,
-    borderColor: '#ECEFF3',
-    marginTop: 4,
-  },
-  smartCategoryHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginBottom: 4,
-  },
-  smartCategoryTitle: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#0A0C0E',
-  },
-  smartCategoryDesc: {
-    fontSize: 12,
-    color: '#6B7280',
-    lineHeight: 18,
-  },
   headerBanner: { backgroundColor: COLORS.deepNavy, borderRadius: RADIUS.lg, padding: SPACING.base, marginHorizontal: SPACING.base, marginTop: SPACING.base },
   bannerHeaderRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   syncBtn: {
