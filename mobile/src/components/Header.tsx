@@ -99,17 +99,17 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   privateAuditBadge: {
-    backgroundColor: COLORS.mutedGoldLight,
+    backgroundColor: '#EDE9FF',
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 4,
     borderWidth: 1,
-    borderColor: 'rgba(197, 168, 105, 0.4)',
+    borderColor: 'rgba(124, 77, 255, 0.25)',
   },
   privateAuditBadgeText: {
     fontSize: 9,
     fontWeight: TYPOGRAPHY.fontWeights.bold,
-    color: '#8A7036',
+    color: '#7C4DFF',
     letterSpacing: 0.5,
   },
   avatar: {

@@ -38,8 +38,8 @@ export const StatCard: React.FC<StatCardProps> = ({ totalSpent, budgetStatus, bu
     <>
       <View style={styles.cardShell}>
         <LinearGradient
-          colors={['#0F3A24', '#0A2518', '#06170F']}
-          locations={[0, 0.55, 1]}
+          colors={['#8E54E9', '#7C4DFF', '#5A32D6']}
+          locations={[0, 0.5, 1]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={styles.balanceCard}
@@ -108,10 +108,10 @@ const styles = StyleSheet.create({
     marginHorizontal: SPACING.base,
     marginTop: SPACING.sm,
     borderRadius: 22,
-    shadowColor: '#071C11',
-    shadowOffset: { width: 0, height: 9 },
-    shadowOpacity: 0.22,
-    shadowRadius: 18,
+    shadowColor: '#7C4DFF',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.25,
+    shadowRadius: 16,
     elevation: 8,
   },
   balanceCard: {
@@ -128,7 +128,7 @@ const styles = StyleSheet.create({
     width: 180,
     height: 160,
     borderRadius: 90,
-    backgroundColor: 'rgba(52, 211, 153, 0.12)',
+    backgroundColor: 'rgba(255, 255, 255, 0.15)',
   },
   glowBottom: {
     position: 'absolute',
@@ -137,7 +137,7 @@ const styles = StyleSheet.create({
     width: 180,
     height: 160,
     borderRadius: 90,
-    backgroundColor: 'rgba(197, 168, 105, 0.08)',
+    backgroundColor: 'rgba(255, 112, 67, 0.12)',
   },
   cardTopRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   tagBadge: {
@@ -150,40 +150,40 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   tagBadgeText: {
-    color: '#E3BE6A',
+    color: '#FFE082',
     fontSize: 9.5,
     fontWeight: TYPOGRAPHY.fontWeights.bold,
     letterSpacing: 0.5,
   },
   daysBadge: {
-    backgroundColor: 'rgba(52, 211, 153, 0.15)',
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
     paddingHorizontal: 7,
     paddingVertical: 3,
     borderRadius: 6,
   },
   daysBadgeText: {
-    color: '#34D399',
+    color: '#FFFFFF',
     fontSize: 10,
     fontWeight: TYPOGRAPHY.fontWeights.semibold,
   },
   balanceLine: { flexDirection: 'row', alignItems: 'baseline', gap: 6, marginTop: 14 },
   balanceAmount: { color: '#FFFFFF', fontSize: 28, lineHeight: 34, letterSpacing: -0.6, fontWeight: TYPOGRAPHY.fontWeights.heavy },
-  totalBudgetLabel: { color: 'rgba(255, 255, 255, 0.55)', fontSize: 14, fontWeight: TYPOGRAPHY.fontWeights.semibold },
+  totalBudgetLabel: { color: 'rgba(255, 255, 255, 0.75)', fontSize: 14, fontWeight: TYPOGRAPHY.fontWeights.semibold },
   eyeButton: { padding: 4, marginLeft: 2 },
   liquidityRow: { marginTop: 4 },
-  liquidityText: { color: 'rgba(255, 255, 255, 0.72)', fontSize: 11 },
-  liquidityValue: { color: '#34D399', fontWeight: TYPOGRAPHY.fontWeights.bold },
+  liquidityText: { color: 'rgba(255, 255, 255, 0.85)', fontSize: 11 },
+  liquidityValue: { color: '#FFE082', fontWeight: TYPOGRAPHY.fontWeights.bold },
   progressTrackShell: {
     height: 6,
     borderRadius: 6,
-    backgroundColor: 'rgba(255, 255, 255, 0.12)',
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
     overflow: 'hidden',
     marginTop: 14,
   },
   progressTrackFill: {
     height: 6,
     borderRadius: 6,
-    backgroundColor: '#34D399',
+    backgroundColor: '#FFE082',
   },
   cardDivider: { height: 1, backgroundColor: 'rgba(255, 255, 255, 0.12)', marginTop: 14, marginBottom: 12 },
   summaryRow: { flexDirection: 'row', justifyContent: 'space-between' },

@@ -1,7 +1,7 @@
 import React from 'react';
-import { View, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { COLORS, SPACING, RADIUS, SHADOWS } from '../theme/tokens';
+import { COLORS, TYPOGRAPHY, SHADOWS } from '../theme/tokens';
 
 export type NavTab = 'home' | 'transactions' | 'grocery' | 'insights' | 'settings';
 
@@ -18,71 +18,83 @@ export const BottomNav: React.FC<BottomNavProps> = ({
 }) => {
   return (
     <View style={styles.fixedWrapper} pointerEvents="box-none">
-      <View style={[styles.darkPillContainer, SHADOWS.floating]}>
+      <View style={[styles.bottomBarContainer, SHADOWS.floating]}>
         {/* 1. Home Tab */}
         <TouchableOpacity
-          style={[styles.navItem, currentTab === 'home' && styles.navItemActive]}
+          style={[styles.navTab, currentTab === 'home' && styles.navTabActive]}
           onPress={() => onSelectTab('home')}
-          activeOpacity={0.75}
+          activeOpacity={0.8}
           accessibilityLabel="Home"
         >
           <Ionicons
             name={currentTab === 'home' ? 'home' : 'home-outline'}
-            size={20}
-            color={currentTab === 'home' ? '#111315' : '#FFFFFF'}
+            size={18}
+            color={currentTab === 'home' ? '#FFFFFF' : '#8E94A5'}
           />
+          {currentTab === 'home' && (
+            <Text style={styles.navLabelActive}>Home</Text>
+          )}
         </TouchableOpacity>
 
-        {/* 2. Transactions / Wallet Tab */}
+        {/* 2. Analytics / Statistic Tab */}
         <TouchableOpacity
-          style={[styles.navItem, currentTab === 'transactions' && styles.navItemActive]}
-          onPress={() => onSelectTab('transactions')}
-          activeOpacity={0.75}
-          accessibilityLabel="Transactions"
+          style={[styles.navTab, currentTab === 'insights' && styles.navTabActive]}
+          onPress={() => onSelectTab('insights')}
+          activeOpacity={0.8}
+          accessibilityLabel="Analytics"
         >
           <Ionicons
-            name={currentTab === 'transactions' ? 'card' : 'card-outline'}
-            size={20}
-            color={currentTab === 'transactions' ? '#111315' : '#FFFFFF'}
+            name={currentTab === 'insights' ? 'trending-up' : 'trending-up-outline'}
+            size={19}
+            color={currentTab === 'insights' ? '#FFFFFF' : '#8E94A5'}
           />
+          {currentTab === 'insights' && (
+            <Text style={styles.navLabelActive}>Statistic</Text>
+          )}
         </TouchableOpacity>
 
-        {/* 3. Center Voice Audio Pill (White pill with Mic icon) */}
+        {/* 3. Center Voice Audio Pill (Floating Purple Button with Mic icon per user request) */}
         <TouchableOpacity
-          style={styles.centerWhitePill}
+          style={styles.centerMicButton}
           onPress={onOpenAddExpense}
           activeOpacity={0.85}
           accessibilityLabel="Voice Multi-Modal"
         >
-          <Ionicons name="mic" size={24} color="#111315" />
+          <Ionicons name="mic" size={24} color="#FFFFFF" />
         </TouchableOpacity>
 
-        {/* 4. Analytics / Spend Analysis Tab */}
+        {/* 4. Transactions / History Tab */}
         <TouchableOpacity
-          style={[styles.navItem, currentTab === 'insights' && styles.navItemActive]}
-          onPress={() => onSelectTab('insights')}
-          activeOpacity={0.75}
-          accessibilityLabel="Analytics"
+          style={[styles.navTab, currentTab === 'transactions' && styles.navTabActive]}
+          onPress={() => onSelectTab('transactions')}
+          activeOpacity={0.8}
+          accessibilityLabel="Transactions"
         >
           <Ionicons
-            name={currentTab === 'insights' ? 'pie-chart' : 'pie-chart-outline'}
+            name={currentTab === 'transactions' ? 'time' : 'time-outline'}
             size={20}
-            color={currentTab === 'insights' ? '#111315' : '#FFFFFF'}
+            color={currentTab === 'transactions' ? '#FFFFFF' : '#8E94A5'}
           />
+          {currentTab === 'transactions' && (
+            <Text style={styles.navLabelActive}>History</Text>
+          )}
         </TouchableOpacity>
 
-        {/* 5. Profile Tab */}
+        {/* 5. Profile / Settings Tab */}
         <TouchableOpacity
-          style={[styles.navItem, currentTab === 'settings' && styles.navItemActive]}
+          style={[styles.navTab, currentTab === 'settings' && styles.navTabActive]}
           onPress={() => onSelectTab('settings')}
-          activeOpacity={0.75}
+          activeOpacity={0.8}
           accessibilityLabel="Profile"
         >
           <Ionicons
             name={currentTab === 'settings' ? 'person' : 'person-outline'}
-            size={20}
-            color={currentTab === 'settings' ? '#111315' : '#FFFFFF'}
+            size={18}
+            color={currentTab === 'settings' ? '#FFFFFF' : '#8E94A5'}
           />
+          {currentTab === 'settings' && (
+            <Text style={styles.navLabelActive}>Profile</Text>
+          )}
         </TouchableOpacity>
       </View>
     </View>
@@ -96,43 +108,57 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     alignItems: 'center',
-    paddingBottom: 22,
+    paddingBottom: 16,
   },
-  darkPillContainer: {
+  bottomBarContainer: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#111315',
+    backgroundColor: '#FFFFFF',
     borderRadius: 36,
     paddingVertical: 6,
-    paddingHorizontal: 8,
-    width: '90%',
-    maxWidth: 360,
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.3,
-    shadowRadius: 20,
+    paddingHorizontal: 10,
+    width: '92%',
+    maxWidth: 375,
+    borderWidth: 1,
+    borderColor: '#E8E5FB',
+    shadowColor: '#7C4DFF',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.15,
+    shadowRadius: 16,
     elevation: 10,
   },
-  navItem: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+  navTab: {
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    height: 40,
+    minWidth: 40,
+    paddingHorizontal: 8,
+    borderRadius: 20,
+    gap: 5,
   },
-  navItemActive: {
-    backgroundColor: '#FFFFFF',
+  navTabActive: {
+    backgroundColor: '#7C4DFF',
+    paddingHorizontal: 14,
   },
-  centerWhitePill: {
-    width: 66,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: '#FFFFFF',
+  navLabelActive: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: TYPOGRAPHY.fontWeights.bold,
+  },
+  centerMicButton: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: '#7C4DFF',
     alignItems: 'center',
     justifyContent: 'center',
     marginHorizontal: 4,
+    shadowColor: '#7C4DFF',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.35,
+    shadowRadius: 8,
+    elevation: 6,
   },
 });
-
-

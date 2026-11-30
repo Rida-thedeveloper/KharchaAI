@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { StatCard } from '../components/StatCard';
+import { DonutChart, DonutSegment } from '../components/DonutChart';
 import { TransactionRow } from '../components/TransactionRow';
 import { Transaction } from '../types';
 import { COLORS, SPACING, RADIUS, TYPOGRAPHY, SHADOWS, ANDROID_SAFE_INSETS } from '../theme/tokens';
@@ -43,6 +44,34 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 }) => {
   const totalSpent = summary?.total_expense_pkr ?? null;
 
+  // Category palette for donut chart
+  const categoryColors: Record<string, string> = {
+    Groceries: '#7C4DFF',
+    Electricity: '#E8D44D',
+    'Fuel & Transport': '#4CAF50',
+    Healthcare: '#FF7043',
+    Education: '#00BCD4',
+    Shopping: '#E91E63',
+    Other: '#9EA3B2',
+  };
+
+  const donutSegments: DonutSegment[] =
+    summary && summary.category_breakdown && Object.keys(summary.category_breakdown).length > 0
+      ? Object.entries(summary.category_breakdown).map(([cat, detail]) => ({
+          label: cat,
+          amount: detail.amount_pkr,
+          percentage:
+            summary.total_expense_pkr > 0
+              ? (detail.amount_pkr / summary.total_expense_pkr) * 100
+              : 0,
+          color: categoryColors[cat] || '#7C4DFF',
+        }))
+      : [
+          { label: 'Groceries', amount: 12500, percentage: 40, color: '#7C4DFF' },
+          { label: 'Electricity', amount: 6200, percentage: 20, color: '#E8D44D' },
+          { label: 'Transport', amount: 12400, percentage: 40, color: '#4CAF50' },
+        ];
+
   return (
     <ScrollView
       showsVerticalScrollIndicator={false}
@@ -55,6 +84,46 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         budgetLoading={loading}
         budgetError={budgetStatusError}
       />
+
+      {/* Expenses Donut Chart Card (Reference Screen 1) */}
+      <View style={styles.chartCard}>
+        <View style={styles.chartCardHeader}>
+          <View>
+            <Text style={styles.chartCardTitle}>Expenses</Text>
+            <Text style={styles.chartCardDate}>
+              {summary ? `${summary.month}/${summary.year} Overview` : 'Current Month Overview'}
+            </Text>
+          </View>
+          <Text style={styles.chartCardTotalAmount}>
+            Rs. {(totalSpent ?? 0).toLocaleString()}
+          </Text>
+        </View>
+        <DonutChart segments={donutSegments} size={130} strokeWidth={24} />
+      </View>
+
+      {/* Today / Budget Flow Card (Reference Screen 1) */}
+      <View style={styles.flowCard}>
+        <View style={styles.flowHeader}>
+          <Text style={styles.flowTitle}>Overview</Text>
+        </View>
+        <View style={styles.flowRow}>
+          <View style={styles.flowCol}>
+            <Text style={styles.flowColLabel}>Allocated Budget</Text>
+            <Text style={styles.flowColIncome}>
+              + Rs. {(budgetStatus?.total_budget_pkr ?? 50000).toLocaleString()}
+            </Text>
+            <View style={styles.flowBarIncome} />
+          </View>
+          <Text style={styles.flowSlash}>/</Text>
+          <View style={styles.flowCol}>
+            <Text style={styles.flowColLabel}>Expenses</Text>
+            <Text style={styles.flowColExpense}>
+              - Rs. {(totalSpent ?? 0).toLocaleString()}
+            </Text>
+            <View style={styles.flowBarExpense} />
+          </View>
+        </View>
+      </View>
 
       {/* Pill Switcher */}
       <View style={styles.pillSwitcherRow}>
@@ -167,6 +236,105 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 };
 
 const styles = StyleSheet.create({
+  chartCard: {
+    marginHorizontal: SPACING.base,
+    marginTop: SPACING.md,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    padding: SPACING.base,
+    borderWidth: 1,
+    borderColor: '#E8E5FB',
+    shadowColor: '#7C4DFF',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 10,
+    elevation: 3,
+  },
+  chartCardHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    marginBottom: 4,
+  },
+  chartCardTitle: {
+    fontSize: 16,
+    fontWeight: TYPOGRAPHY.fontWeights.bold,
+    color: COLORS.charcoal,
+  },
+  chartCardDate: {
+    fontSize: 11,
+    color: COLORS.charcoalMuted,
+    marginTop: 2,
+  },
+  chartCardTotalAmount: {
+    fontSize: 16,
+    fontWeight: TYPOGRAPHY.fontWeights.heavy,
+    color: '#7C4DFF',
+  },
+  flowCard: {
+    marginHorizontal: SPACING.base,
+    marginTop: SPACING.sm,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 18,
+    padding: SPACING.base,
+    borderWidth: 1,
+    borderColor: '#E8E5FB',
+    shadowColor: '#7C4DFF',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 6,
+    elevation: 2,
+  },
+  flowHeader: {
+    marginBottom: 10,
+  },
+  flowTitle: {
+    fontSize: 14,
+    fontWeight: TYPOGRAPHY.fontWeights.bold,
+    color: COLORS.charcoal,
+  },
+  flowRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  flowCol: {
+    flex: 1,
+  },
+  flowColLabel: {
+    fontSize: 11,
+    color: COLORS.charcoalMuted,
+    marginBottom: 4,
+  },
+  flowColIncome: {
+    fontSize: 13,
+    fontWeight: TYPOGRAPHY.fontWeights.bold,
+    color: '#5C6BC0',
+    marginBottom: 6,
+  },
+  flowColExpense: {
+    fontSize: 13,
+    fontWeight: TYPOGRAPHY.fontWeights.bold,
+    color: '#FF7043',
+    marginBottom: 6,
+  },
+  flowSlash: {
+    fontSize: 18,
+    color: '#D1D5DB',
+    marginHorizontal: 12,
+  },
+  flowBarIncome: {
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: '#5C6BC0',
+    width: '90%',
+  },
+  flowBarExpense: {
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: '#FF7043',
+    width: '90%',
+  },
   pillSwitcherRow: {
     flexDirection: 'row',
     gap: SPACING.sm,
@@ -206,14 +374,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 11,
     borderBottomWidth: 1,
-    borderBottomColor: '#F0F3ED',
+    borderBottomColor: '#F5F3FF',
     gap: 10,
   },
   reserveIconBox: {
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: '#E8EFE8',
+    backgroundColor: '#EDE9FF',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -231,7 +399,7 @@ const styles = StyleSheet.create({
     color: COLORS.charcoal,
   },
   reserveSafeBadge: {
-    backgroundColor: '#E6F8F0',
+    backgroundColor: '#EDE9FF',
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 4,
@@ -239,7 +407,7 @@ const styles = StyleSheet.create({
   reserveSafeBadgeText: {
     fontSize: 9.5,
     fontWeight: TYPOGRAPHY.fontWeights.bold,
-    color: '#10B981',
+    color: '#7C4DFF',
   },
   reserveBottomLine: {
     flexDirection: 'row',
