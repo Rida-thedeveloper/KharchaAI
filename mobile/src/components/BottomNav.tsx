@@ -36,51 +36,41 @@ const NavItem: React.FC<{
   const progress = useRef(new Animated.Value(active ? 1 : 0)).current;
 
   useEffect(() => {
-    Animated.spring(progress, { toValue: active ? 1 : 0, useNativeDriver: ND, speed: 16, bounciness: 10 }).start();
+    Animated.spring(progress, { toValue: active ? 1 : 0, useNativeDriver: ND, speed: 18, bounciness: 6 }).start();
   }, [active, progress]);
 
   return (
     <PressableScale
       onPress={onPress}
-      scaleTo={0.88}
+      scaleTo={0.9}
       accessibilityRole="tab"
       accessibilityLabel={label}
       accessibilityState={{ selected: active }}
       style={styles.item}
     >
-      <Animated.View
-        style={[
-          styles.itemGlow,
-          {
-            backgroundColor: colors.primarySoft,
-            opacity: progress,
-            transform: [{ scale: progress.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }) }],
-          },
-        ]}
-      />
-      <Animated.View
-        style={{
-          transform: [
-            { translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [5, -3] }) },
-            { scale: progress.interpolate({ inputRange: [0, 1], outputRange: [1, 1.12] }) },
-          ],
-        }}
-      >
+      <View style={styles.iconSlot}>
+        {/* Pill indicator stretches in from the centre */}
+        <Animated.View
+          style={[
+            styles.pill,
+            {
+              backgroundColor: colors.primarySoft,
+              opacity: progress,
+              transform: [{ scaleX: progress.interpolate({ inputRange: [0, 1], outputRange: [0.3, 1] }) }],
+            },
+          ]}
+        />
         <Ionicons name={active ? activeIcon : icon} size={21} color={active ? colors.primaryText : colors.textSecondary} />
-      </Animated.View>
-      <Animated.Text
+      </View>
+      <Text
         numberOfLines={1}
         style={[
           styles.label,
-          {
-            color: colors.primaryText,
-            opacity: progress,
-            transform: [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [6, 0] }) }],
-          },
+          { color: active ? colors.primaryText : colors.textSecondary, fontWeight: active ? TYPOGRAPHY.fontWeights.heavy : TYPOGRAPHY.fontWeights.semibold },
         ]}
       >
         {label}
-      </Animated.Text>
+      </Text>
     </PressableScale>
   );
 };
@@ -168,7 +158,7 @@ const styles = StyleSheet.create({
   bar: {
     width: '100%',
     maxWidth: 430,
-    height: 68,
+    height: 70,
     flexDirection: 'row',
     alignItems: 'center',
     borderRadius: RADIUS.xxl,
@@ -177,22 +167,28 @@ const styles = StyleSheet.create({
   },
   item: {
     flex: 1,
-    height: 58,
+    height: 62,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 3,
+  },
+  iconSlot: {
+    width: 56,
+    height: 30,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  itemGlow: {
+  pill: {
     position: 'absolute',
-    width: 58,
-    height: 50,
-    borderRadius: 18,
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    borderRadius: 15,
   },
   label: {
-    position: 'absolute',
-    bottom: 6,
-    fontSize: 10,
-    fontWeight: TYPOGRAPHY.fontWeights.heavy,
-    letterSpacing: 0.2,
+    fontSize: 10.5,
+    letterSpacing: 0.1,
   },
   micSlot: {
     width: 76,
