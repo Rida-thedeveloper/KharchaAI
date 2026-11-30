@@ -84,14 +84,26 @@ def init_firestore_client() -> firestore.Client:
     database_id = settings.FIRESTORE_DATABASE
 
     credentials = None
-    try:
-        credentials, discovered_project = google_auth_default()
-        logger.info("Using standard Google Application Default Credentials (ADC).")
-    except DefaultCredentialsError:
-        logger.warning(
-            "Application Default Credentials not found. Attempting local gcloud developer credentials..."
-        )
-        credentials = get_gcloud_credentials()
+    sa_key_json = os.environ.get("GCP_SA_KEY_JSON") or os.environ.get("GOOGLE_APPLICATION_CREDENTIALS_JSON")
+    if sa_key_json:
+        try:
+            import json
+            from google.oauth2 import service_account
+            key_data = json.loads(sa_key_json)
+            credentials = service_account.Credentials.from_service_account_info(key_data)
+            logger.info("Using GCP credentials from environment variable JSON.")
+        except Exception as e:
+            logger.warning(f"Failed to parse GCP_SA_KEY_JSON: {e}")
+
+    if credentials is None:
+        try:
+            credentials, discovered_project = google_auth_default()
+            logger.info("Using standard Google Application Default Credentials (ADC).")
+        except DefaultCredentialsError:
+            logger.warning(
+                "Application Default Credentials not found. Attempting local gcloud developer credentials..."
+            )
+            credentials = get_gcloud_credentials()
 
     if credentials is None:
         error_msg = (

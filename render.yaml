@@ -11,7 +11,7 @@ services:
       - key: PYTHON_VERSION
         value: 3.12.0
       - key: GROQ_MODEL
-        value: openai/gpt-oss-20b
+        value: qwen/qwen3.8-27b
       - key: GROQ_VISION_MODEL
         value: qwen/qwen3.8-27b
       - key: PROJECT_ID
@@ -27,4 +27,6 @@ services:
       - key: UPLOAD_DIR
         value: /tmp/uploads
       - key: GROQ_API_KEY
+        sync: false
+      - key: GCP_SA_KEY_JSON
         sync: false
