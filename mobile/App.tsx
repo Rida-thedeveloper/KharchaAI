@@ -365,8 +365,39 @@ function AuthenticatedApp({ user, onSignOut }: AuthenticatedAppProps) {
   const [expenseSaving, setExpenseSaving] = useState(false);
   const [budgetSaving, setBudgetSaving] = useState(false);
   const [groceryItems, setGroceryItems] = useState<GroceryItem[]>([]);
+  const [overallBudget, setOverallBudget] = useState<number | null>(null);
   const [newBadgeIds, setNewBadgeIds] = useState<string[]>([]);
   const [unseenProfileBadge, setUnseenProfileBadge] = useState(false);
+
+  useEffect(() => {
+    AsyncStorage.getItem(`kharcha_overall_budget_${user.uid}`)
+      .then((val) => {
+        const parsed = val ? Number(val) : NaN;
+        setOverallBudget(Number.isFinite(parsed) && parsed > 0 ? parsed : null);
+      })
+      .catch(() => setOverallBudget(null));
+  }, [user.uid]);
+
+  const handleSaveOverallBudget = async (limit: number | null) => {
+    const key = `kharcha_overall_budget_${user.uid}`;
+    if (limit !== null && limit > 0) {
+      await AsyncStorage.setItem(key, String(limit));
+      setOverallBudget(limit);
+      toast({
+        kind: 'success',
+        title: L('Overall Budget Set! 🎯', 'Overall Budget Set! 🎯', 'مجموعی بجٹ مقرر ہو گیا! 🎯'),
+        message: `Rs ${limit.toLocaleString()}`,
+        celebrate: overallBudget === null,
+      });
+    } else {
+      await AsyncStorage.removeItem(key);
+      setOverallBudget(null);
+      toast({
+        kind: 'info',
+        title: L('Overall Budget Hata Diya', 'Overall Budget Cleared', 'مجموعی بجٹ ہٹا دیا گیا'),
+      });
+    }
+  };
 
   const loadFinancialData = useCallback(async (showLoading = true) => {
     if (showLoading) setFinancialLoading(true);
@@ -702,12 +733,99 @@ function AuthenticatedApp({ user, onSignOut }: AuthenticatedAppProps) {
       summary.month_over_month_comparison.percentage_change < 0,
   );
 
+  // Single consistent summary built directly from all user transactions (Voice + Receipt + Manual)
+  const consistentSummary: MonthlyExpenseSummary | null = React.useMemo(() => {
+    if (!summary && transactions.length === 0) return null;
+    const totalPkr = transactions.reduce((sum, tx) => sum + tx.amount, 0);
+    const totalPaisa = Math.round(totalPkr * 100);
+    const breakdown: MonthlyExpenseSummary['category_breakdown'] = {};
+    for (const tx of transactions) {
+      const apiCat = toApiCategory(tx.category);
+      const prev = breakdown[apiCat] ?? { amount_paisa: 0, amount_pkr: 0, transaction_count: 0, percentage_of_total: 0 };
+      const nextPkr = prev.amount_pkr + tx.amount;
+      breakdown[apiCat] = {
+        amount_paisa: Math.round(nextPkr * 100),
+        amount_pkr: nextPkr,
+        transaction_count: prev.transaction_count + 1,
+        percentage_of_total: totalPkr > 0 ? Number(((nextPkr / totalPkr) * 100).toFixed(2)) : 0,
+      };
+    }
+    for (const key of Object.keys(breakdown)) {
+      breakdown[key].percentage_of_total = totalPkr > 0 ? Number(((breakdown[key].amount_pkr / totalPkr) * 100).toFixed(2)) : 0;
+    }
+    return {
+      user_id: user.uid,
+      year: summary?.year ?? new Date().getFullYear(),
+      month: summary?.month ?? new Date().getMonth() + 1,
+      total_transactions: transactions.length,
+      total_expense_paisa: totalPaisa,
+      total_expense_pkr: totalPkr,
+      average_transaction_paisa: transactions.length > 0 ? Math.round(totalPaisa / transactions.length) : 0,
+      average_transaction_pkr: transactions.length > 0 ? totalPkr / transactions.length : 0,
+      category_breakdown: breakdown,
+      top_categories: summary?.top_categories ?? [],
+      top_merchants: summary?.top_merchants ?? [],
+      month_over_month_comparison: summary?.month_over_month_comparison,
+    };
+  }, [summary, transactions, user.uid]);
+
+  // Consistent budget status: supports both per-category budgets AND category-free Overall Budget
+  const consistentBudgetStatus: BudgetStatus | null = React.useMemo(() => {
+    const totalSpent = consistentSummary?.total_expense_pkr ?? 0;
+    if (budgets.length === 0 && overallBudget && overallBudget > 0) {
+      const util = (totalSpent / overallBudget) * 100;
+      const remaining = overallBudget - totalSpent;
+      const status = util > 100 ? 'exceeded' : util >= 85 ? 'near_limit' : 'on_track';
+      return {
+        user_id: user.uid,
+        period: { year: new Date().getFullYear(), month: new Date().getMonth() + 1 },
+        total_budget_paisa: Math.round(overallBudget * 100),
+        total_budget_pkr: overallBudget,
+        total_spent_paisa: Math.round(totalSpent * 100),
+        total_spent_pkr: totalSpent,
+        total_remaining_paisa: Math.round(remaining * 100),
+        total_remaining_pkr: remaining,
+        overall_utilization_percentage: Number(util.toFixed(2)),
+        overall_status: status,
+        categories_monitored: 0,
+        overspent_count: 0,
+        pacing_alert_count: 0,
+        category_details: [],
+        overspent_categories: [],
+        pacing_alerts: [],
+      };
+    }
+    if (!budgetStatus) return null;
+    if (budgets.length > 0) {
+      const totalBudgetPkr = budgetStatus.total_budget_pkr;
+      const util = totalBudgetPkr > 0 ? (totalSpent / totalBudgetPkr) * 100 : 0;
+      const remaining = totalBudgetPkr - totalSpent;
+      return {
+        ...budgetStatus,
+        total_spent_pkr: totalSpent,
+        total_spent_paisa: Math.round(totalSpent * 100),
+        total_remaining_pkr: remaining,
+        total_remaining_paisa: Math.round(remaining * 100),
+        overall_utilization_percentage: totalBudgetPkr > 0 ? Number(util.toFixed(2)) : budgetStatus.overall_utilization_percentage,
+        overall_status:
+          totalBudgetPkr <= 0
+            ? budgetStatus.overall_status
+            : totalSpent > totalBudgetPkr
+            ? 'exceeded'
+            : util >= 85
+            ? 'near_limit'
+            : 'on_track',
+      };
+    }
+    return budgetStatus;
+  }, [budgetStatus, budgets.length, overallBudget, consistentSummary, user.uid]);
+
   // Detect newly unlocked badges (tiered: Easy -> Medium -> Hard) and notify user
   useEffect(() => {
-    if (financialLoading || !budgetStatus) return;
+    if (financialLoading || !consistentBudgetStatus) return;
     const hasConfiguredBudget =
-      budgetStatus.overall_status !== 'no_budget' && budgetStatus.overall_status !== 'zero_limit';
-    const util = budgetStatus.overall_utilization_percentage || 0;
+      consistentBudgetStatus.overall_status !== 'no_budget' && consistentBudgetStatus.overall_status !== 'zero_limit';
+    const util = consistentBudgetStatus.overall_utilization_percentage || 0;
     const txCount = transactions.length;
     const unlocked: Array<{ id: string; title: string }> = [];
     if (hasConfiguredBudget && txCount >= 3) {
@@ -761,7 +879,7 @@ function AuthenticatedApp({ user, onSignOut }: AuthenticatedAppProps) {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [financialLoading, budgetStatus, lowerSpendThanLastMonth, transactions.length, user.uid]);
+  }, [financialLoading, consistentBudgetStatus, lowerSpendThanLastMonth, transactions.length, user.uid]);
 
   return (
     <SafeAreaView style={[styles.safeContainer, { backgroundColor: colors.background }]}>
@@ -797,8 +915,8 @@ function AuthenticatedApp({ user, onSignOut }: AuthenticatedAppProps) {
           <>
             {currentTab === 'home' && (
               <HomeScreen
-                summary={summary}
-                budgetStatus={budgetStatus}
+                summary={consistentSummary}
+                budgetStatus={consistentBudgetStatus}
                 budgetStatusError={budgetStatusError}
                 transactions={transactions}
                 loading={financialLoading}
@@ -838,15 +956,15 @@ function AuthenticatedApp({ user, onSignOut }: AuthenticatedAppProps) {
                 onAddItem={handleAddGrocery}
                 onDeleteItem={handleDeleteGrocery}
                 groceryBudget={budgets.find((b) => b.category === 'Groceries')?.monthly_limit}
-                actualSpent={summary?.category_breakdown?.['Groceries']?.amount_pkr}
+                actualSpent={consistentSummary?.category_breakdown?.['Groceries']?.amount_pkr}
                 language={appLanguage}
               />
             )}
 
             {currentTab === 'insights' && (
               <InsightsScreen
-                summary={summary}
-                budgetStatus={budgetStatus}
+                summary={consistentSummary}
+                budgetStatus={consistentBudgetStatus}
                 transactions={transactions}
                 dataLoading={financialLoading}
                 dataError={dashboardError ?? budgetsError}
@@ -858,7 +976,7 @@ function AuthenticatedApp({ user, onSignOut }: AuthenticatedAppProps) {
             {currentTab === 'settings' && (
               <SettingsScreen
                 budgets={budgets}
-                budgetStatus={budgetStatus}
+                budgetStatus={consistentBudgetStatus}
                 budgetStatusError={budgetStatusError}
                 loading={financialLoading}
                 error={budgetsError}
@@ -869,6 +987,8 @@ function AuthenticatedApp({ user, onSignOut }: AuthenticatedAppProps) {
                 onRetry={() => void loadFinancialData()}
                 onSaveBudget={handleSaveBudget}
                 onDeleteBudget={handleDeleteBudget}
+                overallBudget={overallBudget}
+                onSaveOverallBudget={handleSaveOverallBudget}
                 language={appLanguage}
                 lowerSpendThanLastMonth={lowerSpendThanLastMonth}
                 transactionCount={transactions.length}
