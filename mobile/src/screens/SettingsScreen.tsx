@@ -33,6 +33,7 @@ interface SettingsScreenProps {
   onDeleteBudget: (budget: Budget) => Promise<void>;
   language?: AppLanguage;
   lowerSpendThanLastMonth?: boolean;
+  transactionCount?: number;
   newBadgeIds?: string[];
 }
 
@@ -51,6 +52,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   onDeleteBudget,
   language = 'roman_urdu',
   lowerSpendThanLastMonth = false,
+  transactionCount = 0,
   newBadgeIds = [],
 }) => {
   const { colors, gradients, isDark, preference, setPreference } = useTheme();
@@ -206,40 +208,40 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
           <View style={styles.badgesGrid}>
             {[
               {
-                id: 'badshah',
-                title: L('Budget ka Badshah', 'Budget King', 'بجٹ کا بادشاہ'),
-                desc: L('Mahine ka kharcha budget ke andar', 'Monthly expenses within budget', 'ماہانہ خرچہ بجٹ کے اندر'),
-                icon: 'ribbon' as const,
-                gradient: ['#FBBF24', '#D97706'] as [string, string],
-                cardBg: isDark ? '#241C0C' : '#FFFBEB',
-                cardBorder: isDark ? 'rgba(251,191,36,0.35)' : '#FDE68A',
-                pillBg: isDark ? 'rgba(251,191,36,0.2)' : '#FEF3C7',
-                accent: isDark ? '#FCD34D' : '#B45309',
-                unlocked: hasBudget && (budgetStatus?.overall_utilization_percentage || 0) <= 100,
+                id: 'shuru',
+                title: L('Hisab Shuru (Easy)', 'First Step (Easy)', 'پہلا قدم (آسان)'),
+                desc: L('3+ kharchay aur 1 budget set karein', 'Log 3+ expenses & set 1 budget', '۳+ اخراجات اور ۱ بجٹ مقرر کریں'),
+                icon: 'sparkles' as const,
+                gradient: ['#06B6D4', '#0284C7'] as [string, string],
+                cardBg: isDark ? '#0B222A' : '#ECFEFF',
+                cardBorder: isDark ? 'rgba(6,182,212,0.35)' : '#A5F3FC',
+                pillBg: isDark ? 'rgba(6,182,212,0.2)' : '#CFFAFE',
+                accent: isDark ? '#22D3EE' : '#0369A1',
+                unlocked: hasBudget && transactionCount >= 3,
               },
               {
                 id: 'bachat',
-                title: L('Bachat Master', 'Savings Master', 'بچت ماسٹر'),
-                desc: L('20%+ budget bacha liya', 'Saved 20%+ of monthly budget', '۲۰٪ سے زائد بجٹ بچا لیا'),
+                title: L('Bachat Master (Medium)', 'Savings Master (Medium)', 'بچت ماسٹر (درمیانہ)'),
+                desc: L('10+ kharchay aur 35%+ budget bachayein', '10+ expenses & save 35%+ of budget', '۱۰+ اخراجات اور ۳۵٪+ بجٹ بچائیں'),
                 icon: 'star' as const,
                 gradient: ['#10B981', '#047857'] as [string, string],
                 cardBg: isDark ? '#0D261E' : '#ECFDF5',
                 cardBorder: isDark ? 'rgba(16,185,129,0.35)' : '#A7F3D0',
                 pillBg: isDark ? 'rgba(16,185,129,0.2)' : '#D1FAE5',
                 accent: isDark ? '#34D399' : '#047857',
-                unlocked: hasBudget && (budgetStatus?.overall_utilization_percentage || 0) <= 80,
+                unlocked: hasBudget && transactionCount >= 10 && (budgetStatus?.overall_utilization_percentage || 0) <= 65,
               },
               {
-                id: 'kifayat',
-                title: L('Kifayat Shiar', 'Frugal Champion', 'کفایت شعار'),
-                desc: L('Pichle mahine se kam kharcha', 'Spent less than previous month', 'پچھلے ماہ سے کم خرچہ'),
-                icon: 'medal' as const,
-                gradient: ['#F43F5E', '#BE123C'] as [string, string],
-                cardBg: isDark ? '#281018' : '#FFF1F2',
-                cardBorder: isDark ? 'rgba(244,63,94,0.35)' : '#FECDD3',
-                pillBg: isDark ? 'rgba(244,63,94,0.2)' : '#FFE4E6',
-                accent: isDark ? '#FDA4AF' : '#BE123C',
-                unlocked: lowerSpendThanLastMonth,
+                id: 'badshah',
+                title: L('Budget ka Badshah (Hard)', 'Budget King (Hard)', 'بجٹ کا بادشاہ (مشکل)'),
+                desc: L('15+ kharchay, budget control aur pichle mahine se bachat', '15+ expenses, under budget & beat last month', '۱۵+ اخراجات، بجٹ قابو اور پچھلے ماہ سے بچت'),
+                icon: 'ribbon' as const,
+                gradient: ['#FBBF24', '#D97706'] as [string, string],
+                cardBg: isDark ? '#241C0C' : '#FFFBEB',
+                cardBorder: isDark ? 'rgba(251,191,36,0.35)' : '#FDE68A',
+                pillBg: isDark ? 'rgba(251,191,36,0.2)' : '#FEF3C7',
+                accent: isDark ? '#FCD34D' : '#B45309',
+                unlocked: hasBudget && transactionCount >= 15 && (budgetStatus?.overall_utilization_percentage || 0) <= 90 && lowerSpendThanLastMonth,
               },
             ].map((badge) => (
               <View

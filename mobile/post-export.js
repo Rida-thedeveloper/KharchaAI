@@ -75,9 +75,9 @@ if (fs.existsSync(indexPath)) {
       @font-face {
         font-family: '${name}';
         src: ${srcClause};
-        font-weight: 100 900;
+        font-weight: normal;
         font-style: normal;
-        font-display: swap;
+        font-display: block;
       }
       @font-face {
         font-family: 'Plus Jakarta Sans';

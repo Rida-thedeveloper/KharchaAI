@@ -6,6 +6,7 @@ import { StatCard } from '../components/StatCard';
 import { DonutChart, DonutSegment } from '../components/DonutChart';
 import { TransactionRow } from '../components/TransactionRow';
 import { ActionTile } from '../components/ActionTile';
+import { RobotIcon } from '../components/RobotIcon';
 import { Transaction } from '../types';
 import { useTheme } from '../theme/ThemeContext';
 import { getCategoryMeta } from '../theme/categories';
@@ -326,7 +327,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             >
               <Float distance={4}>
                 <View style={[styles.tipBot, { backgroundColor: colors.surface }]}>
-                  <Ionicons name="hardware-chip" size={20} color={topCategory.meta.color || colors.primary} />
+                  <RobotIcon size={28} />
                 </View>
               </Float>
               <View style={{ flex: 1 }}>

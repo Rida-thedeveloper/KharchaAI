@@ -136,38 +136,38 @@ export default function App() {
           }
           @font-face {
             font-family: 'PlusJakartaSans_400Regular';
-            src: local('Plus Jakarta Sans Regular'), local('Plus Jakarta Sans'), url('/fonts/PlusJakartaSans_400Regular.ttf') format('truetype');
-            font-weight: 100 900;
+            src: url('/fonts/PlusJakartaSans_400Regular.ttf') format('truetype');
+            font-weight: normal;
             font-style: normal;
-            font-display: swap;
+            font-display: block;
           }
           @font-face {
             font-family: 'PlusJakartaSans_500Medium';
-            src: local('Plus Jakarta Sans Medium'), local('Plus Jakarta Sans'), url('/fonts/PlusJakartaSans_500Medium.ttf') format('truetype');
-            font-weight: 100 900;
+            src: url('/fonts/PlusJakartaSans_500Medium.ttf') format('truetype');
+            font-weight: normal;
             font-style: normal;
-            font-display: swap;
+            font-display: block;
           }
           @font-face {
             font-family: 'PlusJakartaSans_600SemiBold';
-            src: local('Plus Jakarta Sans SemiBold'), local('Plus Jakarta Sans'), url('/fonts/PlusJakartaSans_600SemiBold.ttf') format('truetype');
-            font-weight: 100 900;
+            src: url('/fonts/PlusJakartaSans_600SemiBold.ttf') format('truetype');
+            font-weight: normal;
             font-style: normal;
-            font-display: swap;
+            font-display: block;
           }
           @font-face {
             font-family: 'PlusJakartaSans_700Bold';
-            src: local('Plus Jakarta Sans Bold'), local('Plus Jakarta Sans'), url('/fonts/PlusJakartaSans_700Bold.ttf') format('truetype');
-            font-weight: 100 900;
+            src: url('/fonts/PlusJakartaSans_700Bold.ttf') format('truetype');
+            font-weight: normal;
             font-style: normal;
-            font-display: swap;
+            font-display: block;
           }
           @font-face {
             font-family: 'PlusJakartaSans_800ExtraBold';
-            src: local('Plus Jakarta Sans ExtraBold'), local('Plus Jakarta Sans'), url('/fonts/PlusJakartaSans_800ExtraBold.ttf') format('truetype');
-            font-weight: 100 900;
+            src: url('/fonts/PlusJakartaSans_800ExtraBold.ttf') format('truetype');
+            font-weight: normal;
             font-style: normal;
-            font-display: swap;
+            font-display: block;
           }
           @font-face {
             font-family: 'Plus Jakarta Sans';
@@ -702,29 +702,30 @@ function AuthenticatedApp({ user, onSignOut }: AuthenticatedAppProps) {
       summary.month_over_month_comparison.percentage_change < 0,
   );
 
-  // Detect newly unlocked badges and notify user immediately
+  // Detect newly unlocked badges (tiered: Easy -> Medium -> Hard) and notify user
   useEffect(() => {
     if (financialLoading || !budgetStatus) return;
     const hasConfiguredBudget =
       budgetStatus.overall_status !== 'no_budget' && budgetStatus.overall_status !== 'zero_limit';
     const util = budgetStatus.overall_utilization_percentage || 0;
+    const txCount = transactions.length;
     const unlocked: Array<{ id: string; title: string }> = [];
-    if (hasConfiguredBudget && util <= 100) {
+    if (hasConfiguredBudget && txCount >= 3) {
       unlocked.push({
-        id: 'badshah',
-        title: L('Budget ka Badshah', 'Budget King', 'بجٹ کا بادشاہ'),
+        id: 'shuru',
+        title: L('Hisab Shuru', 'First Step', 'پہلا قدم'),
       });
     }
-    if (hasConfiguredBudget && util <= 80) {
+    if (hasConfiguredBudget && txCount >= 10 && util <= 65) {
       unlocked.push({
         id: 'bachat',
         title: L('Bachat Master', 'Savings Master', 'بچت ماسٹر'),
       });
     }
-    if (lowerSpendThanLastMonth) {
+    if (hasConfiguredBudget && txCount >= 15 && util <= 90 && lowerSpendThanLastMonth) {
       unlocked.push({
-        id: 'kifayat',
-        title: L('Kifayat Shiar', 'Frugal Champion', 'کفایت شعار'),
+        id: 'badshah',
+        title: L('Budget ka Badshah', 'Budget King', 'بجٹ کا بادشاہ'),
       });
     }
     if (unlocked.length === 0) return;
@@ -760,7 +761,7 @@ function AuthenticatedApp({ user, onSignOut }: AuthenticatedAppProps) {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [financialLoading, budgetStatus, lowerSpendThanLastMonth, user.uid]);
+  }, [financialLoading, budgetStatus, lowerSpendThanLastMonth, transactions.length, user.uid]);
 
   return (
     <SafeAreaView style={[styles.safeContainer, { backgroundColor: colors.background }]}>
@@ -870,6 +871,7 @@ function AuthenticatedApp({ user, onSignOut }: AuthenticatedAppProps) {
                 onDeleteBudget={handleDeleteBudget}
                 language={appLanguage}
                 lowerSpendThanLastMonth={lowerSpendThanLastMonth}
+                transactionCount={transactions.length}
                 newBadgeIds={newBadgeIds}
               />
             )}

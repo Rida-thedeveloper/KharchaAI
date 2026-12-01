@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { BarChart, DayBarData } from '../components/BarChart';
 import { DonutChart, DonutSegment } from '../components/DonutChart';
+import { RobotIcon } from '../components/RobotIcon';
 import { apiClient, ApiError } from '../services/apiClient';
 import type {
   AgentQueryRequest,
@@ -559,7 +560,7 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
             <View style={styles.heroBody}>
               <Float distance={7}>
                 <View style={[styles.botFace, { alignItems: 'center', justifyContent: 'center' }]}>
-                  <Ionicons name="hardware-chip" size={28} color={gradients.hero[0]} />
+                  <RobotIcon size={44} />
                 </View>
               </Float>
               <View style={{ flex: 1 }}>
@@ -624,7 +625,7 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
                 <View style={[styles.botBubble, { backgroundColor: colors.surface, borderColor: colors.border }]}>
                   <View style={styles.botHead}>
                     <View style={[styles.botMini, { backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }]}>
-                      <Ionicons name="hardware-chip" size={13} color={colors.primary} />
+                      <RobotIcon size={20} />
                     </View>
                     <Text style={[styles.botName, { color: colors.text }]}>{L('Financial Auditor', 'Financial Auditor', 'مالیاتی آڈیٹر')}</Text>
                     <Tag label={L('TASDEEQ SHUDA', 'GROUNDED', 'مستند ریکارڈ')} color={colors.mint} icon="shield-checkmark" />
@@ -646,7 +647,7 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
             <FadeIn from="left">
               <View style={[styles.thinking, { backgroundColor: colors.surface, borderColor: colors.border }]}>
                 <Breathe>
-                  <Ionicons name="hardware-chip" size={17} color={colors.primary} />
+                  <RobotIcon size={22} />
                 </Breathe>
                 <Text style={[styles.thinkingText, { color: colors.textSecondary }]}>
                   {L('Auditor tools chala raha hai', 'Auditor is analyzing records', 'آڈیٹر ریکارڈ کی جانچ کر رہا ہے')}

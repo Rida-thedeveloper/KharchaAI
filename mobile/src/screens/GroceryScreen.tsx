@@ -243,7 +243,7 @@ export const GroceryScreen: React.FC<GroceryScreenProps> = ({
             icon="basket"
             gradient={gradients.saffron}
             title={groceryItems.length === 0 ? L('List khaali hai', 'List is empty', 'فہرست خالی ہے') : L('Yahan kuch nahi', 'Nothing here', 'یہاں کچھ نہیں')}
-            message={groceryItems.length === 0 ? L('Upar se item add karein — seedha database mein save hoga.', 'Add an item above — saved directly to your database.', 'اوپر سے سامان شامل کریں — براہِ راست ڈیٹا بیس میں محفوظ ہوگا۔') : L('Doosra filter try karein.', 'Try another filter.', 'دوسرا فلٹر آزمائیں۔')}
+            message={groceryItems.length === 0 ? L('Upar se item add karein.', 'Add an item above.', 'اوپر سے سامان شامل کریں۔') : L('Doosra filter try karein.', 'Try another filter.', 'دوسرا فلٹر آزمائیں۔')}
           />
         ) : (
           filteredItems.map((item, index) => (
