@@ -928,36 +928,44 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
               trackColor={colors.surfaceAlt}
               style={{ marginTop: SPACING.md }}
             />
-            {budgetStatus.overspent_categories.map((item, index) => {
-              const catMeta = getCategoryMeta(item.category);
+            {(() => {
+              const realOverspent = budgetStatus.overspent_categories.filter((item) => item.limit_pkr > 0);
+              const realPacing = budgetStatus.pacing_alerts.filter((item) => item.limit_pkr > 0);
               return (
-                <View key={`over-${item.budget_id ?? index}`} style={[styles.alertRow, { backgroundColor: colors.coralSoft }]}>
-                  <Ionicons name="flame" size={14} color={colors.coral} />
-                  <Text style={[styles.alertText, { color: colors.coral }]}>
-                    {L(catMeta.roman, catMeta.label, catMeta.urdu)} {L('budget se bahar', 'over budget', 'بجٹ سے تجاوز')} · {money(item.spent_pkr)} / {money(item.limit_pkr)}
-                  </Text>
-                </View>
+                <>
+                  {realOverspent.map((item, index) => {
+                    const catMeta = getCategoryMeta(item.category);
+                    return (
+                      <View key={`over-${item.budget_id ?? index}`} style={[styles.alertRow, { backgroundColor: colors.coralSoft }]}>
+                        <Ionicons name="flame" size={14} color={colors.coral} />
+                        <Text style={[styles.alertText, { color: colors.coral }]}>
+                          {L(catMeta.roman, catMeta.label, catMeta.urdu)} {L('budget se bahar', 'over budget', 'بجٹ سے تجاوز')} · {money(item.spent_pkr)} / {money(item.limit_pkr)}
+                        </Text>
+                      </View>
+                    );
+                  })}
+                  {realPacing.map((item, index) => {
+                    const catMeta = getCategoryMeta(item.category);
+                    return (
+                      <View key={`pace-${item.budget_id ?? index}`} style={[styles.alertRow, { backgroundColor: colors.saffronSoft }]}>
+                        <Ionicons name="speedometer" size={14} color={colors.saffron} />
+                        <Text style={[styles.alertText, { color: colors.saffron }]}>
+                          {L(catMeta.roman, catMeta.label, catMeta.urdu)} {L('tez chal raha hai', 'pacing fast', 'تیز رفتاری سے خرچ')} · {item.utilization_percentage.toFixed(1)}%
+                        </Text>
+                      </View>
+                    );
+                  })}
+                  {realOverspent.length === 0 && realPacing.length === 0 && (
+                    <View style={[styles.alertRow, { backgroundColor: colors.mintSoft }]}>
+                      <Ionicons name="checkmark-circle" size={14} color={colors.mint} />
+                      <Text style={[styles.alertText, { color: colors.mint }]}>
+                        {L('Koi overspending ya pacing alert nahi — shabash! ✨', 'No overspending or pacing alerts — great job! ✨', 'کوئی زائد خرچ یا الرٹ نہیں — شاباش! ✨')}
+                      </Text>
+                    </View>
+                  )}
+                </>
               );
-            })}
-            {budgetStatus.pacing_alerts.map((item, index) => {
-              const catMeta = getCategoryMeta(item.category);
-              return (
-                <View key={`pace-${item.budget_id ?? index}`} style={[styles.alertRow, { backgroundColor: colors.saffronSoft }]}>
-                  <Ionicons name="speedometer" size={14} color={colors.saffron} />
-                  <Text style={[styles.alertText, { color: colors.saffron }]}>
-                    {L(catMeta.roman, catMeta.label, catMeta.urdu)} {L('tez chal raha hai', 'pacing fast', 'تیز رفتاری سے خرچ')} · {item.utilization_percentage.toFixed(1)}%
-                  </Text>
-                </View>
-              );
-            })}
-            {budgetStatus.overspent_categories.length === 0 && budgetStatus.pacing_alerts.length === 0 && (
-              <View style={[styles.alertRow, { backgroundColor: colors.mintSoft }]}>
-                <Ionicons name="checkmark-circle" size={14} color={colors.mint} />
-                <Text style={[styles.alertText, { color: colors.mint }]}>
-                  {L('Koi overspending ya pacing alert nahi — shabash! ✨', 'No overspending or pacing alerts — great job! ✨', 'کوئی زائد خرچ یا الرٹ نہیں — شاباش! ✨')}
-                </Text>
-              </View>
-            )}
+            })()}
           </Card>
         )}
       </FadeIn>
@@ -994,19 +1002,30 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
             </View>
           ))}
 
-          <View style={[styles.diffBox, { backgroundColor: comparison.diff > 0 ? colors.coralSoft : colors.mintSoft }]}>
-            <Text style={{ fontFamily: FONT.regular, fontSize: 18 }}>{comparison.diff > 0 ? '📈' : comparison.diff < 0 ? '📉' : '➖'}</Text>
-            <Text style={[styles.diffText, { color: comparison.diff > 0 ? colors.coral : colors.mint }]}>
-              {comparison.diff > 0
-                ? `${compactMoney(comparison.diff)} ${L('zyada kharch hua', 'more spent', 'زائد خرچ ہوا')}`
-                : comparison.diff < 0
-                ? `${compactMoney(Math.abs(comparison.diff))} ${L('ki bachat!', 'saved!', 'کی بچت!')}`
-                : L('Bilkul barabar', 'Exactly the same', 'بالکل برابر')}
-              {comparison.pct !== null
-                ? ` (${Number(comparison.pct) > 0 ? '+' : ''}${comparison.pct}%)`
-                : ` · ${L('pehle ka data nahi', 'no prior data', 'سابقہ ریکارڈ نہیں')}`}
-            </Text>
-          </View>
+          {comparison.bVal > 0 && comparison.bCount > 0 ? (
+            <View style={[styles.diffBox, { backgroundColor: comparison.diff > 0 ? colors.coralSoft : colors.mintSoft }]}>
+              <Text style={{ fontFamily: FONT.regular, fontSize: 18 }}>{comparison.diff > 0 ? '📈' : comparison.diff < 0 ? '📉' : '➖'}</Text>
+              <Text style={[styles.diffText, { color: comparison.diff > 0 ? colors.coral : colors.mint }]}>
+                {comparison.diff > 0
+                  ? `${compactMoney(comparison.diff)} ${L('zyada kharch hua', 'more spent', 'زائد خرچ ہوا')}`
+                  : comparison.diff < 0
+                  ? `${compactMoney(Math.abs(comparison.diff))} ${L('ki bachat!', 'saved!', 'کی بچت!')}`
+                  : L('Bilkul barabar', 'Exactly the same', 'بالکل برابر')}
+                {comparison.pct !== null
+                  ? ` (${Number(comparison.pct) > 0 ? '+' : ''}${comparison.pct}%)`
+                  : ''}
+              </Text>
+            </View>
+          ) : (
+            <View style={[styles.diffBox, { backgroundColor: colors.primarySoft }]}>
+              <Ionicons name="information-circle" size={18} color={colors.primaryText} />
+              <Text style={[styles.diffText, { color: colors.primaryText }]}>
+                {comparisonPeriod === 'week'
+                  ? L('Pichle hafte koi kharcha nahi tha — aglay hafte se mawazna hoga.', 'No spending last week — comparison starts next week.', 'گزشتہ ہفتے کوئی خرچہ نہیں تھا — موازنہ اگلے ہفتے سے ہوگا۔')
+                  : L('Pichle mahine koi kharcha nahi tha — aglay mahine se mawazna hoga.', 'No spending last month — comparison starts next month.', 'گزشتہ ماہ کوئی خرچہ نہیں تھا — موازنہ اگلے ماہ سے ہوگا۔')}
+              </Text>
+            </View>
+          )}
         </Card>
       </FadeIn>
 

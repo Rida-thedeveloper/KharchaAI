@@ -151,6 +151,7 @@ async function performRequest<T>(
       method,
       headers,
       body: body === undefined ? undefined : formDataBody ? body : JSON.stringify(body),
+      cache: 'no-store',
       signal: controller.signal,
     });
   } catch {

@@ -264,20 +264,21 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           ) : (
             reserveRows.map((row, idx) => {
               const bd = row.budgetDetail;
-              const pct = bd && bd.limit_pkr > 0
-                ? Math.min(100, Math.round(bd.utilization_percentage))
+              const hasCatBudget = !!bd && bd.limit_pkr > 0;
+              const pct = hasCatBudget
+                ? Math.min(100, Math.round(bd!.utilization_percentage))
                 : summary?.total_expense_pkr
                 ? Math.round((row.spent / summary.total_expense_pkr) * 100)
                 : 0;
-              const statusColor = bd?.is_overspent
+              const statusColor = hasCatBudget && bd!.is_overspent
                 ? colors.coral
-                : bd?.pacing_alert
+                : hasCatBudget && bd!.pacing_alert
                 ? colors.saffron
                 : colors.primaryText;
-              const badgeText = bd
-                ? bd.is_overspent
+              const badgeText = hasCatBudget
+                ? bd!.is_overspent
                   ? L('Limit cross', 'Over', 'حد سے زیادہ')
-                  : bd.pacing_alert
+                  : bd!.pacing_alert
                   ? L('Tez pace', 'Fast', 'تیز رفتار')
                   : `${pct}%`
                 : L('Tracked', 'Tracked', 'ٹریک شدہ');
@@ -299,10 +300,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                     </View>
                     <View style={styles.reserveBottom}>
                       <Text style={[styles.reserveAmount, NUMERIC, { color: colors.textSecondary }]}>
-                        {bd && bd.limit_pkr > 0 ? `${money(row.spent)} / ${money(bd.limit_pkr)}` : money(row.spent)}
+                        {hasCatBudget ? `${money(row.spent)} / ${money(bd!.limit_pkr)}` : money(row.spent)}
                       </Text>
                       <Text style={[styles.reservePace, { color: colors.textTertiary }]}>
-                        {bd ? `${money(Math.max(0, bd.remaining_pkr))} ${L('baqi', 'left', 'باقی')}` : `${pct}% ${L('hissa', 'share', 'حصہ')}`}
+                        {hasCatBudget ? `${money(Math.max(0, bd!.remaining_pkr))} ${L('baqi', 'left', 'باقی')}` : `${pct}% ${L('hissa', 'share', 'حصہ')}`}
                       </Text>
                     </View>
                   </View>

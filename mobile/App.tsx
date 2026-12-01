@@ -365,6 +365,8 @@ function AuthenticatedApp({ user, onSignOut }: AuthenticatedAppProps) {
   const [expenseSaving, setExpenseSaving] = useState(false);
   const [budgetSaving, setBudgetSaving] = useState(false);
   const [groceryItems, setGroceryItems] = useState<GroceryItem[]>([]);
+  const [newBadgeIds, setNewBadgeIds] = useState<string[]>([]);
+  const [unseenProfileBadge, setUnseenProfileBadge] = useState(false);
 
   const loadFinancialData = useCallback(async (showLoading = true) => {
     if (showLoading) setFinancialLoading(true);
@@ -589,7 +591,7 @@ function AuthenticatedApp({ user, onSignOut }: AuthenticatedAppProps) {
     }
   };
 
-  // Toggle Grocery Item Checked in Database
+  // Toggle Grocery Item Checked directly in Database (no local cache fallback)
   const handleToggleGrocery = async (id: string) => {
     const item = groceryItems.find((it) => it.id === id);
     if (!item) return;
@@ -598,23 +600,31 @@ function AuthenticatedApp({ user, onSignOut }: AuthenticatedAppProps) {
       prev.map((it) => (it.id === id ? { ...it, checked: newChecked } : it))
     );
     try {
-      await apiClient.patch<ApiGroceryItem, ApiGroceryItemUpdate>(
+      const updated = await apiClient.patch<ApiGroceryItem, ApiGroceryItemUpdate>(
         `groceries/${encodeURIComponent(id)}`,
         { checked: newChecked }
       );
+      setGroceryItems((prev) => prev.map((it) => (it.id === id ? toUiGroceryItem(updated) : it)));
     } catch (err) {
-      console.warn('Failed to update grocery item in database:', err);
+      setGroceryItems((prev) =>
+        prev.map((it) => (it.id === id ? { ...it, checked: item.checked } : it))
+      );
+      toast({
+        kind: 'error',
+        title: L('Database update nahi hua', 'Database update failed', 'ڈیٹا بیس اپڈیٹ نہیں ہو سکا'),
+        message: err instanceof ApiError ? err.message : L('Dobara koshish karein.', 'Please try again.', 'دوبارہ کوشش کریں۔'),
+      });
     }
   };
 
-  // Add Grocery Item to Database
+  // Add Grocery Item directly to Database (no local cache fallback)
   const handleAddGrocery = async (item: Partial<GroceryItem>) => {
     const name = item.name?.trim() || 'Grocery Item';
     const rawQty = item.quantity?.trim() || '1 pack';
     const numMatch = rawQty.match(/^([\d.]+)\s*(.*)$/);
     const qtyNum = numMatch ? parseFloat(numMatch[1]) || 1.0 : 1.0;
     const unitStr = numMatch && numMatch[2] ? numMatch[2].trim() : 'pack';
-    const priceVal = item.estimatedPrice || 500;
+    const priceVal = item.estimatedPrice ?? 0;
     const categoryVal = item.category || 'Pantry';
     const isEssentialVal = item.isEssential ?? true;
 
@@ -631,28 +641,28 @@ function AuthenticatedApp({ user, onSignOut }: AuthenticatedAppProps) {
       });
       setGroceryItems((prev) => [toUiGroceryItem(created), ...prev]);
     } catch (err) {
-      console.warn('Failed to save grocery item to database:', err);
-      // Fallback local
-      const fallbackItem: GroceryItem = {
-        id: `g-${Date.now()}`,
-        name,
-        quantity: rawQty,
-        estimatedPrice: priceVal,
-        isEssential: isEssentialVal,
-        checked: false,
-        category: categoryVal,
-      };
-      setGroceryItems((prev) => [fallbackItem, ...prev]);
+      toast({
+        kind: 'error',
+        title: L('Database mein save nahi hua', 'Could not save to database', 'ڈیٹا بیس میں محفوظ نہیں ہو سکا'),
+        message: err instanceof ApiError ? err.message : L('Connection check karke dobara try karein.', 'Check your connection and try again.', 'کنکشن چیک کر کے دوبارہ کوشش کریں۔'),
+      });
+      throw err;
     }
   };
 
-  // Delete Grocery Item permanently from Database
+  // Delete Grocery Item directly from Database (no local cache)
   const handleDeleteGrocery = async (id: string) => {
+    const previous = groceryItems;
     setGroceryItems((prev) => prev.filter((item) => item.id !== id));
     try {
       await apiClient.delete<void>(`groceries/${encodeURIComponent(id)}`);
     } catch (err) {
-      console.warn('Failed to delete grocery item from database:', err);
+      setGroceryItems(previous);
+      toast({
+        kind: 'error',
+        title: L('Delete nahi ho saka', 'Delete failed', 'حذف نہیں ہو سکا'),
+        message: err instanceof ApiError ? err.message : L('Database se delete nahi hua. Dobara try karein.', 'Could not delete from database. Try again.', 'ڈیٹا بیس سے حذف نہیں ہو سکا۔ دوبارہ کوشش کریں۔'),
+      });
     }
   };
 
@@ -686,10 +696,71 @@ function AuthenticatedApp({ user, onSignOut }: AuthenticatedAppProps) {
     .join('') || 'KA';
 
   const lowerSpendThanLastMonth = Boolean(
-    summary?.month_over_month_comparison?.percentage_change !== undefined &&
-      summary?.month_over_month_comparison?.percentage_change !== null &&
+    summary?.month_over_month_comparison &&
+      summary.month_over_month_comparison.previous_total_pkr > 0 &&
+      summary.month_over_month_comparison.percentage_change !== null &&
       summary.month_over_month_comparison.percentage_change < 0,
   );
+
+  // Detect newly unlocked badges and notify user immediately
+  useEffect(() => {
+    if (financialLoading || !budgetStatus) return;
+    const hasConfiguredBudget =
+      budgetStatus.overall_status !== 'no_budget' && budgetStatus.overall_status !== 'zero_limit';
+    const util = budgetStatus.overall_utilization_percentage || 0;
+    const unlocked: Array<{ id: string; title: string }> = [];
+    if (hasConfiguredBudget && util <= 100) {
+      unlocked.push({
+        id: 'badshah',
+        title: L('Budget ka Badshah', 'Budget King', 'بجٹ کا بادشاہ'),
+      });
+    }
+    if (hasConfiguredBudget && util <= 80) {
+      unlocked.push({
+        id: 'bachat',
+        title: L('Bachat Master', 'Savings Master', 'بچت ماسٹر'),
+      });
+    }
+    if (lowerSpendThanLastMonth) {
+      unlocked.push({
+        id: 'kifayat',
+        title: L('Kifayat Shiar', 'Frugal Champion', 'کفایت شعار'),
+      });
+    }
+    if (unlocked.length === 0) return;
+
+    const storageKey = `kharcha_seen_badges_${user.uid}`;
+    let cancelled = false;
+    AsyncStorage.getItem(storageKey)
+      .then((raw) => {
+        if (cancelled) return;
+        let seen: string[] = [];
+        try {
+          seen = raw ? (JSON.parse(raw) as string[]) : [];
+        } catch {
+          seen = [];
+        }
+        const newlyEarned = unlocked.filter((b) => !seen.includes(b.id));
+        if (newlyEarned.length > 0) {
+          const nextSeen = Array.from(new Set([...seen, ...newlyEarned.map((b) => b.id)]));
+          void AsyncStorage.setItem(storageKey, JSON.stringify(nextSeen));
+          setNewBadgeIds((prev) => Array.from(new Set([...prev, ...newlyEarned.map((b) => b.id)])));
+          setUnseenProfileBadge(true);
+          toast({
+            kind: 'success',
+            title: L('Naya Badge Unlock Ho Gaya! 🏆', 'New Badge Unlocked! 🏆', 'نیا بیج حاصل ہو گیا! 🏆'),
+            message: `${newlyEarned.map((b) => b.title).join(', ')} — ${L('Profile mein dekhein!', 'Check your Profile!', 'پروفائل میں دیکھیں!')}`,
+            celebrate: true,
+          });
+        }
+      })
+      .catch(() => undefined);
+
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [financialLoading, budgetStatus, lowerSpendThanLastMonth, user.uid]);
 
   return (
     <SafeAreaView style={[styles.safeContainer, { backgroundColor: colors.background }]}>
@@ -706,6 +777,7 @@ function AuthenticatedApp({ user, onSignOut }: AuthenticatedAppProps) {
         onSelectLanguage={setAppLanguage}
         onOpenProfile={() => {
           setIsScanActive(false);
+          setUnseenProfileBadge(false);
           setCurrentTab('settings');
         }}
         onOpenAddExpense={() => setIsAddExpenseModalOpen(true)}
@@ -759,6 +831,8 @@ function AuthenticatedApp({ user, onSignOut }: AuthenticatedAppProps) {
             {currentTab === 'grocery' && (
               <GroceryScreen
                 groceryItems={groceryItems}
+                loading={financialLoading}
+                onRetry={() => void loadFinancialData(false)}
                 onToggleItem={handleToggleGrocery}
                 onAddItem={handleAddGrocery}
                 onDeleteItem={handleDeleteGrocery}
@@ -796,6 +870,7 @@ function AuthenticatedApp({ user, onSignOut }: AuthenticatedAppProps) {
                 onDeleteBudget={handleDeleteBudget}
                 language={appLanguage}
                 lowerSpendThanLastMonth={lowerSpendThanLastMonth}
+                newBadgeIds={newBadgeIds}
               />
             )}
           </>
@@ -805,8 +880,14 @@ function AuthenticatedApp({ user, onSignOut }: AuthenticatedAppProps) {
       {/* Floating Bottom Navigation (Center button triggers Urdu Voice Audio) */}
       <BottomNav
         currentTab={isScanActive || currentTab === 'grocery' ? null : currentTab}
+        hasNewBadge={unseenProfileBadge}
         onSelectTab={(tab) => {
           setIsScanActive(false);
+          if (tab === 'settings') {
+            setUnseenProfileBadge(false);
+          } else if (currentTab === 'settings') {
+            setNewBadgeIds([]);
+          }
           setCurrentTab(tab);
         }}
         onOpenAddExpense={() => setIsVoiceModalOpen(true)}

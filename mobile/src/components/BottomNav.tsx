@@ -16,6 +16,7 @@ interface BottomNavProps {
   onSelectTab: (tab: NavTab) => void;
   onOpenAddExpense: () => void;
   language?: AppLanguage;
+  hasNewBadge?: boolean;
 }
 
 const TABS: Array<{ tab: NavTab; iconName: NavIconName; label: Record<AppLanguage, string> }> = [
@@ -30,7 +31,8 @@ const NavItem: React.FC<{
   iconName: NavIconName;
   label: string;
   onPress: () => void;
-}> = ({ active, iconName, label, onPress }) => {
+  showDot?: boolean;
+}> = ({ active, iconName, label, onPress, showDot = false }) => {
   const { colors } = useTheme();
   const progress = useRef(new Animated.Value(active ? 1 : 0)).current;
 
@@ -65,6 +67,19 @@ const NavItem: React.FC<{
           size={21}
           color={active ? colors.primaryText : colors.textSecondary}
         />
+        {showDot ? (
+          <View
+            style={{
+              position: 'absolute',
+              top: 3,
+              right: 12,
+              width: 8,
+              height: 8,
+              borderRadius: 4,
+              backgroundColor: '#F59E0B',
+            }}
+          />
+        ) : null}
       </View>
       <Text
         numberOfLines={1}
@@ -79,7 +94,7 @@ const NavItem: React.FC<{
   );
 };
 
-export const BottomNav: React.FC<BottomNavProps> = ({ currentTab, onSelectTab, onOpenAddExpense, language = 'roman_urdu' }) => {
+export const BottomNav: React.FC<BottomNavProps> = ({ currentTab, onSelectTab, onOpenAddExpense, language = 'roman_urdu', hasNewBadge = false }) => {
   const { colors, gradients, isDark } = useTheme();
 
   const renderTab = (index: number) => {
@@ -90,6 +105,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ currentTab, onSelectTab, o
         active={currentTab === item.tab}
         iconName={item.iconName}
         label={item.label[language]}
+        showDot={item.tab === 'settings' && hasNewBadge}
         onPress={() => onSelectTab(item.tab)}
       />
     );

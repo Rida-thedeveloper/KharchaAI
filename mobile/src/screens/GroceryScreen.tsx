@@ -1,20 +1,22 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Animated, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { GroceryItem } from '../types';
 import { useTheme } from '../theme/ThemeContext';
 import { ANDROID_SAFE_INSETS, NUMERIC, RADIUS, SPACING, TYPOGRAPHY, shadow } from '../theme/tokens';
-import { FadeIn, ND, PressableScale, ProgressRing, hapticError, hapticSuccess, stagger, useShake } from '../motion';
+import { FadeIn, ND, PressableScale, ProgressRing, Skeleton, hapticError, hapticSuccess, stagger, useShake } from '../motion';
 import { Chip, EmptyState, TextField, useFeedback } from '../ui';
 import { money, pick, type AppLanguage } from '../utils/format';
 import { FONT } from '../theme/fonts';
 
 interface GroceryScreenProps {
   groceryItems: GroceryItem[];
-  onToggleItem: (id: string) => void;
-  onAddItem: (item: Partial<GroceryItem>) => void;
-  onDeleteItem?: (id: string) => void;
+  loading?: boolean;
+  onRetry?: () => void;
+  onToggleItem: (id: string) => Promise<void>;
+  onAddItem: (item: Partial<GroceryItem>) => Promise<void>;
+  onDeleteItem?: (id: string) => Promise<void>;
   groceryBudget?: number;
   actualSpent?: number;
   language?: AppLanguage;
@@ -48,6 +50,8 @@ const Checkbox: React.FC<{ checked: boolean }> = ({ checked }) => {
 
 export const GroceryScreen: React.FC<GroceryScreenProps> = ({
   groceryItems,
+  loading = false,
+  onRetry,
   onToggleItem,
   onAddItem,
   onDeleteItem,
@@ -63,14 +67,14 @@ export const GroceryScreen: React.FC<GroceryScreenProps> = ({
   const [newItemName, setNewItemName] = useState('');
   const [newItemPrice, setNewItemPrice] = useState('');
   const [newItemQty, setNewItemQty] = useState('');
+  const [savingItem, setSavingItem] = useState(false);
 
   const totalEstimated = groceryItems.reduce((acc, it) => acc + it.estimatedPrice, 0);
   const purchasedItems = groceryItems.filter((it) => it.checked);
   const totalPurchased = purchasedItems.reduce((acc, it) => acc + it.estimatedPrice, 0);
   const hasBudget = !!groceryBudget && groceryBudget > 0;
-  const effectiveBudget = hasBudget ? groceryBudget! : 15000;
   const spentSoFar = actualSpent !== undefined ? actualSpent : totalPurchased;
-  const remainingInBudget = Math.max(0, effectiveBudget - spentSoFar);
+  const remainingInBudget = hasBudget ? Math.max(0, groceryBudget! - spentSoFar) : null;
   const progress = groceryItems.length ? purchasedItems.length / groceryItems.length : 0;
 
   // Celebrate when the whole list is ticked off.
@@ -78,10 +82,15 @@ export const GroceryScreen: React.FC<GroceryScreenProps> = ({
   const wasAllDone = useRef(allDone);
   useEffect(() => {
     if (allDone && !wasAllDone.current) {
-      toast({ kind: 'success', title: 'Rashan mukammal! ✨', message: 'Saari list khareed li — shabash!', celebrate: true });
+      toast({
+        kind: 'success',
+        title: L('Rashan mukammal! ✨', 'Grocery list complete! ✨', 'راشن مکمل ہو گیا! ✨'),
+        message: L('Saari list khareed li — shabash!', 'All items checked off — great job!', 'تمام اشیاء خرید لی گئیں — شاباش!'),
+        celebrate: true,
+      });
     }
     wasAllDone.current = allDone;
-  }, [allDone, toast]);
+  }, [allDone, toast, language]);
 
   const filteredItems = groceryItems.filter((it) => {
     if (filterType === 'essential') return it.isEssential;
@@ -89,29 +98,54 @@ export const GroceryScreen: React.FC<GroceryScreenProps> = ({
     return true;
   });
 
+  const submitAddItem = async (payload: Partial<GroceryItem>, clearInputs = false) => {
+    if (savingItem) return;
+    setSavingItem(true);
+    try {
+      await onAddItem(payload);
+      hapticSuccess();
+      if (clearInputs) {
+        setNewItemName('');
+        setNewItemPrice('');
+        setNewItemQty('');
+      }
+    } catch {
+      hapticError();
+    } finally {
+      setSavingItem(false);
+    }
+  };
+
   const handleAddNew = () => {
     if (!newItemName.trim()) {
       hapticError();
       shake();
       return;
     }
-    const price = parseFloat(newItemPrice.replace(/[^0-9]/g, '')) || 500;
-    onAddItem({
-      name: newItemName.trim(),
-      quantity: newItemQty.trim() || '1 pack',
-      estimatedPrice: price,
-      isEssential: true,
-      checked: false,
-      category: 'Pantry',
-    });
-    hapticSuccess();
-    setNewItemName('');
-    setNewItemPrice('');
-    setNewItemQty('');
+    const price = parseFloat(newItemPrice.replace(/[^0-9]/g, '')) || 0;
+    void submitAddItem(
+      {
+        name: newItemName.trim(),
+        quantity: newItemQty.trim() || '1 pack',
+        estimatedPrice: price,
+        isEssential: true,
+        checked: false,
+        category: 'Pantry',
+      },
+      true,
+    );
   };
 
   return (
-    <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+    <ScrollView
+      style={{ flex: 1 }}
+      showsVerticalScrollIndicator={false}
+      contentContainerStyle={styles.scroll}
+      keyboardShouldPersistTaps="handled"
+      refreshControl={
+        onRetry ? <RefreshControl refreshing={false} onRefresh={onRetry} tintColor={colors.primary} colors={[colors.primary]} /> : undefined
+      }
+    >
       {/* Hero */}
       <FadeIn from="scale" style={styles.hPad}>
         <View style={[styles.heroShell, shadow(gradients.saffron[1], 16, 0.4)]}>
@@ -124,7 +158,7 @@ export const GroceryScreen: React.FC<GroceryScreenProps> = ({
                 <View style={styles.budgetPill}>
                   <Ionicons name="wallet" size={12} color="#3B1D00" />
                   <Text style={styles.budgetPillText}>
-                    {hasBudget ? `${L('Budget', 'Budget', 'بجٹ')} ${money(effectiveBudget)}` : `${L('Andaza', 'Default', 'اندازہ')} ${money(effectiveBudget)}`}
+                    {hasBudget ? `${L('Budget', 'Budget', 'بجٹ')} ${money(groceryBudget!)}` : L('Budget set nahi', 'No budget set', 'بجٹ مقرر نہیں')}
                   </Text>
                 </View>
               </View>
@@ -140,7 +174,7 @@ export const GroceryScreen: React.FC<GroceryScreenProps> = ({
               {[
                 { label: L('Plan', 'Planned', 'پلان'), value: money(totalEstimated) },
                 { label: L('Kharcha', 'Spent', 'خرچہ'), value: money(spentSoFar) },
-                { label: L('Baqi', 'Left', 'باقی'), value: money(remainingInBudget) },
+                { label: L('Baqi', 'Left', 'باقی'), value: remainingInBudget !== null ? money(remainingInBudget) : '—' },
               ].map((stat, index) => (
                 <React.Fragment key={stat.label}>
                   {index > 0 && <View style={styles.statDivider} />}
@@ -161,13 +195,13 @@ export const GroceryScreen: React.FC<GroceryScreenProps> = ({
       <FadeIn delay={80} style={[styles.hPad, { marginTop: SPACING.lg }]}>
         <Animated.View style={[styles.addCard, { backgroundColor: colors.surface, borderColor: colors.border }, shakeStyle]}>
           <Text style={[styles.addTitle, { color: colors.text }]}>{L('Naya item add karein', 'Add new item', 'نیا سامان شامل کریں')}</Text>
-          <TextField icon="basket" placeholder={L('Cheez ka naam (Atta 10kg, Doodh…)', 'Item name (Flour 10kg, Milk…)', 'چیز کا نام (آٹا، دودھ…)')} value={newItemName} onChangeText={setNewItemName} containerStyle={{ marginBottom: SPACING.sm }} />
+          <TextField icon="basket" placeholder={L('Cheez ka naam (Atta 10kg, Doodh…)', 'Item name (Flour 10kg, Milk…)', 'چیز کا نام (آٹا، دودھ…)')} value={newItemName} onChangeText={setNewItemName} editable={!savingItem} containerStyle={{ marginBottom: SPACING.sm }} />
           <View style={styles.addRow}>
-            <TextField placeholder={L('Miqdar (2kg)', 'Qty (2kg)', 'مقدار (۲ کلو)')} value={newItemQty} onChangeText={setNewItemQty} containerStyle={{ flex: 1, marginBottom: 0 }} />
-            <TextField prefix="Rs" placeholder={L('Qeemat', 'Price', 'قیمت')} keyboardType="numeric" value={newItemPrice} onChangeText={setNewItemPrice} onSubmitEditing={handleAddNew} containerStyle={{ flex: 1, marginBottom: 0 }} />
-            <PressableScale onPress={handleAddNew} haptic="press" accessibilityLabel="Add item" style={[styles.addBtn, shadow(gradients.saffron[1], 8, 0.4)]}>
+            <TextField placeholder={L('Miqdar (2kg)', 'Qty (2kg)', 'مقدار (۲ کلو)')} value={newItemQty} onChangeText={setNewItemQty} editable={!savingItem} containerStyle={{ flex: 1, marginBottom: 0 }} />
+            <TextField prefix="Rs" placeholder={L('Qeemat', 'Price', 'قیمت')} keyboardType="numeric" value={newItemPrice} onChangeText={setNewItemPrice} editable={!savingItem} onSubmitEditing={handleAddNew} containerStyle={{ flex: 1, marginBottom: 0 }} />
+            <PressableScale onPress={handleAddNew} disabled={savingItem} haptic="press" accessibilityLabel="Add item" style={[styles.addBtn, shadow(gradients.saffron[1], 8, 0.4)]}>
               <LinearGradient colors={gradients.saffron} style={styles.addBtnGradient}>
-                <Ionicons name="add" size={24} color="#3B1D00" />
+                {savingItem ? <ActivityIndicator size="small" color="#3B1D00" /> : <Ionicons name="add" size={24} color="#3B1D00" />}
               </LinearGradient>
             </PressableScale>
           </View>
@@ -177,10 +211,8 @@ export const GroceryScreen: React.FC<GroceryScreenProps> = ({
               return (
                 <PressableScale
                   key={sug.name}
-                  onPress={() => {
-                    onAddItem({ name: displayName, urduName: sug.urdu, quantity: sug.qty, estimatedPrice: sug.price, isEssential: true, checked: false, category: 'Pantry' });
-                    hapticSuccess();
-                  }}
+                  disabled={savingItem}
+                  onPress={() => void submitAddItem({ name: displayName, urduName: sug.urdu, quantity: sug.qty, estimatedPrice: sug.price, isEssential: true, checked: false, category: 'Pantry' })}
                   style={[styles.suggestion, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}
                 >
                   <Text style={{ fontFamily: FONT.regular, fontSize: 16 }}>{sug.emoji}</Text>
@@ -204,12 +236,14 @@ export const GroceryScreen: React.FC<GroceryScreenProps> = ({
 
       {/* Items */}
       <View style={styles.hPad}>
-        {filteredItems.length === 0 ? (
+        {loading && groceryItems.length === 0 ? (
+          [0, 1, 2].map((i) => <Skeleton key={i} height={66} radius={RADIUS.lg} color={colors.surface} style={{ marginBottom: SPACING.sm }} />)
+        ) : filteredItems.length === 0 ? (
           <EmptyState
             icon="basket"
             gradient={gradients.saffron}
             title={groceryItems.length === 0 ? L('List khaali hai', 'List is empty', 'فہرست خالی ہے') : L('Yahan kuch nahi', 'Nothing here', 'یہاں کچھ نہیں')}
-            message={groceryItems.length === 0 ? L('Upar se item add karein ya suggestion par tap karein.', 'Add an item above or tap a quick suggestion.', 'اوپر سے سامان شامل کریں یا تجویز پر دبائیں۔') : L('Doosra filter try karein.', 'Try another filter.', 'دوسرا فلٹر آزمائیں۔')}
+            message={groceryItems.length === 0 ? L('Upar se item add karein — seedha database mein save hoga.', 'Add an item above — saved directly to your database.', 'اوپر سے سامان شامل کریں — براہِ راست ڈیٹا بیس میں محفوظ ہوگا۔') : L('Doosra filter try karein.', 'Try another filter.', 'دوسرا فلٹر آزمائیں۔')}
           />
         ) : (
           filteredItems.map((item, index) => (
@@ -223,7 +257,7 @@ export const GroceryScreen: React.FC<GroceryScreenProps> = ({
                   },
                 ]}
               >
-                <PressableScale onPress={() => onToggleItem(item.id)} scaleTo={0.97} style={styles.itemTouch} accessibilityRole="checkbox" accessibilityState={{ checked: item.checked }}>
+                <PressableScale onPress={() => void onToggleItem(item.id)} scaleTo={0.97} style={styles.itemTouch} accessibilityRole="checkbox" accessibilityState={{ checked: item.checked }}>
                   <Checkbox checked={item.checked} />
                   <View style={styles.itemInfo}>
                     <Text style={[styles.itemName, { color: item.checked ? colors.textTertiary : colors.text }, item.checked && styles.strike]} numberOfLines={1}>
@@ -238,7 +272,7 @@ export const GroceryScreen: React.FC<GroceryScreenProps> = ({
                   <Text style={[styles.itemPrice, NUMERIC, { color: item.checked ? colors.mint : colors.text }]}>{money(item.estimatedPrice)}</Text>
                 </PressableScale>
                 {onDeleteItem ? (
-                  <PressableScale onPress={() => onDeleteItem(item.id)} hitSlop={8} accessibilityLabel={`Delete ${item.name}`} style={[styles.deleteBtn, { backgroundColor: colors.coralSoft }]}>
+                  <PressableScale onPress={() => void onDeleteItem(item.id)} hitSlop={8} accessibilityLabel={`Delete ${item.name}`} style={[styles.deleteBtn, { backgroundColor: colors.coralSoft }]}>
                     <Ionicons name="trash" size={13} color={colors.coral} />
                   </PressableScale>
                 ) : null}

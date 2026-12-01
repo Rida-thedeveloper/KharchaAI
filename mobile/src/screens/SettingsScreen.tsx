@@ -33,6 +33,7 @@ interface SettingsScreenProps {
   onDeleteBudget: (budget: Budget) => Promise<void>;
   language?: AppLanguage;
   lowerSpendThanLastMonth?: boolean;
+  newBadgeIds?: string[];
 }
 
 export const SettingsScreen: React.FC<SettingsScreenProps> = ({
@@ -50,6 +51,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   onDeleteBudget,
   language = 'roman_urdu',
   lowerSpendThanLastMonth = false,
+  newBadgeIds = [],
 }) => {
   const { colors, gradients, isDark, preference, setPreference } = useTheme();
   const L = (roman: string, english: string, urdu: string) => pick(language, roman, english, urdu);
@@ -262,6 +264,13 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                     {badge.desc}
                   </Text>
                 </View>
+                {badge.unlocked && newBadgeIds.includes(badge.id) && (
+                  <View style={[styles.badgeEarnedPill, { backgroundColor: badge.accent }]}>
+                    <Text style={{ color: '#FFFFFF', fontSize: 9.5, fontFamily: FONT.black }}>
+                      {L('NAYA', 'NEW', 'نیا')}
+                    </Text>
+                  </View>
+                )}
                 {badge.unlocked ? (
                   <View style={[styles.badgeEarnedPill, { backgroundColor: badge.pillBg }]}>
                     <Ionicons name="checkmark-done" size={13} color={badge.accent} />

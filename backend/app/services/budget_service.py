@@ -87,7 +87,7 @@ class BudgetService:
                 "utilization_percentage": 0.0,
                 "elapsed_month_percentage": elapsed_month_pct,
                 "status": BudgetStatus.NO_BUDGET.value,
-                "is_overspent": spent_paisa > 0,
+                "is_overspent": False,
                 "pacing_alert": False,
                 "warning_message": "No monthly budget configured for this category.",
             }
