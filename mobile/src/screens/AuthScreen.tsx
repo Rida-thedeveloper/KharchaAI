@@ -152,7 +152,7 @@ export const AuthScreen: React.FC = () => {
       ))}
 
       {introPhase !== 'done' ? (
-        <View style={styles.introOverlay}>
+        <View style={[styles.introOverlay, { backgroundColor: isDark ? 'rgba(9, 10, 19, 0.96)' : 'rgba(243, 242, 251, 0.98)' }]}>
           <Animated.View style={[styles.introContent, { opacity: introFade }]}>
             <Breathe min={0.96} max={1.05}>
               <View style={[styles.logoShadow, shadow(gradients.hero[0], 28, 0.65)]}>
@@ -168,14 +168,14 @@ export const AuthScreen: React.FC = () => {
 
             {introPhase === 'roman' ? (
               <View style={styles.introTextBox}>
-                <Text style={[styles.introTagline, { color: colors.primaryText }]}>Har Kharchay Ka Smart Hisaab</Text>
+                <Text style={[styles.introTagline, { color: colors.text }]}>Har Kharchay Ka Smart Hisaab</Text>
                 <Text style={[styles.introSubtagline, { color: colors.textSecondary }]}>
                   Aapke ghar ke roz marrah ke akhrajaat aur budget ka hoshiyar auditor.
                 </Text>
               </View>
             ) : (
               <View style={styles.introTextBox}>
-                <Text style={[styles.introTagline, { color: colors.primaryText }]}>Smart Household Auditor</Text>
+                <Text style={[styles.introTagline, { color: colors.text }]}>Smart Household Auditor</Text>
                 <Text style={[styles.introSubtagline, { color: colors.textSecondary }]}>
                   Track expenses, audit family budgets & save smartly with AI.
                 </Text>
@@ -183,7 +183,7 @@ export const AuthScreen: React.FC = () => {
             )}
 
             <PressableScale onPress={skipIntro} style={[styles.skipBtn, { borderColor: colors.border, backgroundColor: colors.surface }]}>
-              <Text style={[styles.skipText, { color: colors.textSecondary }]}>Aagay Barhein →</Text>
+              <Text style={[styles.skipText, { color: colors.primaryText }]}>Aagay Barhein →</Text>
             </PressableScale>
           </Animated.View>
         </View>
@@ -469,7 +469,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     padding: SPACING.xl,
-    backgroundColor: 'rgba(9, 10, 19, 0.94)',
+
   },
   introContent: {
     alignItems: 'center',

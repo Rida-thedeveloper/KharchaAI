@@ -32,16 +32,16 @@ const buildTheme = (mode: ThemeMode) => ({
 });
 
 const ThemeContext = createContext<AppTheme>({
-  ...buildTheme('dark'),
-  preference: 'dark',
+  ...buildTheme('light'),
+  preference: 'light',
   setPreference: () => undefined,
   toggle: () => undefined,
 });
 
 export const ThemeProvider: React.FC<React.PropsWithChildren> = ({ children }) => {
   const systemScheme = useColorScheme();
-  // Dark-first: the app opens in dark mode unless the person picks otherwise.
-  const [preference, setPreferenceState] = useState<ThemePreference>('dark');
+  // Light-first to match the light lavender/white aesthetic in the user reference designs
+  const [preference, setPreferenceState] = useState<ThemePreference>('light');
 
   useEffect(() => {
     AsyncStorage.getItem(STORAGE_KEY)

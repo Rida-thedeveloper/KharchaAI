@@ -275,9 +275,9 @@ const styles = StyleSheet.create({
     fontFamily: FONT.medium,
   },
   title: {
-    fontSize: 17,
-    fontFamily: FONT.bold,
-    letterSpacing: -0.3,
+    fontSize: 19,
+    fontFamily: FONT.black,
+    letterSpacing: -0.4,
   },
   iconButton: {
     width: 42,
