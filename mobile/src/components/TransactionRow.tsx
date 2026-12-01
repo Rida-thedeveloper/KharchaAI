@@ -1,167 +1,147 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Transaction } from '../types';
-import { COLORS, SPACING, RADIUS, TYPOGRAPHY, SHADOWS } from '../theme/tokens';
+import { useTheme } from '../theme/ThemeContext';
+import { getCategoryMeta } from '../theme/categories';
+import { NUMERIC, RADIUS, SPACING, TYPOGRAPHY } from '../theme/tokens';
+import { FadeIn, PressableScale, stagger } from '../motion';
+import { IconBadge } from '../ui';
+import { friendlyDate, money } from '../utils/format';
+import { FONT } from '../theme/fonts';
 
 interface TransactionRowProps {
   transaction: Transaction;
   onEdit?: (tx: Transaction) => void;
   onDelete?: (tx: Transaction) => void;
   deleting?: boolean;
+  index?: number;
 }
 
-export const TransactionRow: React.FC<TransactionRowProps> = ({
-  transaction,
-  onEdit,
-  onDelete,
-  deleting = false,
-}) => {
-  const getCategoryIcon = (category: string): keyof typeof Ionicons.glyphMap => {
-    switch (category) {
-      case 'groceries':
-        return 'cart-outline';
-      case 'electricity':
-        return 'flash-outline';
-      case 'gas':
-        return 'flame-outline';
-      case 'water':
-        return 'water-outline';
-      case 'transport':
-        return 'car-outline';
-      case 'healthcare':
-        return 'medkit-outline';
-      case 'education':
-        return 'school-outline';
-      default:
-        return 'receipt-outline';
-    }
-  };
+const SOURCE_ICON: Record<Transaction['source'], keyof typeof Ionicons.glyphMap> = {
+  voice: 'mic',
+  receipt: 'scan',
+  bill: 'document-text',
+  manual: 'create',
+};
 
-  const getCategoryName = (category: string): string => {
-    switch (category) {
-      case 'groceries':
-        return 'Groceries';
-      case 'electricity':
-        return 'Electricity';
-      case 'gas':
-        return 'Sui Gas';
-      case 'water':
-        return 'Water Bill';
-      case 'transport':
-        return 'Fuel & Transport';
-      case 'healthcare':
-        return 'Healthcare';
-      case 'education':
-        return 'Education';
-      default:
-        return 'Expense';
-    }
-  };
+export const TransactionRow: React.FC<TransactionRowProps> = ({ transaction, onEdit, onDelete, deleting = false, index = 0 }) => {
+  const { colors } = useTheme();
+  const meta = getCategoryMeta(transaction.category);
+  const dateLabel = friendlyDate(transaction.isoDate ?? transaction.date);
 
   return (
-    <View style={[styles.rowCard, SHADOWS.subtle]}>
-      <View style={styles.iconCircle}>
-        <Ionicons
-          name={getCategoryIcon(transaction.category)}
-          size={18}
-          color="#FFFFFF"
-        />
-      </View>
-
-      <View style={styles.contentCol}>
-        <View style={styles.topRow}>
-          <Text style={styles.titleText} numberOfLines={1}>
-            {transaction.title}
-          </Text>
-          {transaction.isUnusual && (
-            <View style={styles.alertPill}>
-              <Text style={styles.alertPillText}>+18% Spike</Text>
-            </View>
-          )}
+    <FadeIn delay={stagger(index, 40, 45, 8)} from="up" distance={14}>
+      <PressableScale
+        onPress={onEdit ? () => onEdit(transaction) : undefined}
+        disabled={!onEdit}
+        scaleTo={0.98}
+        accessibilityLabel={`${transaction.title}, ${money(transaction.amount)}`}
+        style={[styles.row, { backgroundColor: colors.surface, borderColor: colors.border }, !onEdit && { opacity: 1 }]}
+      >
+        <View>
+          <IconBadge icon={meta.icon} gradient={meta.gradient} size={46} />
+          <View style={[styles.sourceBadge, { backgroundColor: colors.surfaceRaised, borderColor: colors.surface }]}>
+            <Ionicons name={SOURCE_ICON[transaction.source] ?? 'create'} size={9} color={colors.textSecondary} />
+          </View>
         </View>
 
-        <Text style={styles.subText} numberOfLines={1}>
-          {getCategoryName(transaction.category)} • {transaction.date}
-        </Text>
-      </View>
+        <View style={styles.content}>
+          <Text style={[styles.title, { color: colors.text }]} numberOfLines={1}>
+            {transaction.title}
+          </Text>
+          <View style={styles.metaRow}>
+            <Text style={[styles.meta, { color: meta.color }]} numberOfLines={1}>
+              {meta.label}
+            </Text>
+            <View style={[styles.dot, { backgroundColor: colors.textTertiary }]} />
+            <Text style={[styles.meta, { color: colors.textTertiary }]} numberOfLines={1}>
+              {transaction.merchant ? `${transaction.merchant} · ${dateLabel}` : dateLabel}
+            </Text>
+          </View>
+        </View>
 
-      <View style={styles.amountCol}>
-        <Text style={styles.amountText}>
-          - Rs. {transaction.amount.toLocaleString()}
-        </Text>
-      </View>
-      <View style={styles.actions}>
-        {onEdit && <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Edit ${transaction.title}`} style={styles.actionButton} onPress={() => onEdit(transaction)}>
-          <Ionicons name="create-outline" size={18} color={COLORS.royalBlue} />
-        </TouchableOpacity>}
-        {onDelete && <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Delete ${transaction.title}`} style={styles.actionButton} onPress={() => onDelete(transaction)} disabled={deleting}>
-          {deleting ? <ActivityIndicator size="small" color={COLORS.danger} /> : <Ionicons name="trash-outline" size={17} color={COLORS.danger} />}
-        </TouchableOpacity>}
-      </View>
-    </View>
+        <View style={styles.right}>
+          <Text style={[styles.amount, NUMERIC, { color: colors.text }]} numberOfLines={1}>
+            −{money(transaction.amount)}
+          </Text>
+          {onDelete ? (
+            <PressableScale
+              onPress={() => onDelete(transaction)}
+              disabled={deleting}
+              accessibilityRole="button"
+              accessibilityLabel={`Delete ${transaction.title}`}
+              hitSlop={8}
+              style={[styles.delete, { backgroundColor: colors.coralSoft }]}
+            >
+              {deleting ? <ActivityIndicator size="small" color={colors.coral} /> : <Ionicons name="trash" size={13} color={colors.coral} />}
+            </PressableScale>
+          ) : null}
+        </View>
+      </PressableScale>
+    </FadeIn>
   );
 };
 
 const styles = StyleSheet.create({
-  rowCard: {
+  row: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 18,
+    gap: SPACING.md,
     padding: SPACING.md,
-    marginBottom: SPACING.sm,
+    borderRadius: RADIUS.lg,
     borderWidth: 1,
-    borderColor: '#ECEAFB',
+    marginBottom: SPACING.sm,
   },
-  iconCircle: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: '#4339F2',
+  sourceBadge: {
+    position: 'absolute',
+    right: -4,
+    bottom: -4,
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    borderWidth: 2,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: SPACING.md,
   },
-  contentCol: {
+  content: {
     flex: 1,
-    marginRight: SPACING.sm,
+    minWidth: 0,
   },
-  topRow: {
+  title: {
+    fontSize: 14.5,
+    fontFamily: FONT.heavy,
+    letterSpacing: -0.2,
+  },
+  metaRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
+    marginTop: 3,
   },
-  titleText: {
-    fontSize: TYPOGRAPHY.fontSizes.body,
-    fontWeight: TYPOGRAPHY.fontWeights.semibold,
-    color: COLORS.charcoal,
+  meta: {
+    fontSize: 11.5,
+    fontFamily: FONT.semibold,
     flexShrink: 1,
   },
-  alertPill: {
-    backgroundColor: COLORS.dangerLight,
-    paddingHorizontal: 6,
-    paddingVertical: 1.5,
-    borderRadius: RADIUS.xs,
+  dot: {
+    width: 3,
+    height: 3,
+    borderRadius: 2,
   },
-  alertPillText: {
-    fontSize: 10,
-    fontWeight: TYPOGRAPHY.fontWeights.bold,
-    color: COLORS.danger,
-  },
-  subText: {
-    fontSize: TYPOGRAPHY.fontSizes.caption,
-    color: COLORS.charcoalLight,
-    marginTop: 2,
-  },
-  amountCol: {
+  right: {
     alignItems: 'flex-end',
+    gap: 6,
   },
-  actions: { flexDirection: 'row', marginLeft: SPACING.xs },
-  actionButton: { minWidth: 32, minHeight: 38, alignItems: 'center', justifyContent: 'center' },
-  amountText: {
-    fontSize: TYPOGRAPHY.fontSizes.callout + 1,
-    fontWeight: TYPOGRAPHY.fontWeights.bold,
-    color: COLORS.charcoal,
+  amount: {
+    fontSize: 14.5,
+    fontFamily: FONT.black,
+  },
+  delete: {
+    width: 26,
+    height: 26,
+    borderRadius: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

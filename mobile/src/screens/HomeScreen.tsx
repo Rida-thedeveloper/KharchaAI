@@ -1,19 +1,20 @@
-import React from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  ActivityIndicator,
-} from 'react-native';
+import React, { useMemo } from 'react';
+import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { StatCard } from '../components/StatCard';
 import { DonutChart, DonutSegment } from '../components/DonutChart';
 import { TransactionRow } from '../components/TransactionRow';
+import { ActionTile } from '../components/ActionTile';
 import { Transaction } from '../types';
-import { COLORS, SPACING, RADIUS, TYPOGRAPHY, ANDROID_SAFE_INSETS } from '../theme/tokens';
+import { useTheme } from '../theme/ThemeContext';
+import { getCategoryMeta } from '../theme/categories';
+import { ANDROID_SAFE_INSETS, NUMERIC, RADIUS, SPACING, TYPOGRAPHY } from '../theme/tokens';
+import { AnimatedNumber, AnimatedProgressBar, FadeIn, Float, PressableScale, Skeleton } from '../motion';
+import { Card, EmptyState, ErrorBanner, IconBadge, SectionHeader, Tag } from '../ui';
+import { loggingStreak, money, parseDate, pick, startOfDay, type AppLanguage } from '../utils/format';
 import type { MonthlyExpenseSummary, BudgetStatus } from '../types/api';
+import { FONT } from '../theme/fonts';
 
 interface HomeScreenProps {
   summary: MonthlyExpenseSummary | null;
@@ -27,7 +28,10 @@ interface HomeScreenProps {
   onOpenVoice: () => void;
   onOpenGrocery: () => void;
   onOpenTransactions: () => void;
-  language?: 'roman_urdu' | 'english' | 'urdu';
+  onOpenInsights?: () => void;
+  onOpenBudgets?: () => void;
+  onOpenAddExpense?: () => void;
+  language?: AppLanguage;
 }
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({
@@ -42,230 +46,323 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onOpenVoice,
   onOpenGrocery,
   onOpenTransactions,
+  onOpenInsights,
+  onOpenBudgets,
+  onOpenAddExpense,
   language = 'roman_urdu',
 }) => {
-  const totalSpent = summary?.total_expense_pkr ?? null;
-  const isUrdu = language === 'urdu';
-  const isEnglish = language === 'english';
+  const { colors, gradients } = useTheme();
+  const L = (roman: string, english: string, urdu: string) => pick(language, roman, english, urdu);
 
-  const t = {
-    expenses: isUrdu ? 'کل اخراجات' : isEnglish ? 'Expenses' : 'Kul Kharchay (Expenses)',
-    overview: isUrdu ? 'ماہانہ جائزہ' : isEnglish ? 'Overview' : 'Mahana Jaiza',
-    today: isUrdu ? 'آج کا خرچہ' : isEnglish ? 'Today' : 'Aaj Ka Kharcha (Today)',
-    budget: isUrdu ? 'کل بجٹ' : isEnglish ? 'Total Budget' : 'Kul Budget',
-    spent: isUrdu ? 'خرچہ' : isEnglish ? 'Expenses' : 'Kharchay',
-    categoryBudgets: isUrdu ? 'کیٹیگری بجٹ' : isEnglish ? 'Category Budgets' : 'Category Budgets',
-    pantryMarket: isUrdu ? 'راشن اور سودا' : isEnglish ? 'Pantry & Market' : 'Rashan Aur Sauda',
-    allocatedReserves: isUrdu ? 'مخصوص فنڈز اور کھاتے' : isEnglish ? 'Allocated Reserves' : 'Khatay Aur Reserves',
-    realTimeStatus: isUrdu ? 'براہِ راست تفصیل' : isEnglish ? 'Real-time category status' : 'Real-time hisab kitab',
-    advisoryTag: isUrdu ? 'خرچہ اے آئی مشورہ' : isEnglish ? 'KHARCHAAI ADVISORY' : 'KHARCHAAI MASHWARA',
-    advisoryText: isUrdu
-      ? 'راشن کا حساب: دو ہفتوں کا راشن اکٹھا منگوانے سے ماہانہ 2,400 روپے تک کی بچت ہو سکتی ہے۔'
-      : isEnglish
-      ? 'Based on grocery cadence: consolidating bi-weekly staple pantry orders saves up to Rs. 2,400 monthly on transport and retail delivery fees.'
-      : 'Rashan ka hisab: 2 hafton ka rashan ikatha mangwanay par delivery aur petrol ke Rs. 2,400 bachat ho sakti hai.',
-    reviewGrocery: isUrdu ? 'راشن پلان چیک کریں' : isEnglish ? 'Review Grocery Plan' : 'Rashan Plan Check Karein',
-    groceryPlan: isUrdu ? 'راشن پلان' : isEnglish ? 'Grocery plan' : 'Rashan plan',
-    scanBill: isUrdu ? 'بل اسکین کریں' : isEnglish ? 'Scan a bill' : 'Bill scan karein',
-    voiceEntry: isUrdu ? 'بول کر لکھیں' : isEnglish ? 'Voice entry' : 'Bol kar likhein',
-    recentTransactions: isUrdu ? 'حالیہ اخراجات' : isEnglish ? 'Recent Activity' : 'Taza Kharchay (Recent)',
-    viewAll: isUrdu ? 'تمام دیکھیں' : isEnglish ? 'View All' : 'Tamam Dekhein',
-    noExpenses: isUrdu ? 'اس مہینے کوئی خرچہ درج نہیں ہوا۔' : isEnglish ? 'No expenses recorded this month.' : 'Is mahine abhi tak koi kharcha darj nahi hua.',
-  };
+  const segments: DonutSegment[] = useMemo(() => {
+    if (!summary?.category_breakdown) return [];
+    return Object.entries(summary.category_breakdown).map(([category, detail]) => ({
+      label: getCategoryMeta(category).label,
+      amount: detail.amount_pkr,
+      percentage: summary.total_expense_pkr > 0 ? (detail.amount_pkr / summary.total_expense_pkr) * 100 : 0,
+      color: getCategoryMeta(category).color,
+    }));
+  }, [summary]);
 
-  // Category palette matching reference design
-  const categoryColors: Record<string, string> = {
-    Groceries: '#4339F2',
-    Electricity: '#E8CF38',
-    'Fuel & Transport': '#4ADE80',
-    Healthcare: '#FF9E79',
-    Education: '#A78BFA',
-    Shopping: '#F472B6',
-    Other: '#8E94A5',
-  };
+  const todayTotal = useMemo(() => {
+    const today = startOfDay(new Date()).getTime();
+    return transactions
+      .filter((tx) => {
+        const date = parseDate(tx.isoDate);
+        return date && startOfDay(date).getTime() === today;
+      })
+      .reduce((sum, tx) => sum + tx.amount, 0);
+  }, [transactions]);
 
-  // Category donut segments based directly on user's actual database records
-  const donutSegments: DonutSegment[] =
-    summary && summary.category_breakdown && Object.keys(summary.category_breakdown).length > 0
-      ? Object.entries(summary.category_breakdown).map(([cat, detail]) => ({
-          label: cat,
-          amount: detail.amount_pkr,
-          percentage:
-            summary.total_expense_pkr > 0
-              ? (detail.amount_pkr / summary.total_expense_pkr) * 100
-              : 0,
-          color: categoryColors[cat] || '#4339F2',
-        }))
-      : [
-          { label: 'Groceries', amount: 13432, percentage: 40, color: '#4339F2' },
-          { label: 'Grocery', amount: 12324, percentage: 20, color: '#E8CF38' },
-          { label: 'Transport', amount: 13553, percentage: 40, color: '#4ADE80' },
-        ];
+  const streak = useMemo(() => loggingStreak(transactions.map((tx) => tx.isoDate)), [transactions]);
+
+  const topCategory = useMemo(() => {
+    if (!summary?.category_breakdown || summary.total_expense_pkr <= 0) return null;
+    const [name, detail] = Object.entries(summary.category_breakdown).sort((a, b) => b[1].amount_pkr - a[1].amount_pkr)[0] ?? [];
+    if (!name || !detail) return null;
+    return { meta: getCategoryMeta(name), amount: detail.amount_pkr, pct: Math.round((detail.amount_pkr / summary.total_expense_pkr) * 100) };
+  }, [summary]);
+
+  const hasBudget =
+    !!budgetStatus && budgetStatus.overall_status !== 'no_budget' && budgetStatus.overall_status !== 'zero_limit';
+  const totalBudgetVal = hasBudget ? budgetStatus!.total_budget_pkr : 0;
+  const totalSpentVal = summary?.total_expense_pkr ?? 0;
+  const flowMax = Math.max(totalBudgetVal, totalSpentVal, 1);
+
+  const reserveRows = useMemo(() => {
+    const budgetMap = new Map(
+      (budgetStatus?.category_details ?? [])
+        .filter((d) => d.category)
+        .map((d) => [d.category as string, d]),
+    );
+    const breakdownEntries = Object.entries(summary?.category_breakdown ?? {});
+    const categories = new Set<string>([
+      ...breakdownEntries.map(([cat]) => cat),
+      ...Array.from(budgetMap.keys()),
+    ]);
+    return Array.from(categories)
+      .map((cat) => {
+        const spent = summary?.category_breakdown?.[cat]?.amount_pkr ?? budgetMap.get(cat)?.spent_pkr ?? 0;
+        const budgetDetail = budgetMap.get(cat);
+        return { category: cat, meta: getCategoryMeta(cat), spent, budgetDetail };
+      })
+      .sort((a, b) => b.spent - a.spent);
+  }, [summary, budgetStatus]);
 
   return (
     <ScrollView
       showsVerticalScrollIndicator={false}
-      contentContainerStyle={styles.scrollContent}
+      contentContainerStyle={styles.scroll}
+      refreshControl={<RefreshControl refreshing={false} onRefresh={onRetry} tintColor={colors.primary} colors={[colors.primary]} />}
     >
-      {/* 1. StatCard (Clean White Card matching reference) */}
-      <StatCard
-        totalSpent={totalSpent}
-        budgetStatus={budgetStatus}
-        budgetLoading={loading}
-        budgetError={budgetStatusError}
-      />
+      <FadeIn from="scale" duration={500}>
+        <StatCard
+          totalSpent={summary?.total_expense_pkr ?? (loading ? null : 0)}
+          budgetStatus={budgetStatus}
+          budgetLoading={loading}
+          budgetError={budgetStatusError}
+          language={language}
+          onSetBudget={onOpenBudgets}
+        />
+      </FadeIn>
 
-      {/* 2. Expenses Donut Chart Card with Floating % Badges (Reference Screen 1) */}
-      <View style={styles.chartCard}>
-        <View style={styles.chartCardHeader}>
-          <View>
-            <Text style={styles.chartCardTitle}>{t.expenses}</Text>
-            <Text style={styles.chartCardDate}>
-              {summary ? `${summary.month}/${summary.year} ${t.overview}` : `Current ${t.overview}`}
-            </Text>
-          </View>
-          <Text style={styles.chartCardTotalAmount}>
-            Rs. {(totalSpent ?? 0).toLocaleString()}
-          </Text>
-        </View>
-        <DonutChart segments={donutSegments} size={140} strokeWidth={28} showBadges={true} />
-      </View>
-
-      {/* 3. Today / Budget Flow Card (Reference Screen 1) */}
-      <View style={styles.flowCard}>
-        <View style={styles.flowHeader}>
-          <Text style={styles.flowTitle}>{t.today}</Text>
-        </View>
-        <View style={styles.flowRow}>
-          <View style={styles.flowCol}>
-            <Text style={styles.flowColLabel}>{t.budget}</Text>
-            <Text style={styles.flowColIncome}>
-              + Rs. {(budgetStatus?.total_budget_pkr ?? 50000).toLocaleString()}
-            </Text>
-            <View style={styles.flowBarIncome} />
-          </View>
-          <Text style={styles.flowSlash}>/</Text>
-          <View style={styles.flowCol}>
-            <Text style={styles.flowColLabel}>{t.spent}</Text>
-            <Text style={styles.flowColExpense}>
-              - Rs. {(totalSpent ?? 0).toLocaleString()}
-            </Text>
-            <View style={styles.flowBarExpense} />
-          </View>
-        </View>
-      </View>
-
-      {/* 4. Pill Switchers */}
-      <View style={styles.pillSwitcherRow}>
-        <TouchableOpacity style={[styles.pillSwitcher, styles.pillSwitcherActive]} activeOpacity={0.8}>
-          <Ionicons name="pie-chart-outline" size={13} color="#4339F2" />
-          <Text style={[styles.pillSwitcherText, styles.pillSwitcherTextActive]}>{t.categoryBudgets}</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.pillSwitcher} onPress={onOpenGrocery} activeOpacity={0.8}>
-          <Ionicons name="basket-outline" size={13} color="#8E94A5" />
-          <Text style={styles.pillSwitcherText}>{t.pantryMarket}</Text>
-        </TouchableOpacity>
-      </View>
-
-      {loading && (
-        <View style={styles.dataState}>
-          <ActivityIndicator color="#4339F2" />
-          <Text style={styles.stateText}>Data load ho raha hai…</Text>
-        </View>
-      )}
       {!!error && (
-        <TouchableOpacity onPress={onRetry} style={styles.errorState}>
-          <Text style={styles.errorText}>{error}  Tap to retry.</Text>
-        </TouchableOpacity>
+        <FadeIn delay={80}>
+          <ErrorBanner message={error} onRetry={onRetry} style={styles.hPad} />
+        </FadeIn>
       )}
 
-      {/* 5. Allocated Reserves Section */}
-      <View style={styles.sectionHeaderBetween}>
-        <Text style={styles.sectionTitle}>{t.allocatedReserves}</Text>
-        <Text style={styles.sectionSubtleLabel}>{t.realTimeStatus}</Text>
-      </View>
+      {/* Quick actions */}
+      <SectionHeader title={L('Kya karna hai?', 'Quick actions', 'فوری کام')} />
+      <FadeIn delay={120} style={[styles.actions, styles.hPad]}>
+        <ActionTile title={L('Bol kar likho', 'Voice entry', 'بول کر لکھیں')} urduSubtitle={L('Urdu mein boliye', 'Speak in Urdu', 'اردو میں بولیں')} icon="mic" gradient={gradients.mint} badge="AI" onPress={onOpenVoice} />
+        <ActionTile title={L('Bill scan', 'Scan bill', 'بل اسکین')} urduSubtitle={L('Receipt ki photo', 'Snap a receipt', 'رسید کی تصویر')} icon="scan" gradient={gradients.brand} badge="AI" onPress={onOpenScan} />
+        <ActionTile title={L('Rashan list', 'Grocery plan', 'راشن پلان')} urduSubtitle={L('Sauda plan karein', 'Plan the pantry', 'سودا پلان')} icon="basket" gradient={gradients.saffron} onPress={onOpenGrocery} />
+      </FadeIn>
 
-      <View style={styles.categoryCard}>
-        {summary && Object.entries(summary.category_breakdown).length > 0 ? (
-          Object.entries(summary.category_breakdown).map(([category, detail]) => {
-            const catSpent = detail.amount_pkr;
-            return (
-              <View key={category} style={styles.reserveRow}>
-                <View style={styles.reserveIconBox}>
-                  <Ionicons
-                    name={
-                      category === 'Groceries' ? 'cart-outline' :
-                      category === 'Electricity' ? 'flash-outline' :
-                      category === 'Fuel & Transport' ? 'car-outline' :
-                      category === 'Healthcare' ? 'medkit-outline' :
-                      category === 'Education' ? 'school-outline' : 'wallet-outline'
-                    }
-                    size={18}
-                    color="#4339F2"
-                  />
-                </View>
-                <View style={styles.reserveInfoCol}>
-                  <View style={styles.reserveTopLine}>
-                    <Text style={styles.reserveName}>{category}</Text>
-                    <View style={styles.reserveSafeBadge}>
-                      <Text style={styles.reserveSafeBadgeText}>Tracked</Text>
+      {/* Today + streak */}
+      <FadeIn delay={200} style={[styles.duoRow, styles.hPad]}>
+        <Card style={styles.duoCard}>
+          <View style={styles.duoHead}>
+            <View style={[styles.duoIcon, { backgroundColor: colors.skySoft }]}>
+              <Ionicons name="sunny" size={15} color={colors.sky} />
+            </View>
+            <Text style={[styles.duoLabel, { color: colors.textSecondary }]}>{L('Aaj ka kharcha', 'Spent today', 'آج کا خرچہ')}</Text>
+          </View>
+          {loading && transactions.length === 0 ? (
+            <Skeleton height={24} width={90} color={colors.surfaceAlt} />
+          ) : (
+            <AnimatedNumber value={todayTotal} format={(v) => money(v)} style={[styles.duoValue, NUMERIC, { color: colors.text }]} />
+          )}
+        </Card>
+        <Card style={styles.duoCard}>
+          <View style={styles.duoHead}>
+            <View style={[styles.duoIcon, { backgroundColor: colors.saffronSoft }]}>
+              <Text style={{ fontFamily: FONT.regular, fontSize: 13 }}>🔥</Text>
+            </View>
+            <Text style={[styles.duoLabel, { color: colors.textSecondary }]}>{L('Hisab streak', 'Logging streak', 'تسلسل')}</Text>
+          </View>
+          <Text style={[styles.duoValue, NUMERIC, { color: colors.text }]}>
+            {streak} <Text style={[styles.duoUnit, { color: colors.textTertiary }]}>{L(streak === 1 ? 'din' : 'din', streak === 1 ? 'day' : 'days', 'دن')}</Text>
+          </Text>
+        </Card>
+      </FadeIn>
+
+      {/* Budget vs Expenses Flow (preserved from main) */}
+      <FadeIn delay={230} style={[styles.hPad, { marginTop: SPACING.sm }]}>
+        <Card style={styles.flowCard}>
+          <View style={styles.flowHeader}>
+            <Text style={[styles.flowTitle, { color: colors.text }]}>{L('Mahana Hisab Flow', 'Monthly Budget Flow', 'ماہانہ بجٹ فلو')}</Text>
+            {onOpenBudgets && (
+              <PressableScale onPress={onOpenBudgets}>
+                <Text style={[styles.flowManage, { color: colors.primaryText }]}>{L('Budget set karein', 'Manage', 'ترتیب')}</Text>
+              </PressableScale>
+            )}
+          </View>
+          <View style={styles.flowRow}>
+            <View style={styles.flowCol}>
+              <Text style={[styles.flowColLabel, { color: colors.textTertiary }]}>{L('Kul Budget', 'Total Budget', 'کل بجٹ')}</Text>
+              <Text style={[styles.flowColAmount, NUMERIC, { color: colors.primaryText }]} numberOfLines={1}>
+                {hasBudget ? `+ ${money(totalBudgetVal)}` : L('Set nahi', 'Not set', 'مقرر نہیں')}
+              </Text>
+              <AnimatedProgressBar
+                progress={hasBudget ? totalBudgetVal / flowMax : 0}
+                colors={gradients.brand}
+                trackColor={colors.surfaceAlt}
+                height={5}
+              />
+            </View>
+            <View style={[styles.flowDivider, { backgroundColor: colors.border }]} />
+            <View style={styles.flowCol}>
+              <Text style={[styles.flowColLabel, { color: colors.textTertiary }]}>{L('Kharchay', 'Expenses', 'اخراجات')}</Text>
+              <Text style={[styles.flowColAmount, NUMERIC, { color: colors.coral }]} numberOfLines={1}>
+                − {money(totalSpentVal)}
+              </Text>
+              <AnimatedProgressBar
+                progress={totalSpentVal / flowMax}
+                colors={gradients.coral}
+                trackColor={colors.surfaceAlt}
+                height={5}
+              />
+            </View>
+          </View>
+        </Card>
+      </FadeIn>
+
+      {/* Where did the money go */}
+      <SectionHeader
+        title={L('Paisa kahan gaya?', 'Where it went', 'پیسہ کہاں گیا؟')}
+        subtitle={summary ? `${summary.total_transactions} ${L('kharchay is mahine', 'expenses this month', 'اخراجات اس ماہ')}` : undefined}
+        actionLabel={onOpenInsights ? L('Tafseel', 'Details', 'تفصیل') : undefined}
+        onAction={onOpenInsights}
+      />
+      <FadeIn delay={260} style={styles.hPad}>
+        <Card>
+          {loading && !summary ? (
+            <View style={styles.skeletonRow}>
+              <Skeleton width={140} height={140} radius={70} color={colors.surfaceAlt} />
+              <View style={{ flex: 1, gap: 10 }}>
+                {[0, 1, 2].map((i) => (
+                  <Skeleton key={i} height={18} color={colors.surfaceAlt} />
+                ))}
+              </View>
+            </View>
+          ) : segments.length > 0 ? (
+            <DonutChart segments={segments} totalAmount={summary?.total_expense_pkr} size={148} strokeWidth={18} centerLabel={L('Kul', 'Total', 'کل')} />
+          ) : (
+            <EmptyState
+              compact
+              icon="pie-chart"
+              title={L('Abhi koi kharcha nahi', 'No spending yet', 'ابھی کوئی خرچہ نہیں')}
+              message={L('Pehla kharcha add karein — chart khud ban jaye ga ✨', 'Add your first expense and the chart builds itself ✨', 'پہلا خرچہ شامل کریں')}
+              actionLabel={onOpenAddExpense ? L('Kharcha add karein', 'Add expense', 'خرچہ شامل کریں') : undefined}
+              onAction={onOpenAddExpense}
+            />
+          )}
+        </Card>
+      </FadeIn>
+
+      {/* Allocated Reserves (preserved from main) */}
+      <SectionHeader
+        title={L('Khatay Aur Reserves', 'Allocated Reserves', 'مخصوص فنڈز اور کھاتے')}
+        subtitle={L('Real-time hisab kitab', 'Real-time category status', 'براہِ راست تفصیل')}
+        actionLabel={onOpenBudgets ? L('Budgets', 'Budgets', 'بجٹ') : undefined}
+        onAction={onOpenBudgets}
+      />
+      <FadeIn delay={290} style={styles.hPad}>
+        <Card>
+          {loading && reserveRows.length === 0 ? (
+            <Skeleton height={84} color={colors.surfaceAlt} />
+          ) : reserveRows.length === 0 ? (
+            <Text style={[styles.emptyReserveText, { color: colors.textSecondary }]}>
+              {error ? L('Category breakdown abhi available nahi.', 'Category breakdown unavailable.', 'زمرہ وار تفصیل دستیاب نہیں۔') : L('Is mahine abhi koi kharcha ya budget nahi.', 'No expenses or budgets recorded this month.', 'اس ماہ کوئی خرچہ یا بجٹ درج نہیں ہوا۔')}
+            </Text>
+          ) : (
+            reserveRows.map((row, idx) => {
+              const bd = row.budgetDetail;
+              const pct = bd && bd.limit_pkr > 0
+                ? Math.min(100, Math.round(bd.utilization_percentage))
+                : summary?.total_expense_pkr
+                ? Math.round((row.spent / summary.total_expense_pkr) * 100)
+                : 0;
+              const statusColor = bd?.is_overspent
+                ? colors.coral
+                : bd?.pacing_alert
+                ? colors.saffron
+                : colors.primaryText;
+              const badgeText = bd
+                ? bd.is_overspent
+                  ? L('Limit cross', 'Over', 'حد سے زیادہ')
+                  : bd.pacing_alert
+                  ? L('Tez pace', 'Fast', 'تیز رفتار')
+                  : `${pct}%`
+                : L('Tracked', 'Tracked', 'ٹریک شدہ');
+              return (
+                <View
+                  key={row.category}
+                  style={[
+                    styles.reserveRow,
+                    idx < reserveRows.length - 1 && { borderBottomWidth: 1, borderBottomColor: colors.border },
+                  ]}
+                >
+                  <IconBadge icon={row.meta.icon} gradient={row.meta.gradient} size={36} />
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <View style={styles.reserveTop}>
+                      <Text style={[styles.reserveName, { color: colors.text }]} numberOfLines={1}>
+                        {L(row.meta.roman, row.meta.label, row.meta.urdu)}
+                      </Text>
+                      <Tag label={badgeText} color={statusColor} />
+                    </View>
+                    <View style={styles.reserveBottom}>
+                      <Text style={[styles.reserveAmount, NUMERIC, { color: colors.textSecondary }]}>
+                        {bd && bd.limit_pkr > 0 ? `${money(row.spent)} / ${money(bd.limit_pkr)}` : money(row.spent)}
+                      </Text>
+                      <Text style={[styles.reservePace, { color: colors.textTertiary }]}>
+                        {bd ? `${money(Math.max(0, bd.remaining_pkr))} ${L('baqi', 'left', 'باقی')}` : `${pct}% ${L('hissa', 'share', 'حصہ')}`}
+                      </Text>
                     </View>
                   </View>
-                  <View style={styles.reserveBottomLine}>
-                    <Text style={styles.reserveAmount}>Rs. {catSpent.toLocaleString()}</Text>
-                    <Text style={styles.reservePace}>Normal pace</Text>
-                  </View>
                 </View>
+              );
+            })
+          )}
+        </Card>
+      </FadeIn>
+
+      {/* AI nudge */}
+      {topCategory && (
+        <FadeIn delay={320} style={styles.hPad}>
+          <PressableScale onPress={onOpenInsights} disabled={!onOpenInsights} scaleTo={0.98} style={styles.tipShell}>
+            <LinearGradient
+              colors={[`${topCategory.meta.color}33`, `${colors.primary}1A`]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={[styles.tip, { borderColor: `${topCategory.meta.color}55` }]}
+            >
+              <Float distance={4}>
+                <View style={[styles.tipBot, { backgroundColor: colors.surface }]}>
+                  <Text style={{ fontFamily: FONT.regular, fontSize: 22 }}>🤖</Text>
+                </View>
+              </Float>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.tipKicker, { color: topCategory.meta.color }]}>{L('KHARCHAAI MASHWARA', 'KHARCHAAI TIP', 'خرچہ اے آئی مشورہ')}</Text>
+                <Text style={[styles.tipText, { color: colors.text }]}>
+                  {L(
+                    `Is mahine sab se zyada ${topCategory.meta.roman} par — ${topCategory.pct}% (${money(topCategory.amount)}). AI auditor se poora jaiza lein?`,
+                    `${topCategory.meta.label} is your biggest spend this month — ${topCategory.pct}% (${money(topCategory.amount)}). Want a full AI audit?`,
+                    `اس ماہ سب سے زیادہ خرچہ ${topCategory.meta.urdu} پر ہوا — ${topCategory.pct}%۔ مکمل جائزہ لیں؟`,
+                  )}
+                </Text>
               </View>
-            );
-          })
-        ) : (
-          <Text style={styles.stateText}>
-            {loading ? ' ' : error ? 'Category breakdown unavailable.' : t.noExpenses}
-          </Text>
+              <Ionicons name="chevron-forward" size={18} color={colors.textSecondary} />
+            </LinearGradient>
+          </PressableScale>
+        </FadeIn>
+      )}
+
+      {/* Recent */}
+      <SectionHeader
+        title={L('Taza kharchay', 'Recent activity', 'حالیہ اخراجات')}
+        actionLabel={transactions.length > 0 ? `${L('Sab', 'All', 'تمام')} (${transactions.length})` : undefined}
+        onAction={onOpenTransactions}
+      />
+      <View style={styles.hPad}>
+        {loading && transactions.length === 0
+          ? [0, 1, 2].map((i) => <Skeleton key={i} height={70} radius={RADIUS.lg} color={colors.surface} style={{ marginBottom: SPACING.sm }} />)
+          : null}
+        {!loading && !error && transactions.length === 0 && (
+          <Card>
+            <EmptyState
+              compact
+              icon="receipt"
+              gradient={gradients.mint}
+              title={L('Khaata khaali hai', 'Nothing logged yet', 'کھاتہ خالی ہے')}
+              message={L('Mic dabayein aur boliye "500 ka petrol" — bas!', 'Tap the mic and say "500 for petrol" — done!', 'مائیک دبائیں اور بولیں')}
+            />
+          </Card>
         )}
-      </View>
-
-      {/* 6. Advisory Banner */}
-      <View style={styles.advisoryCard}>
-        <View style={styles.advisoryHeaderRow}>
-          <Ionicons name="sparkles" size={14} color="#FF9E79" />
-          <Text style={styles.advisoryTag}>{t.advisoryTag}</Text>
-        </View>
-        <Text style={styles.advisoryText}>{t.advisoryText}</Text>
-        <TouchableOpacity style={styles.advisoryActionBtn} onPress={onOpenGrocery} activeOpacity={0.8}>
-          <Text style={styles.advisoryActionBtnText}>{t.reviewGrocery}</Text>
-        </TouchableOpacity>
-      </View>
-
-      {/* 7. Quick Actions */}
-      <View style={styles.quickActions}>
-        <TouchableOpacity style={styles.quickAction} onPress={onOpenGrocery} activeOpacity={0.75}>
-          <Ionicons name="basket-outline" size={16} color="#4339F2" />
-          <Text style={styles.quickActionText}>{t.groceryPlan}</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.quickAction} onPress={onOpenScan} activeOpacity={0.75}>
-          <Ionicons name="scan-outline" size={16} color="#4339F2" />
-          <Text style={styles.quickActionText}>{t.scanBill}</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.quickAction} onPress={onOpenVoice} activeOpacity={0.75}>
-          <Ionicons name="mic-outline" size={16} color="#4339F2" />
-          <Text style={styles.quickActionText}>{t.voiceEntry}</Text>
-        </TouchableOpacity>
-      </View>
-
-      {/* 8. Recent Activity / Transactions Section */}
-      <View style={styles.sectionHeaderBetween}>
-        <Text style={styles.sectionTitle}>{t.recentTransactions}</Text>
-        <TouchableOpacity onPress={onOpenTransactions} activeOpacity={0.7}>
-          <Text style={styles.seeAllText}>{t.viewAll} ({transactions.length})</Text>
-        </TouchableOpacity>
-      </View>
-
-      <View style={styles.transactionsList}>
-        {!loading && !error && transactions.length === 0 && <Text style={styles.stateText}>{t.noExpenses}</Text>}
-        {transactions.slice(0, 5).map((tx) => (
-          <TransactionRow key={tx.id} transaction={tx} />
+        {transactions.slice(0, 5).map((tx, index) => (
+          <TransactionRow key={tx.id} transaction={tx} index={index} />
         ))}
       </View>
     </ScrollView>
@@ -273,287 +370,159 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 };
 
 const styles = StyleSheet.create({
-  scrollContent: {
-    paddingBottom: ANDROID_SAFE_INSETS.contentPaddingBottom + 12,
-    backgroundColor: '#F6F6FC',
+  scroll: {
+    paddingTop: SPACING.xs,
+    paddingBottom: ANDROID_SAFE_INSETS.contentPaddingBottom,
   },
-  chartCard: {
-    marginHorizontal: SPACING.base,
-    marginTop: SPACING.md,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 22,
-    padding: SPACING.base,
-    borderWidth: 1,
-    borderColor: '#ECEAFB',
-    shadowColor: '#4339F2',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.06,
-    shadowRadius: 12,
-    elevation: 3,
+  hPad: {
+    marginHorizontal: SPACING.lg,
   },
-  chartCardHeader: {
+  actions: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    marginBottom: 4,
+    gap: SPACING.sm,
   },
-  chartCardTitle: {
-    fontSize: 16,
-    fontWeight: TYPOGRAPHY.fontWeights.bold,
-    color: '#1A1A2E',
-  },
-  chartCardDate: {
-    fontSize: 11,
-    color: '#8E94A5',
-    marginTop: 2,
-  },
-  chartCardTotalAmount: {
-    fontSize: 16,
-    fontWeight: TYPOGRAPHY.fontWeights.heavy,
-    color: '#FF7043',
-  },
-  flowCard: {
-    marginHorizontal: SPACING.base,
+  duoRow: {
+    flexDirection: 'row',
+    gap: SPACING.sm,
     marginTop: SPACING.sm,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 20,
-    padding: SPACING.base,
-    borderWidth: 1,
-    borderColor: '#ECEAFB',
-    shadowColor: '#4339F2',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 8,
-    elevation: 2,
   },
-  flowHeader: {
+  duoCard: {
+    flex: 1,
+    padding: SPACING.md,
+  },
+  duoHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
     marginBottom: 10,
   },
+  duoIcon: {
+    width: 28,
+    height: 28,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  duoLabel: {
+    fontSize: 12,
+    fontFamily: FONT.bold,
+    flexShrink: 1,
+  },
+  duoValue: {
+    fontSize: 20,
+    fontFamily: FONT.black,
+    letterSpacing: -0.4,
+  },
+  duoUnit: {
+    fontSize: 13,
+    fontFamily: FONT.bold,
+  },
+  skeletonRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.base,
+  },
+  tipShell: {
+    marginTop: SPACING.md,
+    borderRadius: RADIUS.xl,
+  },
+  tip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.md,
+    padding: SPACING.base,
+    borderRadius: RADIUS.xl,
+    borderWidth: 1,
+  },
+  tipBot: {
+    width: 46,
+    height: 46,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tipKicker: {
+    fontSize: 10,
+    fontFamily: FONT.black,
+    letterSpacing: 1,
+    marginBottom: 3,
+  },
+  tipText: {
+    fontSize: 13,
+    lineHeight: 19,
+    fontFamily: FONT.semibold,
+  },
+  flowCard: {
+    padding: SPACING.md,
+  },
+  flowHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: SPACING.sm,
+  },
   flowTitle: {
-    fontSize: 14,
-    fontWeight: TYPOGRAPHY.fontWeights.bold,
-    color: '#1A1A2E',
+    fontSize: 13.5,
+    fontFamily: FONT.heavy,
+  },
+  flowManage: {
+    fontSize: 12,
+    fontFamily: FONT.bold,
   },
   flowRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    gap: SPACING.md,
   },
   flowCol: {
     flex: 1,
+    gap: 5,
   },
   flowColLabel: {
     fontSize: 11,
-    color: '#8E94A5',
-    marginBottom: 4,
+    fontFamily: FONT.bold,
   },
-  flowColIncome: {
-    fontSize: 13,
-    fontWeight: TYPOGRAPHY.fontWeights.bold,
-    color: '#4339F2',
-    marginBottom: 6,
+  flowColAmount: {
+    fontSize: 14.5,
+    fontFamily: FONT.black,
   },
-  flowColExpense: {
-    fontSize: 13,
-    fontWeight: TYPOGRAPHY.fontWeights.bold,
-    color: '#FF7043',
-    marginBottom: 6,
+  flowDivider: {
+    width: 1,
+    height: 36,
   },
-  flowSlash: {
-    fontSize: 18,
-    color: '#D1D5DB',
-    marginHorizontal: 12,
-  },
-  flowBarIncome: {
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: '#4339F2',
-    width: '90%',
-  },
-  flowBarExpense: {
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: '#FF7043',
-    width: '90%',
-  },
-  pillSwitcherRow: {
-    flexDirection: 'row',
-    gap: SPACING.sm,
-    marginHorizontal: SPACING.base,
-    marginTop: SPACING.md,
-  },
-  pillSwitcher: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: RADIUS.full,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#ECEAFB',
-  },
-  pillSwitcherActive: {
-    backgroundColor: '#F0EDFF',
-    borderColor: 'rgba(67, 57, 242, 0.25)',
-  },
-  pillSwitcherText: {
-    fontSize: 11,
-    fontWeight: TYPOGRAPHY.fontWeights.medium,
-    color: '#8E94A5',
-  },
-  pillSwitcherTextActive: {
-    color: '#4339F2',
-    fontWeight: TYPOGRAPHY.fontWeights.bold,
-  },
-  sectionSubtleLabel: {
-    fontSize: 11,
-    color: '#8E94A5',
+  emptyReserveText: {
+    fontSize: 12.5,
+    fontFamily: FONT.semibold,
   },
   reserveRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 11,
-    borderBottomWidth: 1,
-    borderBottomColor: '#F5F3FF',
-    gap: 10,
+    gap: SPACING.md,
+    paddingVertical: SPACING.sm + 2,
   },
-  reserveIconBox: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: '#F0EDFF',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  reserveInfoCol: {
-    flex: 1,
-  },
-  reserveTopLine: {
+  reserveTop: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
   },
   reserveName: {
-    fontSize: 13,
-    fontWeight: TYPOGRAPHY.fontWeights.bold,
-    color: '#1A1A2E',
+    fontSize: 13.5,
+    fontFamily: FONT.heavy,
+    flexShrink: 1,
   },
-  reserveSafeBadge: {
-    backgroundColor: '#F0EDFF',
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 4,
-  },
-  reserveSafeBadgeText: {
-    fontSize: 9.5,
-    fontWeight: TYPOGRAPHY.fontWeights.bold,
-    color: '#4339F2',
-  },
-  reserveBottomLine: {
+  reserveBottom: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
+    justifyContent: 'space-between',
     marginTop: 3,
   },
   reserveAmount: {
     fontSize: 12,
-    color: '#8E94A5',
+    fontFamily: FONT.semibold,
   },
   reservePace: {
-    fontSize: 10.5,
-    color: '#8E94A5',
-  },
-  advisoryCard: {
-    marginHorizontal: SPACING.base,
-    marginTop: SPACING.md,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 20,
-    padding: SPACING.base,
-    borderWidth: 1,
-    borderColor: '#ECEAFB',
-    shadowColor: '#4339F2',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 8,
-    elevation: 2,
-  },
-  advisoryHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    marginBottom: 6,
-  },
-  advisoryTag: {
-    fontSize: 9.5,
-    fontWeight: TYPOGRAPHY.fontWeights.heavy,
-    color: '#FF7043',
-    letterSpacing: 0.5,
-  },
-  advisoryText: {
-    fontSize: 12,
-    lineHeight: 18,
-    color: '#1A1A2E',
-  },
-  advisoryActionBtn: {
-    marginTop: 10,
-    alignSelf: 'flex-start',
-    backgroundColor: '#4339F2',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: RADIUS.full,
-  },
-  advisoryActionBtnText: {
-    color: '#FFFFFF',
     fontSize: 11,
-    fontWeight: TYPOGRAPHY.fontWeights.bold,
-  },
-  dataState: { marginHorizontal: SPACING.base, marginTop: SPACING.sm, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  errorState: { marginHorizontal: SPACING.base, marginTop: SPACING.sm },
-  errorText: { color: COLORS.danger, fontSize: 12 },
-  stateText: { color: '#8E94A5', fontSize: 12, paddingVertical: SPACING.sm },
-  categoryCard: {
-    marginHorizontal: SPACING.base,
-    paddingHorizontal: SPACING.md,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: '#ECEAFB',
-  },
-  quickActions: { flexDirection: 'row', marginHorizontal: 16, marginTop: 12, gap: 8 },
-  quickAction: {
-    flex: 1,
-    minHeight: 42,
-    borderRadius: 14,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#ECEAFB',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 5,
-    paddingHorizontal: 4,
-  },
-  quickActionText: { color: '#1A1A2E', fontSize: 10, fontWeight: TYPOGRAPHY.fontWeights.semibold },
-  sectionHeaderBetween: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: SPACING.base,
-    marginTop: SPACING.lg,
-    marginBottom: SPACING.sm,
-  },
-  sectionTitle: {
-    fontSize: TYPOGRAPHY.fontSizes.headline,
-    fontWeight: TYPOGRAPHY.fontWeights.bold,
-    color: '#1A1A2E',
-  },
-  seeAllText: {
-    fontSize: TYPOGRAPHY.fontSizes.callout,
-    fontWeight: TYPOGRAPHY.fontWeights.semibold,
-    color: '#4339F2',
-  },
-  transactionsList: {
-    paddingHorizontal: SPACING.base,
+    fontFamily: FONT.medium,
   },
 });

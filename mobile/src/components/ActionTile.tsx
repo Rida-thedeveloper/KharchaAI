@@ -1,111 +1,81 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { COLORS, SPACING, RADIUS, TYPOGRAPHY, SHADOWS } from '../theme/tokens';
+import { useTheme } from '../theme/ThemeContext';
+import { RADIUS, SPACING, TYPOGRAPHY } from '../theme/tokens';
+import { PressableScale } from '../motion';
+import { IconBadge } from '../ui';
+import { FONT } from '../theme/fonts';
 
 interface ActionTileProps {
   title: string;
   urduSubtitle: string;
   icon: keyof typeof Ionicons.glyphMap;
+  gradient?: [string, string, ...string[]];
   badge?: string;
-  color?: string;
   onPress: () => void;
 }
 
-export const ActionTile: React.FC<ActionTileProps> = ({
-  title,
-  urduSubtitle,
-  icon,
-  badge,
-  color = COLORS.royalBlue,
-  onPress,
-}) => {
+export const ActionTile: React.FC<ActionTileProps> = ({ title, urduSubtitle, icon, gradient, badge, onPress }) => {
+  const { colors } = useTheme();
   return (
-    <TouchableOpacity
-      style={[styles.tileContainer, SHADOWS.card]}
+    <PressableScale
       onPress={onPress}
-      activeOpacity={0.82}
+      haptic="press"
+      scaleTo={0.94}
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      style={[styles.tile, { backgroundColor: colors.surface, borderColor: colors.border }]}
     >
       <View style={styles.topRow}>
-        <View style={styles.iconWrapper}>
-          <Ionicons name={icon} size={20} color={COLORS.royalBlue} />
-        </View>
-        {badge && (
-          <View style={styles.badgePill}>
-            <Text style={styles.badgeText}>{badge}</Text>
+        <IconBadge icon={icon} gradient={gradient} size={42} />
+        {badge ? (
+          <View style={[styles.badge, { backgroundColor: colors.mintSoft }]}>
+            <Text style={[styles.badgeText, { color: colors.mint }]}>{badge}</Text>
           </View>
-        )}
+        ) : null}
       </View>
-
-      <View style={styles.textContainer}>
-        <Text style={styles.tileTitle} numberOfLines={1}>
-          {title}
-        </Text>
-        <Text style={styles.tileUrdu} numberOfLines={1}>
-          {urduSubtitle}
-        </Text>
-      </View>
-
-      <View style={styles.bottomArrow}>
-        <Ionicons name="chevron-forward" size={13} color={COLORS.charcoalLight} />
-      </View>
-    </TouchableOpacity>
+      <Text style={[styles.title, { color: colors.text }]} numberOfLines={1}>
+        {title}
+      </Text>
+      <Text style={[styles.subtitle, { color: colors.textTertiary }]} numberOfLines={1}>
+        {urduSubtitle}
+      </Text>
+    </PressableScale>
   );
 };
 
 const styles = StyleSheet.create({
-  tileContainer: {
+  tile: {
     flex: 1,
-    backgroundColor: COLORS.surfaceCard,
-    borderRadius: RADIUS.md,
     padding: SPACING.md,
+    borderRadius: RADIUS.lg,
     borderWidth: 1,
-    borderColor: COLORS.surfaceBorder,
-    minHeight: 110,
-    justifyContent: 'space-between',
+    minHeight: 118,
   },
   topRow: {
     flexDirection: 'row',
+    alignItems: 'flex-start',
     justifyContent: 'space-between',
-    alignItems: 'center',
+    marginBottom: SPACING.md,
   },
-  iconWrapper: {
-    width: 38,
-    height: 38,
-    borderRadius: RADIUS.sm,
-    backgroundColor: COLORS.iceBlue,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  badgePill: {
-    backgroundColor: COLORS.iceBlueSubtle,
-    borderWidth: 1,
-    borderColor: COLORS.iceBlue,
+  badge: {
     paddingHorizontal: 6,
     paddingVertical: 2,
-    borderRadius: RADIUS.xs,
+    borderRadius: RADIUS.full,
   },
   badgeText: {
-    fontSize: 9.5,
-    fontWeight: TYPOGRAPHY.fontWeights.bold,
-    color: COLORS.royalBlue,
+    fontSize: 9,
+    fontFamily: FONT.black,
+    letterSpacing: 0.4,
   },
-  textContainer: {
-    marginTop: SPACING.xs,
+  title: {
+    fontSize: 13.5,
+    fontFamily: FONT.heavy,
   },
-  tileTitle: {
-    fontSize: TYPOGRAPHY.fontSizes.body,
-    fontWeight: TYPOGRAPHY.fontWeights.bold,
-    color: COLORS.charcoal,
-  },
-  tileUrdu: {
-    fontSize: TYPOGRAPHY.fontSizes.caption,
-    color: COLORS.charcoalMuted,
-    fontWeight: TYPOGRAPHY.fontWeights.medium,
+  subtitle: {
+    fontSize: 11,
+    fontFamily: FONT.semibold,
     marginTop: 2,
-  },
-  bottomArrow: {
-    alignSelf: 'flex-end',
-    marginTop: -6,
   },
 });

@@ -1,7 +1,10 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { COLORS, SPACING, RADIUS, TYPOGRAPHY } from '../theme/tokens';
+import { ScrollView, StyleSheet } from 'react-native';
+import type { Ionicons } from '@expo/vector-icons';
+import { getCategoryMeta } from '../theme/categories';
+import { SPACING } from '../theme/tokens';
+import { Chip } from '../ui';
+import { compactMoney } from '../utils/format';
 
 interface CategoryPillsProps {
   selectedCategory: string;
@@ -10,134 +13,37 @@ interface CategoryPillsProps {
 }
 
 export const CATEGORIES: { id: string; label: string; urdu: string; icon: keyof typeof Ionicons.glyphMap }[] = [
-  { id: 'all', label: 'All', urdu: 'تمام', icon: 'apps-outline' },
-  { id: 'groceries', label: 'Groceries', urdu: 'راشن', icon: 'cart-outline' },
-  { id: 'electricity', label: 'Electricity', urdu: 'بجلی', icon: 'flash-outline' },
-  { id: 'gas', label: 'Sui Gas', urdu: 'سوئی گیس', icon: 'flame-outline' },
-  { id: 'transport', label: 'Fuel/Transport', urdu: 'پٹرول', icon: 'car-outline' },
-  { id: 'healthcare', label: 'Medical', urdu: 'دوا', icon: 'medkit-outline' },
-  { id: 'education', label: 'Education', urdu: 'تعلیم', icon: 'school-outline' },
-  { id: 'other', label: 'Other', urdu: 'متفرق', icon: 'ellipsis-horizontal-outline' },
+  { id: 'all', label: 'Sab', urdu: 'تمام', icon: 'apps' },
+  ...(['groceries', 'electricity', 'gas', 'water', 'transport', 'healthcare', 'education', 'other'] as const).map((id) => {
+    const meta = getCategoryMeta(id);
+    return { id, label: meta.label, urdu: meta.urdu, icon: meta.icon };
+  }),
 ];
 
-export const CategoryPills: React.FC<CategoryPillsProps> = ({
-  selectedCategory,
-  onSelectCategory,
-  categoriesWithTotals,
-}) => {
-  return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      contentContainerStyle={styles.scrollContainer}
-    >
-      {CATEGORIES.map((cat) => {
-        const isSelected = selectedCategory === cat.id;
-        const total = categoriesWithTotals ? categoriesWithTotals[cat.id] : undefined;
-
-        return (
-          <TouchableOpacity
-            key={cat.id}
-            style={[
-              styles.pill,
-              isSelected ? styles.pillActive : styles.pillInactive,
-            ]}
-            onPress={() => onSelectCategory(cat.id)}
-            activeOpacity={0.7}
-          >
-            <Ionicons
-              name={cat.icon}
-              size={14}
-              color={isSelected ? COLORS.textInverse : COLORS.charcoalMuted}
-              style={styles.pillIcon}
-            />
-            <Text
-              style={[
-                styles.pillText,
-                isSelected ? styles.pillTextActive : styles.pillTextInactive,
-              ]}
-            >
-              {cat.label}
-            </Text>
-            {total !== undefined && total > 0 && (
-              <View
-                style={[
-                  styles.countBadge,
-                  isSelected ? styles.countBadgeActive : styles.countBadgeInactive,
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.countBadgeText,
-                    isSelected ? styles.countBadgeTextActive : styles.countBadgeTextInactive,
-                  ]}
-                >
-                  Rs. {Math.round(total / 1000)}k
-                </Text>
-              </View>
-            )}
-          </TouchableOpacity>
-        );
-      })}
-    </ScrollView>
-  );
-};
+export const CategoryPills: React.FC<CategoryPillsProps> = ({ selectedCategory, onSelectCategory, categoriesWithTotals }) => (
+  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.scroll}>
+    {CATEGORIES.map((category) => {
+      const total = categoriesWithTotals?.[category.id];
+      if (category.id !== 'all' && category.id !== selectedCategory && !total) return null;
+      const color = category.id === 'all' ? undefined : getCategoryMeta(category.id).color;
+      return (
+        <Chip
+          key={category.id}
+          label={category.label}
+          icon={category.icon}
+          color={color}
+          selected={selectedCategory === category.id}
+          onPress={() => onSelectCategory(category.id)}
+          trailing={total ? compactMoney(total) : undefined}
+        />
+      );
+    })}
+  </ScrollView>
+);
 
 const styles = StyleSheet.create({
-  scrollContainer: {
-    paddingHorizontal: SPACING.base,
-    gap: SPACING.xs + 2,
-    paddingVertical: SPACING.xs,
-  },
-  pill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: SPACING.md,
-    paddingVertical: 7,
-    borderRadius: RADIUS.full,
-    borderWidth: 1,
-  },
-  pillActive: {
-    backgroundColor: COLORS.deepNavy,
-    borderColor: COLORS.deepNavy,
-  },
-  pillInactive: {
-    backgroundColor: COLORS.surfaceCard,
-    borderColor: COLORS.surfaceBorder,
-  },
-  pillIcon: {
-    marginRight: 5,
-  },
-  pillText: {
-    fontSize: TYPOGRAPHY.fontSizes.caption,
-    fontWeight: TYPOGRAPHY.fontWeights.semibold,
-  },
-  pillTextActive: {
-    color: COLORS.textInverse,
-  },
-  pillTextInactive: {
-    color: COLORS.charcoal,
-  },
-  countBadge: {
-    marginLeft: 5,
-    paddingHorizontal: 5,
-    paddingVertical: 1,
-    borderRadius: RADIUS.full,
-  },
-  countBadgeActive: {
-    backgroundColor: 'rgba(255, 255, 255, 0.22)',
-  },
-  countBadgeInactive: {
-    backgroundColor: COLORS.iceBlue,
-  },
-  countBadgeText: {
-    fontSize: 9.5,
-    fontWeight: TYPOGRAPHY.fontWeights.bold,
-  },
-  countBadgeTextActive: {
-    color: COLORS.textInverse,
-  },
-  countBadgeTextInactive: {
-    color: COLORS.royalBlue,
+  scroll: {
+    gap: SPACING.sm,
+    paddingHorizontal: SPACING.lg,
   },
 });

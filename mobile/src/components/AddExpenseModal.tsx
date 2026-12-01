@@ -1,18 +1,13 @@
 import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  Modal,
-  TextInput,
-  TouchableOpacity,
-  ScrollView,
-  Platform,
-  ActivityIndicator,
-} from 'react-native';
+import { Animated, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { COLORS, SPACING, RADIUS, TYPOGRAPHY, SHADOWS } from '../theme/tokens';
+import { useTheme } from '../theme/ThemeContext';
+import { getCategoryMeta } from '../theme/categories';
+import { RADIUS, SPACING, TYPOGRAPHY } from '../theme/tokens';
+import { PressableScale, hapticError, useShake } from '../motion';
+import { Chip, GradientButton, IconBadge, Sheet, TextField } from '../ui';
 import { ExpenseCategory, Transaction } from '../types';
+import { FONT } from '../theme/fonts';
 
 interface AddExpenseModalProps {
   visible: boolean;
@@ -21,33 +16,26 @@ interface AddExpenseModalProps {
   saving: boolean;
 }
 
-const CATEGORY_OPTIONS: { id: ExpenseCategory; label: string; icon: keyof typeof Ionicons.glyphMap }[] = [
-  { id: 'groceries', label: 'Groceries', icon: 'cart-outline' },
-  { id: 'electricity', label: 'Electricity', icon: 'flash-outline' },
-  { id: 'gas', label: 'Sui Gas', icon: 'flame-outline' },
-  { id: 'transport', label: 'Fuel', icon: 'car-outline' },
-  { id: 'healthcare', label: 'Medical', icon: 'medkit-outline' },
-  { id: 'education', label: 'School', icon: 'school-outline' },
-  { id: 'other', label: 'Other', icon: 'ellipsis-horizontal-outline' },
-];
+const CATEGORY_OPTIONS: ExpenseCategory[] = ['groceries', 'electricity', 'gas', 'water', 'transport', 'healthcare', 'education', 'other'];
+const QUICK_AMOUNTS = [100, 500, 1000, 5000];
 
-export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
-  visible,
-  onClose,
-  onAddTransaction,
-  saving,
-}) => {
+export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({ visible, onClose, onAddTransaction, saving }) => {
+  const { colors, gradients } = useTheme();
   const [title, setTitle] = useState('');
   const [amount, setAmount] = useState('');
   const [category, setCategory] = useState<ExpenseCategory>('groceries');
   const [merchant, setMerchant] = useState('');
   const [notes, setNotes] = useState('');
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const { shake, style: shakeStyle } = useShake();
 
   const handleSubmit = async () => {
     if (saving) return;
     const numAmount = Number(amount.replace(/,/g, '').trim());
     if (!title.trim() || !Number.isFinite(numAmount) || numAmount <= 0) {
+      setSubmitError('Amount aur kharchay ka naam dono likhein.');
+      hapticError();
+      shake();
       return;
     }
 
@@ -64,6 +52,8 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
       });
     } catch (error) {
       setSubmitError(error instanceof Error ? error.message : 'Could not save this expense. Try again.');
+      hapticError();
+      shake();
       return;
     }
 
@@ -74,265 +64,181 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
     onClose();
   };
 
+  const bump = (value: number) => {
+    const current = Number(amount.replace(/,/g, '')) || 0;
+    setAmount(String(current + value));
+  };
+
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View style={styles.overlay}>
-        <View style={[styles.modalCard, SHADOWS.floating]}>
-          {/* Header */}
-          <View style={styles.headerRow}>
-            <View>
-              <Text style={styles.title}>Record Household Expense</Text>
-              <Text style={styles.subtitle}>Log manual debit transaction (نیا خرچہ)</Text>
-            </View>
-            <TouchableOpacity onPress={onClose} style={styles.closeBtn} activeOpacity={0.7}>
-              <Ionicons name="close" size={18} color={COLORS.charcoal} />
-            </TouchableOpacity>
-          </View>
-
-          <ScrollView showsVerticalScrollIndicator={false}>
-            {!!submitError && <Text style={styles.errorText}>{submitError}</Text>}
-            {/* Amount Input */}
-            <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>Amount (PKR روپے)</Text>
-              <View style={styles.amountInputWrapper}>
-                <Text style={styles.pkrPrefix}>Rs.</Text>
-                <TextInput
-                  style={styles.amountInput}
-                  placeholder="0"
-                  placeholderTextColor={COLORS.charcoalLight}
-                  keyboardType="decimal-pad"
-                  value={amount}
-                  onChangeText={setAmount}
-                />
-              </View>
-            </View>
-
-            {/* Title Input */}
-            <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>Expense Title / Item</Text>
-              <TextInput
-                style={styles.textInput}
-                placeholder="e.g. Atta 10kg, Naan, Grocery store"
-                placeholderTextColor={COLORS.charcoalLight}
-                value={title}
-                onChangeText={setTitle}
-              />
-            </View>
-
-            {/* Category Select */}
-            <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>Financial Category</Text>
-              <View style={styles.categoryWrap}>
-                {CATEGORY_OPTIONS.map((cat) => {
-                  const isSelected = category === cat.id;
-                  return (
-                    <TouchableOpacity
-                      key={cat.id}
-                      style={[
-                        styles.catOption,
-                        isSelected ? styles.catOptionActive : styles.catOptionInactive,
-                      ]}
-                      onPress={() => setCategory(cat.id)}
-                      activeOpacity={0.7}
-                    >
-                      <Ionicons
-                        name={cat.icon}
-                        size={14}
-                        color={isSelected ? COLORS.textInverse : COLORS.charcoalMuted}
-                      />
-                      <Text
-                        style={[
-                          styles.catText,
-                          isSelected ? styles.catTextActive : styles.catTextInactive,
-                        ]}
-                      >
-                        {cat.label}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-            </View>
-
-            {/* Merchant Input */}
-            <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>Merchant / Store / Utility Provider (Optional)</Text>
-              <TextInput
-                style={styles.textInput}
-                placeholder="e.g. Imtiaz Super Market, Shell, K-Electric"
-                placeholderTextColor={COLORS.charcoalLight}
-                value={merchant}
-                onChangeText={setMerchant}
-              />
-            </View>
-
-            {/* Notes Input */}
-            <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>Notes / Urdu Details</Text>
-              <TextInput
-                style={[styles.textInput, styles.notesInput]}
-                placeholder="Any special remarks or receipt details..."
-                placeholderTextColor={COLORS.charcoalLight}
-                value={notes}
-                onChangeText={setNotes}
-                multiline
-                numberOfLines={2}
-              />
-            </View>
-
-            {/* Submit button */}
-            <TouchableOpacity
-              style={[
-                styles.saveButton,
-                (!title.trim() || !amount.trim()) && styles.saveButtonDisabled,
-              ]}
-              onPress={handleSubmit}
-              activeOpacity={0.8}
-              disabled={!title.trim() || !amount.trim() || saving}
-            >
-              {saving ? <ActivityIndicator color={COLORS.textInverse} /> : <Ionicons name="checkmark" size={17} color={COLORS.textInverse} />}
-              <Text style={styles.saveButtonText}>{saving ? 'Saving…' : 'Confirm & Log Expense'}</Text>
-            </TouchableOpacity>
-          </ScrollView>
+    <Sheet
+      visible={visible}
+      onClose={onClose}
+      title="Naya Kharcha"
+      subtitle="Record a household expense · نیا خرچہ"
+      icon={<IconBadge icon="add" gradient={gradients.brand} size={42} />}
+      footer={
+        <Animated.View style={shakeStyle}>
+          <GradientButton
+            label={saving ? 'Saving…' : 'Kharcha Save Karein'}
+            icon="checkmark-circle"
+            onPress={() => void handleSubmit()}
+            loading={saving}
+            size="lg"
+          />
+        </Animated.View>
+      }
+    >
+      <View style={[styles.amountCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <Text style={[styles.amountLabel, { color: colors.textTertiary }]}>AMOUNT · رقم</Text>
+        <TextField
+          prefix="Rs"
+          big
+          placeholder="0"
+          keyboardType="decimal-pad"
+          value={amount}
+          onChangeText={setAmount}
+          containerStyle={{ marginBottom: SPACING.sm }}
+          accessibilityLabel="Amount in rupees"
+        />
+        <View style={styles.quickRow}>
+          {QUICK_AMOUNTS.map((value) => (
+            <Chip key={value} label={`+${value.toLocaleString()}`} onPress={() => bump(value)} />
+          ))}
         </View>
       </View>
-    </Modal>
+
+      <TextField
+        label="Kis cheez par kharcha?"
+        icon="pricetag"
+        placeholder="e.g. Atta 10kg, Doodh, Naan"
+        value={title}
+        onChangeText={setTitle}
+      />
+
+      <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>Category</Text>
+      <View style={styles.grid}>
+        {CATEGORY_OPTIONS.map((id) => {
+          const meta = getCategoryMeta(id);
+          const selected = category === id;
+          return (
+            <PressableScale
+              key={id}
+              onPress={() => setCategory(id)}
+              scaleTo={0.9}
+              accessibilityRole="button"
+              accessibilityState={{ selected }}
+              accessibilityLabel={meta.label}
+              style={[
+                styles.catTile,
+                {
+                  backgroundColor: selected ? `${meta.color}22` : colors.surface,
+                  borderColor: selected ? meta.color : colors.border,
+                },
+              ]}
+            >
+              <IconBadge icon={meta.icon} gradient={meta.gradient} size={36} soft={!selected} />
+              <Text style={[styles.catText, { color: selected ? colors.text : colors.textSecondary }]} numberOfLines={1}>
+                {meta.roman}
+              </Text>
+              {selected ? (
+                <View style={[styles.check, { backgroundColor: meta.color }]}>
+                  <Ionicons name="checkmark" size={10} color="#FFFFFF" />
+                </View>
+              ) : null}
+            </PressableScale>
+          );
+        })}
+      </View>
+
+      <TextField
+        label="Dukan / Merchant (optional)"
+        icon="storefront"
+        placeholder="e.g. Imtiaz, Shell, K-Electric"
+        value={merchant}
+        onChangeText={setMerchant}
+      />
+      <TextField
+        label="Notes"
+        icon="chatbubble-ellipses"
+        placeholder="Koi khaas baat…"
+        value={notes}
+        onChangeText={setNotes}
+        multiline
+      />
+
+      {!!submitError && (
+        <View style={[styles.error, { backgroundColor: colors.coralSoft }]}>
+          <Ionicons name="alert-circle" size={16} color={colors.coral} />
+          <Text style={[styles.errorText, { color: colors.coral }]}>{submitError}</Text>
+        </View>
+      )}
+    </Sheet>
   );
 };
 
 const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: 'rgba(16, 43, 92, 0.55)',
-    justifyContent: 'flex-end',
-  },
-  modalCard: {
-    backgroundColor: COLORS.surfaceCard,
-    borderTopLeftRadius: RADIUS.xl,
-    borderTopRightRadius: RADIUS.xl,
+  amountCard: {
+    borderRadius: RADIUS.xl,
+    borderWidth: 1,
     padding: SPACING.base,
-    maxHeight: '88%',
-    paddingBottom: Platform.OS === 'android' ? SPACING.xl : SPACING.xxl,
-  },
-  headerRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
     marginBottom: SPACING.base,
   },
-  title: {
-    fontSize: TYPOGRAPHY.fontSizes.title3,
-    fontWeight: TYPOGRAPHY.fontWeights.bold,
-    color: COLORS.deepNavy,
+  amountLabel: {
+    fontSize: 10.5,
+    fontFamily: FONT.heavy,
+    letterSpacing: 1,
+    marginBottom: SPACING.sm,
   },
-  subtitle: {
-    fontSize: TYPOGRAPHY.fontSizes.caption,
-    color: COLORS.charcoalMuted,
-    marginTop: 2,
-  },
-  closeBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: COLORS.surfaceSubtle,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  inputGroup: {
-    marginBottom: SPACING.md,
-  },
-  inputLabel: {
-    fontSize: TYPOGRAPHY.fontSizes.callout,
-    fontWeight: TYPOGRAPHY.fontWeights.semibold,
-    color: COLORS.charcoalMuted,
-    marginBottom: 6,
-  },
-  amountInputWrapper: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: COLORS.surfaceSubtle,
-    borderRadius: RADIUS.md,
-    borderWidth: 1,
-    borderColor: COLORS.surfaceBorder,
-    paddingHorizontal: SPACING.md,
-  },
-  pkrPrefix: {
-    fontSize: TYPOGRAPHY.fontSizes.title2,
-    fontWeight: TYPOGRAPHY.fontWeights.heavy,
-    color: COLORS.deepNavy,
-    marginRight: SPACING.xs,
-  },
-  amountInput: {
-    flex: 1,
-    fontSize: TYPOGRAPHY.fontSizes.title1,
-    fontWeight: TYPOGRAPHY.fontWeights.bold,
-    color: COLORS.charcoal,
-    paddingVertical: Platform.OS === 'android' ? 8 : 12,
-  },
-  textInput: {
-    backgroundColor: COLORS.surfaceSubtle,
-    borderRadius: RADIUS.md,
-    borderWidth: 1,
-    borderColor: COLORS.surfaceBorder,
-    paddingHorizontal: SPACING.md,
-    paddingVertical: Platform.OS === 'android' ? 10 : 12,
-    fontSize: TYPOGRAPHY.fontSizes.body,
-    color: COLORS.charcoal,
-  },
-  notesInput: {
-    height: 64,
-    textAlignVertical: 'top',
-  },
-  categoryWrap: {
+  quickRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: SPACING.xs,
+    gap: SPACING.sm,
   },
-  catOption: {
+  sectionLabel: {
+    fontSize: 12,
+    fontFamily: FONT.bold,
+    marginBottom: 8,
+    marginLeft: 4,
+  },
+  grid: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: SPACING.sm,
+    marginBottom: SPACING.base,
+  },
+  catTile: {
+    width: '23%',
+    flexGrow: 1,
     alignItems: 'center',
-    paddingHorizontal: SPACING.sm + 2,
-    paddingVertical: 7,
-    borderRadius: RADIUS.full,
-    borderWidth: 1,
-    gap: 4,
-  },
-  catOptionActive: {
-    backgroundColor: COLORS.deepNavy,
-    borderColor: COLORS.deepNavy,
-  },
-  catOptionInactive: {
-    backgroundColor: COLORS.surfaceCard,
-    borderColor: COLORS.surfaceBorder,
+    paddingVertical: SPACING.md,
+    borderRadius: RADIUS.md,
+    borderWidth: 1.5,
+    gap: 6,
   },
   catText: {
-    fontSize: TYPOGRAPHY.fontSizes.caption,
-    fontWeight: TYPOGRAPHY.fontWeights.medium,
+    fontSize: 11.5,
+    fontFamily: FONT.bold,
   },
-  catTextActive: {
-    color: COLORS.textInverse,
-  },
-  catTextInactive: {
-    color: COLORS.charcoalMuted,
-  },
-  saveButton: {
-    flexDirection: 'row',
+  check: {
+    position: 'absolute',
+    top: 6,
+    right: 6,
+    width: 16,
+    height: 16,
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: COLORS.royalBlue,
-    paddingVertical: 14,
+  },
+  error: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    padding: SPACING.md,
     borderRadius: RADIUS.md,
-    marginTop: SPACING.sm,
-    marginBottom: SPACING.base,
-    gap: SPACING.xs,
   },
-  saveButtonDisabled: {
-    backgroundColor: COLORS.charcoalLight,
+  errorText: {
+    flex: 1,
+    fontSize: 12.5,
+    fontFamily: FONT.semibold,
   },
-  saveButtonText: {
-    color: COLORS.textInverse,
-    fontSize: TYPOGRAPHY.fontSizes.body,
-    fontWeight: TYPOGRAPHY.fontWeights.bold,
-  },
-  errorText: { color: COLORS.danger, fontSize: 12, marginBottom: SPACING.sm },
 });

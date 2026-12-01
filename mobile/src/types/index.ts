@@ -14,6 +14,8 @@ export interface Transaction {
   category: ExpenseCategory;
   amount: number;
   date: string;
+  /** ISO timestamp of the expense, used for date maths and friendly labels. */
+  isoDate?: string;
   time?: string;
   source: 'receipt' | 'voice' | 'bill' | 'manual';
   merchant?: string;
