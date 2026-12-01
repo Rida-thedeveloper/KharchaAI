@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Platform, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useTheme } from '../theme/ThemeContext';
@@ -179,7 +179,7 @@ export const Header: React.FC<HeaderProps> = ({
 
 const styles = StyleSheet.create({
   container: {
-    paddingTop: ANDROID_SAFE_INSETS.statusBarHeight + SPACING.sm,
+    paddingTop: (Platform.OS === 'web' ? 16 : ANDROID_SAFE_INSETS.statusBarHeight) + SPACING.sm,
     paddingHorizontal: SPACING.lg,
     paddingBottom: SPACING.sm,
   },

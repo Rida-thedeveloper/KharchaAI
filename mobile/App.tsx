@@ -98,6 +98,25 @@ function toApiCategory(category: Transaction['category']): ApiExpenseCategory {
 export default function App() {
   useEffect(() => {
     if (Platform.OS === 'web' && typeof document !== 'undefined') {
+      if (!document.getElementById('kharcha-google-fonts')) {
+        const linkPreconnect1 = document.createElement('link');
+        linkPreconnect1.rel = 'preconnect';
+        linkPreconnect1.href = 'https://fonts.googleapis.com';
+        document.head.appendChild(linkPreconnect1);
+
+        const linkPreconnect2 = document.createElement('link');
+        linkPreconnect2.rel = 'preconnect';
+        linkPreconnect2.href = 'https://fonts.gstatic.com';
+        linkPreconnect2.crossOrigin = 'anonymous';
+        document.head.appendChild(linkPreconnect2);
+
+        const linkFont = document.createElement('link');
+        linkFont.id = 'kharcha-google-fonts';
+        linkFont.rel = 'stylesheet';
+        linkFont.href = 'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap';
+        document.head.appendChild(linkFont);
+      }
+
       if (!document.getElementById('expo-vector-icons-fonts')) {
         const style = document.createElement('style');
         style.id = 'expo-vector-icons-fonts';
@@ -118,6 +137,44 @@ export default function App() {
             font-style: normal;
             font-display: swap;
           }
+          @font-face {
+            font-family: 'PlusJakartaSans_400Regular';
+            src: local('Plus Jakarta Sans Regular'), local('Plus Jakarta Sans'), url('/fonts/PlusJakartaSans_400Regular.ttf') format('truetype');
+            font-weight: 400;
+            font-style: normal;
+            font-display: swap;
+          }
+          @font-face {
+            font-family: 'PlusJakartaSans_500Medium';
+            src: local('Plus Jakarta Sans Medium'), local('Plus Jakarta Sans'), url('/fonts/PlusJakartaSans_500Medium.ttf') format('truetype');
+            font-weight: 500;
+            font-style: normal;
+            font-display: swap;
+          }
+          @font-face {
+            font-family: 'PlusJakartaSans_600SemiBold';
+            src: local('Plus Jakarta Sans SemiBold'), local('Plus Jakarta Sans'), url('/fonts/PlusJakartaSans_600SemiBold.ttf') format('truetype');
+            font-weight: 600;
+            font-style: normal;
+            font-display: swap;
+          }
+          @font-face {
+            font-family: 'PlusJakartaSans_700Bold';
+            src: local('Plus Jakarta Sans Bold'), local('Plus Jakarta Sans'), url('/fonts/PlusJakartaSans_700Bold.ttf') format('truetype');
+            font-weight: 700;
+            font-style: normal;
+            font-display: swap;
+          }
+          @font-face {
+            font-family: 'PlusJakartaSans_800ExtraBold';
+            src: local('Plus Jakarta Sans ExtraBold'), local('Plus Jakarta Sans'), url('/fonts/PlusJakartaSans_800ExtraBold.ttf') format('truetype');
+            font-weight: 800;
+            font-style: normal;
+            font-display: swap;
+          }
+          body, #root, button, input, select, textarea {
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+          }
         `;
         document.head.appendChild(style);
       }
@@ -137,26 +194,39 @@ export default function App() {
 function AppFrame() {
   const { width, height } = useWindowDimensions();
   const { colors, isDark } = useTheme();
-  const isDesktopWeb = Platform.OS === 'web' && width >= 768;
-  const phoneWidth = isDesktopWeb
-    ? Math.min(420, Math.max(380, Math.min(width - 48, (height - 48) * 420 / 844)))
+  // On web, if screen width is wider than a mobile phone (420px), frame and center as a sleek phone
+  const isFramedWeb = Platform.OS === 'web' && width > 420;
+  // Strictly constrain to mobile phone width (max 390px, standard iPhone). Never stretch into iPad aspect ratio.
+  const phoneWidth = isFramedWeb
+    ? Math.min(390, Math.max(340, width - 24))
     : undefined;
-  const phoneHeight = phoneWidth ? Math.min(height - 48, phoneWidth * 844 / 420) : undefined;
+  // Strictly constrain height to standard phone aspect ratio (max 844px, iPhone 14/15/16)
+  const phoneHeight = isFramedWeb && phoneWidth
+    ? Math.min(844, Math.max(600, height - 32))
+    : undefined;
 
   return (
     <View
       style={[
         styles.appViewport,
-        { backgroundColor: colors.background },
+        { backgroundColor: isFramedWeb ? (isDark ? '#05060C' : '#E6E4F4') : colors.background },
         Platform.OS === 'web' && { width, height },
-        isDesktopWeb && [styles.desktopViewport, { backgroundColor: isDark ? '#05060C' : '#E6E4F4' }],
+        isFramedWeb && styles.desktopViewport,
       ]}
     >
       <View
         style={[
           styles.appShell,
-          isDesktopWeb && [styles.desktopPhoneFrame, { backgroundColor: colors.background, borderColor: colors.borderStrong }],
-          phoneWidth !== undefined && { width: phoneWidth, height: phoneHeight },
+          { backgroundColor: colors.background },
+          isFramedWeb && [
+            styles.desktopPhoneFrame,
+            {
+              backgroundColor: colors.background,
+              borderColor: colors.borderStrong,
+              width: phoneWidth,
+              height: phoneHeight,
+            },
+          ],
         ]}
       >
         <FeedbackProvider>
