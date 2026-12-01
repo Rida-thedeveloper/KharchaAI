@@ -75,16 +75,16 @@ if (fs.existsSync(indexPath)) {
       @font-face {
         font-family: '${name}';
         src: ${srcClause};
-        font-weight: ${weight};
+        font-weight: 100 900;
         font-style: normal;
-        font-display: block;
+        font-display: swap;
       }
       @font-face {
         font-family: 'Plus Jakarta Sans';
         src: ${srcClause};
         font-weight: ${weight};
         font-style: normal;
-        font-display: block;
+        font-display: swap;
       }
     `;
   }).join('\n');
@@ -113,8 +113,15 @@ if (fs.existsSync(indexPath)) {
         font-display: block;
       }
       ${pjsFaceRules}
+      * {
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+      }
       body, #root, button, input, select, textarea {
         font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      }
+      [style*="PlusJakartaSans_700Bold"], [style*="PlusJakartaSans_800ExtraBold"] {
+        font-weight: 700 !important;
       }
     </style>
   `;

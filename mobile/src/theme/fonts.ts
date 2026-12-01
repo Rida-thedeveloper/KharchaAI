@@ -29,7 +29,7 @@ export const FONT = {
   regular: `PlusJakartaSans_400Regular${SANS_FALLBACK}`,
   medium: `PlusJakartaSans_500Medium${SANS_FALLBACK}`,
   semibold: `PlusJakartaSans_600SemiBold${SANS_FALLBACK}`,
-  bold: `PlusJakartaSans_600SemiBold${SANS_FALLBACK}`,
+  bold: `PlusJakartaSans_700Bold${SANS_FALLBACK}`,
   heavy: `PlusJakartaSans_700Bold${SANS_FALLBACK}`,
   black: `PlusJakartaSans_800ExtraBold${SANS_FALLBACK}`,
 } as const;

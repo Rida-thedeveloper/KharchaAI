@@ -140,40 +140,82 @@ export default function App() {
           @font-face {
             font-family: 'PlusJakartaSans_400Regular';
             src: local('Plus Jakarta Sans Regular'), local('Plus Jakarta Sans'), url('/fonts/PlusJakartaSans_400Regular.ttf') format('truetype');
-            font-weight: 400;
+            font-weight: 100 900;
             font-style: normal;
             font-display: swap;
           }
           @font-face {
             font-family: 'PlusJakartaSans_500Medium';
             src: local('Plus Jakarta Sans Medium'), local('Plus Jakarta Sans'), url('/fonts/PlusJakartaSans_500Medium.ttf') format('truetype');
-            font-weight: 500;
+            font-weight: 100 900;
             font-style: normal;
             font-display: swap;
           }
           @font-face {
             font-family: 'PlusJakartaSans_600SemiBold';
             src: local('Plus Jakarta Sans SemiBold'), local('Plus Jakarta Sans'), url('/fonts/PlusJakartaSans_600SemiBold.ttf') format('truetype');
-            font-weight: 600;
+            font-weight: 100 900;
             font-style: normal;
             font-display: swap;
           }
           @font-face {
             font-family: 'PlusJakartaSans_700Bold';
             src: local('Plus Jakarta Sans Bold'), local('Plus Jakarta Sans'), url('/fonts/PlusJakartaSans_700Bold.ttf') format('truetype');
-            font-weight: 700;
+            font-weight: 100 900;
             font-style: normal;
             font-display: swap;
           }
           @font-face {
             font-family: 'PlusJakartaSans_800ExtraBold';
             src: local('Plus Jakarta Sans ExtraBold'), local('Plus Jakarta Sans'), url('/fonts/PlusJakartaSans_800ExtraBold.ttf') format('truetype');
+            font-weight: 100 900;
+            font-style: normal;
+            font-display: swap;
+          }
+          @font-face {
+            font-family: 'Plus Jakarta Sans';
+            src: local('Plus Jakarta Sans Regular'), url('/fonts/PlusJakartaSans_400Regular.ttf') format('truetype');
+            font-weight: 400;
+            font-style: normal;
+            font-display: swap;
+          }
+          @font-face {
+            font-family: 'Plus Jakarta Sans';
+            src: local('Plus Jakarta Sans Medium'), url('/fonts/PlusJakartaSans_500Medium.ttf') format('truetype');
+            font-weight: 500;
+            font-style: normal;
+            font-display: swap;
+          }
+          @font-face {
+            font-family: 'Plus Jakarta Sans';
+            src: local('Plus Jakarta Sans SemiBold'), url('/fonts/PlusJakartaSans_600SemiBold.ttf') format('truetype');
+            font-weight: 600;
+            font-style: normal;
+            font-display: swap;
+          }
+          @font-face {
+            font-family: 'Plus Jakarta Sans';
+            src: local('Plus Jakarta Sans Bold'), url('/fonts/PlusJakartaSans_700Bold.ttf') format('truetype');
+            font-weight: 700;
+            font-style: normal;
+            font-display: swap;
+          }
+          @font-face {
+            font-family: 'Plus Jakarta Sans';
+            src: local('Plus Jakarta Sans ExtraBold'), url('/fonts/PlusJakartaSans_800ExtraBold.ttf') format('truetype');
             font-weight: 800;
             font-style: normal;
             font-display: swap;
           }
+          * {
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+          }
           body, #root, button, input, select, textarea {
             font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+          }
+          [style*="PlusJakartaSans_700Bold"], [style*="PlusJakartaSans_800ExtraBold"] {
+            font-weight: 700 !important;
           }
         `;
         document.head.appendChild(style);
@@ -199,8 +241,9 @@ function AppFrame() {
   // On all mobile screens (width < 600px, e.g. iPhone, Samsung, Pixel), the app is 100% full-width,
   // edge-to-edge and natively responsive without fake phone borders or padding.
   const isDesktopWeb = Platform.OS === 'web' && width >= 600;
-  const desktopWidth = isDesktopWeb ? Math.min(420, width - 32) : undefined;
-  const desktopHeight = isDesktopWeb ? Math.min(880, height - 32) : undefined;
+  // Sleek iPhone proportions (385px width x max 812px height) - never stretched
+  const desktopWidth = isDesktopWeb ? 385 : undefined;
+  const desktopHeight = isDesktopWeb ? Math.min(812, Math.max(620, height - 48)) : undefined;
 
   return (
     <View
@@ -218,7 +261,7 @@ function AppFrame() {
             styles.desktopPhoneFrame,
             {
               backgroundColor: colors.background,
-              borderColor: colors.borderStrong,
+              borderColor: isDark ? '#1C1F2E' : '#2D3142',
               width: desktopWidth,
               height: desktopHeight,
             },
@@ -813,7 +856,7 @@ const styles = StyleSheet.create({
   desktopViewport: {
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 20,
+    padding: 24,
   },
   appShell: {
     flex: 1,
@@ -823,13 +866,13 @@ const styles = StyleSheet.create({
     flexGrow: 0,
     flexShrink: 0,
     flexBasis: 'auto',
-    borderWidth: 1,
-    borderRadius: 44,
+    borderWidth: 8,
+    borderRadius: 48,
     overflow: 'hidden',
     shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 24 },
+    shadowOffset: { width: 0, height: 20 },
     shadowOpacity: 0.35,
-    shadowRadius: 40,
+    shadowRadius: 36,
     elevation: 12,
   },
   authLoading: {

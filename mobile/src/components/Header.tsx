@@ -68,7 +68,7 @@ export const Header: React.FC<HeaderProps> = ({
   const today = new Date().toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'long' });
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
       <View style={styles.topRow}>
         <View style={[styles.datePill, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}>
           <Ionicons name="calendar-clear" size={11} color={colors.primaryText} />
@@ -179,9 +179,10 @@ export const Header: React.FC<HeaderProps> = ({
 
 const styles = StyleSheet.create({
   container: {
-    paddingTop: (Platform.OS === 'web' ? 16 : ANDROID_SAFE_INSETS.statusBarHeight) + SPACING.sm,
+    paddingTop: (Platform.OS === 'web' ? 14 : ANDROID_SAFE_INSETS.statusBarHeight) + SPACING.sm,
     paddingHorizontal: SPACING.lg,
     paddingBottom: SPACING.sm,
+    zIndex: 10,
   },
   topRow: {
     flexDirection: 'row',
@@ -266,13 +267,13 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   greeting: {
-    fontSize: 12.5,
-    fontFamily: FONT.semibold,
+    fontSize: 12,
+    fontFamily: FONT.medium,
   },
   title: {
-    fontSize: 23,
-    fontFamily: FONT.black,
-    letterSpacing: -0.6,
+    fontSize: 17,
+    fontFamily: FONT.bold,
+    letterSpacing: -0.3,
   },
   iconButton: {
     width: 42,
