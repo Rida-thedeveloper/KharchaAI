@@ -194,37 +194,33 @@ export default function App() {
 function AppFrame() {
   const { width, height } = useWindowDimensions();
   const { colors, isDark } = useTheme();
-  // On web, if screen width is wider than a mobile phone (420px), frame and center as a sleek phone
-  const isFramedWeb = Platform.OS === 'web' && width > 420;
-  // Strictly constrain to mobile phone width (max 390px, standard iPhone). Never stretch into iPad aspect ratio.
-  const phoneWidth = isFramedWeb
-    ? Math.min(390, Math.max(340, width - 24))
-    : undefined;
-  // Strictly constrain height to standard phone aspect ratio (max 844px, iPhone 14/15/16)
-  const phoneHeight = isFramedWeb && phoneWidth
-    ? Math.min(844, Math.max(600, height - 32))
-    : undefined;
+
+  // Desktop framing: ONLY apply on web when width is 600px or wider (desktop, laptop, wide monitors).
+  // On all mobile screens (width < 600px, e.g. iPhone, Samsung, Pixel), the app is 100% full-width,
+  // edge-to-edge and natively responsive without fake phone borders or padding.
+  const isDesktopWeb = Platform.OS === 'web' && width >= 600;
+  const desktopWidth = isDesktopWeb ? Math.min(420, width - 32) : undefined;
+  const desktopHeight = isDesktopWeb ? Math.min(880, height - 32) : undefined;
 
   return (
     <View
       style={[
         styles.appViewport,
-        { backgroundColor: isFramedWeb ? (isDark ? '#05060C' : '#E6E4F4') : colors.background },
-        Platform.OS === 'web' && { width, height },
-        isFramedWeb && styles.desktopViewport,
+        { backgroundColor: isDesktopWeb ? (isDark ? '#05060C' : '#E6E4F4') : colors.background },
+        isDesktopWeb && styles.desktopViewport,
       ]}
     >
       <View
         style={[
           styles.appShell,
           { backgroundColor: colors.background },
-          isFramedWeb && [
+          isDesktopWeb && [
             styles.desktopPhoneFrame,
             {
               backgroundColor: colors.background,
               borderColor: colors.borderStrong,
-              width: phoneWidth,
-              height: phoneHeight,
+              width: desktopWidth,
+              height: desktopHeight,
             },
           ],
         ]}

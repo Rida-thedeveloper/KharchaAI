@@ -28,14 +28,16 @@ if (fs.existsSync(sourceFont)) {
   console.warn('Source Ionicons.ttf not found at:', sourceFont);
 }
 
-// Copy Plus Jakarta Sans font files
+// Copy Plus Jakarta Sans font files and read base64
 const pjsWeights = [
-  { folder: '400Regular', file: 'PlusJakartaSans_400Regular.ttf' },
-  { folder: '500Medium', file: 'PlusJakartaSans_500Medium.ttf' },
-  { folder: '600SemiBold', file: 'PlusJakartaSans_600SemiBold.ttf' },
-  { folder: '700Bold', file: 'PlusJakartaSans_700Bold.ttf' },
-  { folder: '800ExtraBold', file: 'PlusJakartaSans_800ExtraBold.ttf' },
+  { folder: '400Regular', file: 'PlusJakartaSans_400Regular.ttf', weight: 400, name: 'PlusJakartaSans_400Regular' },
+  { folder: '500Medium', file: 'PlusJakartaSans_500Medium.ttf', weight: 500, name: 'PlusJakartaSans_500Medium' },
+  { folder: '600SemiBold', file: 'PlusJakartaSans_600SemiBold.ttf', weight: 600, name: 'PlusJakartaSans_600SemiBold' },
+  { folder: '700Bold', file: 'PlusJakartaSans_700Bold.ttf', weight: 700, name: 'PlusJakartaSans_700Bold' },
+  { folder: '800ExtraBold', file: 'PlusJakartaSans_800ExtraBold.ttf', weight: 800, name: 'PlusJakartaSans_800ExtraBold' },
 ];
+
+const pjsBase64 = {};
 
 for (const { folder, file } of pjsWeights) {
   const pjsSource = path.join(
@@ -49,11 +51,12 @@ for (const { folder, file } of pjsWeights) {
   if (fs.existsSync(pjsSource)) {
     fs.copyFileSync(pjsSource, path.join(fontsDir, file));
     fs.copyFileSync(pjsSource, path.join(distDir, file));
-    console.log(`Copied ${file} to dist/fonts/ and dist/`);
+    pjsBase64[file] = fs.readFileSync(pjsSource).toString('base64');
+    console.log(`Copied and base64-encoded ${file} for dist`);
   }
 }
 
-// Patch dist/index.html with embedded base64 font and Plus Jakarta Sans definitions
+// Patch dist/index.html with embedded base64 fonts for instant, zero-delay rendering
 const indexPath = path.join(distDir, 'index.html');
 if (fs.existsSync(indexPath)) {
   let html = fs.readFileSync(indexPath, 'utf8');
@@ -62,6 +65,29 @@ if (fs.existsSync(indexPath)) {
   if (fs.existsSync(sourceFont)) {
     ioniconsBase64 = fs.readFileSync(sourceFont).toString('base64');
   }
+
+  const pjsFaceRules = pjsWeights.map(({ file, weight, name }) => {
+    const b64 = pjsBase64[file];
+    const srcClause = b64
+      ? `url('data:font/ttf;base64,${b64}') format('truetype'), url('/fonts/${file}') format('truetype')`
+      : `url('/fonts/${file}') format('truetype')`;
+    return `
+      @font-face {
+        font-family: '${name}';
+        src: ${srcClause};
+        font-weight: ${weight};
+        font-style: normal;
+        font-display: block;
+      }
+      @font-face {
+        font-family: 'Plus Jakarta Sans';
+        src: ${srcClause};
+        font-weight: ${weight};
+        font-style: normal;
+        font-display: block;
+      }
+    `;
+  }).join('\n');
 
   const fontStyle = `
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -86,41 +112,7 @@ if (fs.existsSync(indexPath)) {
         font-style: normal;
         font-display: block;
       }
-      @font-face {
-        font-family: 'PlusJakartaSans_400Regular';
-        src: local('Plus Jakarta Sans Regular'), local('Plus Jakarta Sans'), url('/fonts/PlusJakartaSans_400Regular.ttf') format('truetype');
-        font-weight: 400;
-        font-style: normal;
-        font-display: swap;
-      }
-      @font-face {
-        font-family: 'PlusJakartaSans_500Medium';
-        src: local('Plus Jakarta Sans Medium'), local('Plus Jakarta Sans'), url('/fonts/PlusJakartaSans_500Medium.ttf') format('truetype');
-        font-weight: 500;
-        font-style: normal;
-        font-display: swap;
-      }
-      @font-face {
-        font-family: 'PlusJakartaSans_600SemiBold';
-        src: local('Plus Jakarta Sans SemiBold'), local('Plus Jakarta Sans'), url('/fonts/PlusJakartaSans_600SemiBold.ttf') format('truetype');
-        font-weight: 600;
-        font-style: normal;
-        font-display: swap;
-      }
-      @font-face {
-        font-family: 'PlusJakartaSans_700Bold';
-        src: local('Plus Jakarta Sans Bold'), local('Plus Jakarta Sans'), url('/fonts/PlusJakartaSans_700Bold.ttf') format('truetype');
-        font-weight: 700;
-        font-style: normal;
-        font-display: swap;
-      }
-      @font-face {
-        font-family: 'PlusJakartaSans_800ExtraBold';
-        src: local('Plus Jakarta Sans ExtraBold'), local('Plus Jakarta Sans'), url('/fonts/PlusJakartaSans_800ExtraBold.ttf') format('truetype');
-        font-weight: 800;
-        font-style: normal;
-        font-display: swap;
-      }
+      ${pjsFaceRules}
       body, #root, button, input, select, textarea {
         font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
       }
