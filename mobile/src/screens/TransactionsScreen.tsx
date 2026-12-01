@@ -11,7 +11,7 @@ import { getCategoryMeta } from '../theme/categories';
 import { ANDROID_SAFE_INSETS, NUMERIC, RADIUS, SPACING, TYPOGRAPHY, shadow } from '../theme/tokens';
 import { AnimatedNumber, FadeIn, PressableScale, Skeleton } from '../motion';
 import { Dialog, EmptyState, ErrorBanner, GradientButton, IconBadge, TextField } from '../ui';
-import { friendlyDate, money, parseDate, startOfDay } from '../utils/format';
+import { friendlyDate, money, parseDate, pick, startOfDay, type AppLanguage } from '../utils/format';
 import { FONT } from '../theme/fonts';
 
 interface TransactionsScreenProps {
@@ -23,6 +23,7 @@ interface TransactionsScreenProps {
   onEditExpense: (transaction: Transaction) => void;
   onDeleteExpense: (transaction: Transaction) => Promise<void>;
   deletingExpenseId: string | null;
+  language?: AppLanguage;
 }
 
 export const TransactionsScreen: React.FC<TransactionsScreenProps> = ({
@@ -34,8 +35,10 @@ export const TransactionsScreen: React.FC<TransactionsScreenProps> = ({
   onEditExpense,
   onDeleteExpense,
   deletingExpenseId,
+  language = 'roman_urdu',
 }) => {
   const { colors, gradients } = useTheme();
+  const L = (roman: string, english: string, urdu: string) => pick(language, roman, english, urdu);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [pendingDelete, setPendingDelete] = useState<Transaction | null>(null);
@@ -143,7 +146,7 @@ export const TransactionsScreen: React.FC<TransactionsScreenProps> = ({
                 .join('')}
             </tbody>
           </table>
-          <div class="footer">v1.1.0 · DevFest Pakistan 2026 · Made with ❤️ in Pakistan</div>
+          <div class="footer">v1.1.0 · DevFest Pakistan 2026</div>
           <script>
             window.onload = function() { window.print(); }
           </script>
@@ -177,19 +180,20 @@ export const TransactionsScreen: React.FC<TransactionsScreenProps> = ({
     filtered.forEach((tx) => {
       const date = parseDate(tx.isoDate);
       const key = date ? String(startOfDay(date).getTime()) : tx.date;
-      const existing = map.get(key) ?? { label: friendlyDate(tx.isoDate ?? tx.date), total: 0, items: [] };
+      const existing = map.get(key) ?? { label: friendlyDate(tx.isoDate ?? tx.date, language), total: 0, items: [] };
       existing.total += tx.amount;
       existing.items.push(tx);
       map.set(key, existing);
     });
     return Array.from(map.values());
-  }, [filtered]);
+  }, [filtered, language]);
 
   const selectedMeta = selectedCategory === 'all' ? null : getCategoryMeta(selectedCategory);
   let rowIndex = 0;
 
   return (
     <ScrollView
+      style={{ flex: 1 }}
       showsVerticalScrollIndicator={false}
       contentContainerStyle={styles.scroll}
       keyboardShouldPersistTaps="handled"
@@ -206,14 +210,16 @@ export const TransactionsScreen: React.FC<TransactionsScreenProps> = ({
           >
             <View style={styles.bannerOrb} />
             <View style={{ flex: 1 }}>
-              <Text style={styles.bannerLabel}>{selectedMeta ? selectedMeta.label.toUpperCase() : 'SAB KHARCHAY'}</Text>
+              <Text style={styles.bannerLabel}>
+                {selectedMeta ? L(selectedMeta.roman, selectedMeta.label, selectedMeta.urdu).toUpperCase() : L('SAB KHARCHAY', 'ALL EXPENSES', 'تمام اخراجات')}
+              </Text>
               {loading && transactions.length === 0 ? (
                 <Skeleton height={32} width={150} color="rgba(255,255,255,0.25)" style={{ marginTop: 6 }} />
               ) : (
                 <AnimatedNumber value={totalFilteredAmount} format={(v) => money(v)} style={[styles.bannerAmount, NUMERIC]} duration={700} />
               )}
               <Text style={styles.bannerSub}>
-                {filtered.length} {filtered.length === 1 ? 'entry' : 'entries'}
+                {filtered.length} {filtered.length === 1 ? L('entry', 'entry', 'اندراج') : L('entries', 'entries', 'اندراجات')}
                 {searchQuery ? ` · “${searchQuery}”` : ''}
               </Text>
             </View>
@@ -227,7 +233,7 @@ export const TransactionsScreen: React.FC<TransactionsScreenProps> = ({
           <View style={{ flex: 1 }}>
             <TextField
               icon="search"
-              placeholder="Dukan ya kharcha dhoondein…"
+              placeholder={L('Dukan ya kharcha dhoondein…', 'Search store or expense…', 'دکان یا خرچہ تلاش کریں…')}
               value={searchQuery}
               onChangeText={setSearchQuery}
               returnKeyType="search"
@@ -240,7 +246,7 @@ export const TransactionsScreen: React.FC<TransactionsScreenProps> = ({
             accessibilityLabel="Export CSV"
           >
             <Ionicons name="download-outline" size={14} color={colors.primaryText} />
-            <Text style={[styles.exportBtnText, { color: colors.primaryText }]}>CSV</Text>
+            <Text style={[styles.exportBtnText, { color: colors.primaryText }]}>{L('CSV', 'CSV', 'سی ایس وی')}</Text>
           </PressableScale>
           <PressableScale
             onPress={exportPDF}
@@ -248,13 +254,13 @@ export const TransactionsScreen: React.FC<TransactionsScreenProps> = ({
             accessibilityLabel="Export PDF"
           >
             <Ionicons name="print-outline" size={14} color={colors.mint} />
-            <Text style={[styles.exportBtnText, { color: colors.mint }]}>PDF</Text>
+            <Text style={[styles.exportBtnText, { color: colors.mint }]}>{L('PDF', 'PDF', 'پی ڈی ایف')}</Text>
           </PressableScale>
         </View>
       </FadeIn>
 
       <FadeIn delay={120}>
-        <CategoryPills selectedCategory={selectedCategory} onSelectCategory={setSelectedCategory} categoriesWithTotals={categoryTotals} />
+        <CategoryPills selectedCategory={selectedCategory} onSelectCategory={setSelectedCategory} categoriesWithTotals={categoryTotals} language={language} />
       </FadeIn>
 
       <View style={[styles.hPad, { marginTop: SPACING.base }]}>
@@ -266,9 +272,9 @@ export const TransactionsScreen: React.FC<TransactionsScreenProps> = ({
           <EmptyState
             icon={transactions.length === 0 ? 'wallet' : 'search'}
             gradient={transactions.length === 0 ? gradients.mint : gradients.sky}
-            title={transactions.length === 0 ? 'Khaata abhi khaali hai' : 'Kuch nahi mila'}
-            message={transactions.length === 0 ? 'Pehla kharcha add karein ya mic dabakar bolein.' : 'Filter ya search badal kar dekhein.'}
-            actionLabel={transactions.length === 0 ? 'Kharcha add karein' : undefined}
+            title={transactions.length === 0 ? L('Khaata abhi khaali hai', 'No expenses yet', 'کھاتہ ابھی خالی ہے') : L('Kuch nahi mila', 'Nothing found', 'کچھ نہیں ملا')}
+            message={transactions.length === 0 ? L('Pehla kharcha add karein ya mic dabakar bolein.', 'Add your first expense or tap the mic to speak.', 'پہلا خرچہ شامل کریں یا مائیک دبا کر بولیں۔') : L('Filter ya search badal kar dekhein.', 'Try changing your filter or search.', 'فلٹر یا تلاش تبدیل کر کے دیکھیں۔')}
+            actionLabel={transactions.length === 0 ? L('Kharcha add karein', 'Add expense', 'خرچہ شامل کریں') : undefined}
             onAction={transactions.length === 0 ? onOpenAddExpense : undefined}
           />
         ) : (
@@ -284,6 +290,7 @@ export const TransactionsScreen: React.FC<TransactionsScreenProps> = ({
                   key={tx.id}
                   index={rowIndex++}
                   transaction={tx}
+                  language={language}
                   onEdit={onEditExpense}
                   onDelete={(transaction) => {
                     setDeleteError(null);
@@ -297,7 +304,7 @@ export const TransactionsScreen: React.FC<TransactionsScreenProps> = ({
         )}
         {filtered.length > 0 && (
           <Text style={[styles.hint, { color: colors.textTertiary }]}>
-            <Ionicons name="hand-left" size={11} color={colors.textTertiary} /> Edit karne ke liye kisi bhi kharchay par tap karein
+            <Ionicons name="hand-left" size={11} color={colors.textTertiary} /> {L('Edit karne ke liye kisi bhi kharchay par tap karein', 'Tap any expense to edit', 'ترمیم کے لیے کسی بھی خرچے پر دبائیں')}
           </Text>
         )}
       </View>
@@ -308,12 +315,12 @@ export const TransactionsScreen: React.FC<TransactionsScreenProps> = ({
           if (!deleteInProgress) setPendingDelete(null);
         }}
         icon={<IconBadge icon="trash" gradient={gradients.coral} size={56} />}
-        title="Ye kharcha delete karein?"
-        message={pendingDelete ? `“${pendingDelete.title}” · ${money(pendingDelete.amount, 2)}\nYe wapas nahi aa sakta.` : undefined}
+        title={L('Ye kharcha delete karein?', 'Delete this expense?', 'یہ خرچہ حذف کریں؟')}
+        message={pendingDelete ? `“${pendingDelete.title}” · ${money(pendingDelete.amount, 2)}\n${L('Ye wapas nahi aa sakta.', 'This cannot be undone.', 'یہ واپس نہیں آ سکے گا۔')}` : undefined}
         actions={
           <>
-            <GradientButton label="Rehne dein" variant="outline" onPress={() => setPendingDelete(null)} disabled={deleteInProgress} style={{ flex: 1 }} />
-            <GradientButton label="Delete" icon="trash" gradient={gradients.coral} onPress={() => void confirmDelete()} loading={deleteInProgress} style={{ flex: 1 }} />
+            <GradientButton label={L('Rehne dein', 'Keep', 'رہنے دیں')} variant="outline" onPress={() => setPendingDelete(null)} disabled={deleteInProgress} style={{ flex: 1 }} />
+            <GradientButton label={L('Delete karein', 'Delete', 'حذف کریں')} icon="trash" gradient={gradients.coral} onPress={() => void confirmDelete()} loading={deleteInProgress} style={{ flex: 1 }} />
           </>
         }
       >

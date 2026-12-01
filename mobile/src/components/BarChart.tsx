@@ -4,7 +4,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useTheme } from '../theme/ThemeContext';
 import { NUMERIC, RADIUS, TYPOGRAPHY } from '../theme/tokens';
 import { ND, PressableScale } from '../motion';
-import { compactMoney, money } from '../utils/format';
+import { compactMoney, money, pick, type AppLanguage } from '../utils/format';
 import { FONT } from '../theme/fonts';
 
 export interface DayBarData {
@@ -18,6 +18,7 @@ export interface DayBarData {
 interface BarChartProps {
   data: DayBarData[];
   maxHeight?: number;
+  language?: AppLanguage;
 }
 
 const Bar: React.FC<{
@@ -60,7 +61,7 @@ const Bar: React.FC<{
   );
 };
 
-export const BarChart: React.FC<BarChartProps> = ({ data, maxHeight = 150 }) => {
+export const BarChart: React.FC<BarChartProps> = ({ data, maxHeight = 150, language = 'roman_urdu' }) => {
   const { colors, gradients } = useTheme();
   const [selected, setSelected] = useState(() => {
     const todayIndex = data.findIndex((day) => day.isToday);
@@ -84,7 +85,9 @@ export const BarChart: React.FC<BarChartProps> = ({ data, maxHeight = 150 }) => 
           {target > 0 && (
             <View style={[styles.targetBadge, { backgroundColor: current.expenseAmount > target ? colors.coralSoft : colors.mintSoft }]}>
               <Text style={[styles.targetBadgeText, { color: current.expenseAmount > target ? colors.coral : colors.mint }]}>
-                {current.expenseAmount > target ? `+${compactMoney(current.expenseAmount - target)} over` : `${compactMoney(target - current.expenseAmount)} under`}
+                {current.expenseAmount > target
+                  ? `+${compactMoney(current.expenseAmount - target)} ${pick(language, 'zyada', 'over', 'زائد')}`
+                  : `${compactMoney(target - current.expenseAmount)} ${pick(language, 'baqi', 'under', 'باقی')}`}
               </Text>
             </View>
           )}
@@ -139,7 +142,9 @@ export const BarChart: React.FC<BarChartProps> = ({ data, maxHeight = 150 }) => 
       {target > 0 && (
         <View style={styles.legend}>
           <View style={[styles.legendDash, { backgroundColor: colors.saffron }]} />
-          <Text style={[styles.legendText, { color: colors.textTertiary }]}>Roz ka target {compactMoney(target)}</Text>
+          <Text style={[styles.legendText, { color: colors.textTertiary }]}>
+            {pick(language, 'Roz ka target', 'Daily target', 'روزانہ ہدف')} {compactMoney(target)}
+          </Text>
         </View>
       )}
     </View>

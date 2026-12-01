@@ -84,6 +84,7 @@ interface PressableScaleProps extends Omit<PressableProps, 'style' | 'children'>
   children?: React.ReactNode;
   scaleTo?: number;
   haptic?: 'tap' | 'press' | 'none';
+  dimWhenDisabled?: boolean;
 }
 
 export const PressableScale: React.FC<PressableScaleProps> = ({
@@ -91,6 +92,7 @@ export const PressableScale: React.FC<PressableScaleProps> = ({
   children,
   scaleTo = 0.96,
   haptic = 'tap',
+  dimWhenDisabled = true,
   onPressIn,
   onPressOut,
   onPress,
@@ -105,7 +107,7 @@ export const PressableScale: React.FC<PressableScaleProps> = ({
     <AnimatedPressable
       {...rest}
       disabled={disabled}
-      style={[styles.noOutline, style, { transform: [{ scale }] }, disabled && styles.disabled]}
+      style={[styles.noOutline, style, { transform: [{ scale }] }, disabled && dimWhenDisabled && styles.disabled]}
       onPressIn={(event: any) => {
         animateTo(scaleTo);
         onPressIn?.(event);

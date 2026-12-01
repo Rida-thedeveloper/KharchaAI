@@ -22,11 +22,13 @@ import type {
   ReceiptUploadResponse,
 } from '../types/api';
 import { FONT } from '../theme/fonts';
+import { pick, type AppLanguage } from '../utils/format';
 
 interface ScanScreenProps {
   onConfirmReceipt: (uploadId: string, request: ReceiptConfirmationRequest) => Promise<void>;
   onOpenVoice: () => void;
   onOpenManualEntry?: () => void;
+  language?: AppLanguage;
 }
 
 const CATEGORIES: ExpenseCategory[] = [
@@ -142,8 +144,9 @@ function safeErrorMessage(error: unknown, fallback: string): string {
   return fallback;
 }
 
-export const ScanScreen: React.FC<ScanScreenProps> = ({ onConfirmReceipt, onOpenVoice, onOpenManualEntry }) => {
+export const ScanScreen: React.FC<ScanScreenProps> = ({ onConfirmReceipt, onOpenVoice, onOpenManualEntry, language = 'roman_urdu' }) => {
   const { colors, gradients, isDark } = useTheme();
+  const L = (roman: string, english: string, urdu: string) => pick(language, roman, english, urdu);
   // The viewfinder follows the theme: a camera-like dark panel at night, a light card by day.
   const vf = isDark
     ? { bg: ['#15132E', '#0B0A1A'] as [string, string], border: 'transparent', title: '#FFFFFF', hint: 'rgba(255,255,255,0.65)', muted: 'rgba(255,255,255,0.7)', haloBg: 'rgba(139,108,255,0.25)', haloBorder: 'rgba(255,255,255,0.18)', haloIcon: '#FFFFFF', imageBg: 'rgba(255,255,255,0.04)', outlineBorder: 'rgba(255,255,255,0.25)', outlineText: '#FFFFFF', accent: '#2EE6A6', bracket: '#8B6CFF', tag: '#B6A4FF' }
@@ -367,16 +370,17 @@ export const ScanScreen: React.FC<ScanScreenProps> = ({ onConfirmReceipt, onOpen
 
   const stage: 0 | 1 | 2 | 3 = draft ? 3 : busy === 'extract' ? 2 : busy === 'upload' ? 1 : asset ? 1 : 0;
   const STEPS = [
-    { icon: 'image' as const, label: 'Photo' },
-    { icon: 'cloud-upload' as const, label: 'Upload' },
-    { icon: 'sparkles' as const, label: 'AI Read' },
-    { icon: 'checkmark-done' as const, label: 'Review' },
+    { icon: 'image' as const, label: L('Photo', 'Photo', 'تصویر') },
+    { icon: 'cloud-upload' as const, label: L('Upload', 'Upload', 'اپلوڈ') },
+    { icon: 'sparkles' as const, label: L('AI Read', 'AI Read', 'اے آئی') },
+    { icon: 'checkmark-done' as const, label: L('Jaiza', 'Review', 'جائزہ') },
   ];
   const scanning = busy === 'upload' || busy === 'extract';
   const categoryMeta = getCategoryMeta(category);
 
   return (
     <ScrollView
+      style={{ flex: 1 }}
       showsVerticalScrollIndicator={false}
       contentContainerStyle={styles.scroll}
       keyboardShouldPersistTaps="handled"
@@ -386,16 +390,16 @@ export const ScanScreen: React.FC<ScanScreenProps> = ({ onConfirmReceipt, onOpen
         <View style={[styles.segment, { backgroundColor: colors.surface, borderColor: colors.border }]}>
           <PressableScale onPress={onOpenManualEntry ?? onOpenVoice} style={styles.segmentTab} accessibilityRole="button">
             <Ionicons name="create" size={14} color={colors.textSecondary} />
-            <Text style={[styles.segmentText, { color: colors.textSecondary }]}>Manual</Text>
+            <Text style={[styles.segmentText, { color: colors.textSecondary }]}>{L('Likh kar', 'Manual', 'لکھ کر')}</Text>
           </PressableScale>
           <View style={[styles.segmentTab, styles.segmentActive, shadow(gradients.brand[0], 8, 0.35)]}>
             <LinearGradient colors={gradients.brand} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, { borderRadius: RADIUS.full }]} />
             <Ionicons name="scan" size={14} color="#FFFFFF" />
-            <Text style={[styles.segmentText, { color: '#FFFFFF' }]}>AI Scanner</Text>
+            <Text style={[styles.segmentText, { color: '#FFFFFF' }]}>{L('AI Scanner', 'AI Scanner', 'اے آئی اسکینر')}</Text>
           </View>
           <PressableScale onPress={onOpenVoice} style={styles.segmentTab} accessibilityRole="button">
             <Ionicons name="mic" size={14} color={colors.textSecondary} />
-            <Text style={[styles.segmentText, { color: colors.textSecondary }]}>Voice</Text>
+            <Text style={[styles.segmentText, { color: colors.textSecondary }]}>{L('Awaaz', 'Voice', 'آواز')}</Text>
           </PressableScale>
         </View>
       </FadeIn>
@@ -492,17 +496,17 @@ export const ScanScreen: React.FC<ScanScreenProps> = ({ onConfirmReceipt, onOpen
           ) : (
             <View style={styles.vfEmpty}>
               <ScanLine height={300} color={vf.bracket} active />
-              <Tag label="AI SCANNER READY" color={vf.accent} icon="radio-button-on" />
+              <Tag label={L('AI SCANNER TAYYAR', 'AI SCANNER READY', 'اے آئی اسکینر تیار ہے')} color={vf.accent} icon="radio-button-on" />
               <Float distance={8} style={{ marginVertical: SPACING.lg }}>
                 <View style={[styles.cameraHalo, { backgroundColor: vf.haloBg, borderColor: vf.haloBorder }]}>
                   <Ionicons name="receipt" size={44} color={vf.haloIcon} />
                 </View>
               </Float>
-              <Text style={[styles.vfTitle, { color: vf.title }]}>Receipt ki photo lein</Text>
-              <Text style={[styles.vfHint, { color: vf.hint }]}>Rashan, petrol, bijli, gas — koi bhi Pakistani bill ya kachi parchi</Text>
+              <Text style={[styles.vfTitle, { color: vf.title }]}>{L('Receipt ki photo lein', 'Snap your receipt', 'رسید کی تصویر لیں')}</Text>
+              <Text style={[styles.vfHint, { color: vf.hint }]}>{L('Rashan, petrol, bijli, gas — koi bhi Pakistani bill ya kachi parchi', 'Groceries, fuel, utility bills — any receipt', 'راشن، پٹرول، بجلی یا گیس کا کوئی بھی بل')}</Text>
               <View style={styles.vfButtons}>
                 <GradientButton
-                  label="Camera"
+                  label={L('Camera', 'Camera', 'کیمرہ')}
                   icon="camera"
                   gradient={gradients.mint}
                   textStyle={{ color: '#062A1E' }}
@@ -511,7 +515,7 @@ export const ScanScreen: React.FC<ScanScreenProps> = ({ onConfirmReceipt, onOpen
                   style={{ flex: 1 }}
                 />
                 <GradientButton
-                  label="Gallery"
+                  label={L('Gallery', 'Gallery', 'گیلری')}
                   icon="images"
                   variant="outline"
                   textStyle={{ color: vf.outlineText }}
@@ -541,10 +545,10 @@ export const ScanScreen: React.FC<ScanScreenProps> = ({ onConfirmReceipt, onOpen
             <View style={styles.reviewHead}>
               <IconBadge icon={categoryMeta.icon} gradient={categoryMeta.gradient} size={48} />
               <View style={{ flex: 1 }}>
-                <Text style={[styles.reviewKicker, { color: colors.textTertiary }]}>EXTRACTED TOTAL</Text>
+                <Text style={[styles.reviewKicker, { color: colors.textTertiary }]}>{L('KUL RAQAM', 'EXTRACTED TOTAL', 'کل رقم')}</Text>
                 <Text style={[styles.reviewTotal, NUMERIC, { color: colors.text }]}>Rs {draft.total}</Text>
               </View>
-              <Tag label="AUTO-FILLED" color={colors.mint} icon="sparkles" />
+              <Tag label={L('KHUD BHAR GAYA', 'AUTO-FILLED', 'خودکار اندراج')} color={colors.mint} icon="sparkles" />
             </View>
 
             {notice && (
@@ -553,21 +557,21 @@ export const ScanScreen: React.FC<ScanScreenProps> = ({ onConfirmReceipt, onOpen
               </View>
             )}
 
-            <TextField label="Dukan / Merchant" icon="storefront" value={draft.merchant} onChangeText={(value) => updateDraft('merchant', value)} placeholder="Store name" />
+            <TextField label={L('Dukan / Merchant', 'Store / Merchant', 'دکان / ادارہ')} icon="storefront" value={draft.merchant} onChangeText={(value) => updateDraft('merchant', value)} placeholder={L('Dukan ka naam', 'Store name', 'دکان کا نام')} />
             <View style={styles.twoFields}>
-              <TextField label="Date" icon="calendar" value={draft.date} onChangeText={(value) => updateDraft('date', value)} placeholder="YYYY-MM-DD" containerStyle={{ flex: 1.3 }} />
-              <TextField label="Currency" value={draft.currency} onChangeText={(value) => updateDraft('currency', value)} placeholder="PKR" containerStyle={{ flex: 1 }} />
+              <TextField label={L('Tareekh', 'Date', 'تاریخ')} icon="calendar" value={draft.date} onChangeText={(value) => updateDraft('date', value)} placeholder="YYYY-MM-DD" containerStyle={{ flex: 1.3 }} />
+              <TextField label={L('Currency', 'Currency', 'کرنسی')} value={draft.currency} onChangeText={(value) => updateDraft('currency', value)} placeholder="PKR" containerStyle={{ flex: 1 }} />
             </View>
 
-            <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>Category</Text>
+            <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>{L('Category', 'Category', 'زمرہ')}</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
               {CATEGORIES.map((value) => {
                 const meta = getCategoryMeta(value);
-                return <Chip key={value} label={meta.label} icon={meta.icon} color={meta.color} selected={category === value} onPress={() => setCategory(value)} />;
+                return <Chip key={value} label={L(meta.roman, meta.label, meta.urdu)} icon={meta.icon} color={meta.color} selected={category === value} onPress={() => setCategory(value)} />;
               })}
             </ScrollView>
 
-            <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>Payment</Text>
+            <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>{L('Adaigi ka tareeqa', 'Payment', 'ادائیگی کا طریقہ')}</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
               {PAYMENT_METHODS.map((value) => (
                 <Chip key={value} label={value} icon={PAYMENT_ICONS[value]} selected={paymentMethod === value} onPress={() => setPaymentMethod(value)} />
@@ -575,13 +579,13 @@ export const ScanScreen: React.FC<ScanScreenProps> = ({ onConfirmReceipt, onOpen
             </ScrollView>
 
             <View style={[styles.itemsHeader, { borderTopColor: colors.border }]}>
-              <Text style={[styles.itemsTitle, { color: colors.text }]}>Items ({draft.items.length})</Text>
+              <Text style={[styles.itemsTitle, { color: colors.text }]}>{L('Ashya', 'Items', 'اشیاء')} ({draft.items.length})</Text>
               <PressableScale
                 onPress={() => setDraft((current) => current ? { ...current, items: [...current.items, { name: '', quantity: '1', unit: 'item', unitPrice: '0', lineTotal: '0' }] } : current)}
                 style={[styles.addLine, { backgroundColor: colors.primarySoft }]}
               >
                 <Ionicons name="add" size={14} color={colors.primaryText} />
-                <Text style={[styles.addLineText, { color: colors.primaryText }]}>Add line</Text>
+                <Text style={[styles.addLineText, { color: colors.primaryText }]}>{L('Line add karein', 'Add line', 'شامل کریں')}</Text>
               </PressableScale>
             </View>
 
@@ -619,7 +623,7 @@ export const ScanScreen: React.FC<ScanScreenProps> = ({ onConfirmReceipt, onOpen
             ))}
 
             <GradientButton
-              label="Khaate mein save karein"
+              label={L('Khaate mein save karein', 'Save to expenses', 'کھاتے میں محفوظ کریں')}
               icon="lock-closed"
               gradient={gradients.mint}
               textStyle={{ color: '#062A1E' }}
@@ -641,8 +645,8 @@ export const ScanScreen: React.FC<ScanScreenProps> = ({ onConfirmReceipt, onOpen
               <View style={styles.voiceHead}>
                 <IconBadge icon="mic" gradient={gradients.mint} color="#062A1E" size={40} />
                 <View style={{ flex: 1 }}>
-                  <Text style={[styles.voiceTitle, { color: colors.text }]}>Receipt nahi hai? Bol dein!</Text>
-                  <Text style={[styles.voiceSub, { color: colors.textSecondary }]}>“Imtiaz se 850 ka rashan liya”</Text>
+                  <Text style={[styles.voiceTitle, { color: colors.text }]}>{L('Receipt nahi hai? Bol dein!', 'No receipt? Speak instead!', 'رسید نہیں ہے؟ بول کر لکھوائیں!')}</Text>
+                  <Text style={[styles.voiceSub, { color: colors.textSecondary }]}>{L('“Imtiaz se 850 ka rashan liya”', '“Spent 850 on groceries at Imtiaz”', '“امتیاز سے ۸۵۰ کا راشن لیا”')}</Text>
                 </View>
                 <Ionicons name="arrow-forward-circle" size={26} color={colors.mint} />
               </View>

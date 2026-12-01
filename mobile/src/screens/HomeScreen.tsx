@@ -56,13 +56,16 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
   const segments: DonutSegment[] = useMemo(() => {
     if (!summary?.category_breakdown) return [];
-    return Object.entries(summary.category_breakdown).map(([category, detail]) => ({
-      label: getCategoryMeta(category).label,
-      amount: detail.amount_pkr,
-      percentage: summary.total_expense_pkr > 0 ? (detail.amount_pkr / summary.total_expense_pkr) * 100 : 0,
-      color: getCategoryMeta(category).color,
-    }));
-  }, [summary]);
+    return Object.entries(summary.category_breakdown).map(([category, detail]) => {
+      const meta = getCategoryMeta(category);
+      return {
+        label: pick(language, meta.roman, meta.label, meta.urdu),
+        amount: detail.amount_pkr,
+        percentage: summary.total_expense_pkr > 0 ? (detail.amount_pkr / summary.total_expense_pkr) * 100 : 0,
+        color: meta.color,
+      };
+    });
+  }, [summary, language]);
 
   const todayTotal = useMemo(() => {
     const today = startOfDay(new Date()).getTime();
@@ -111,6 +114,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
   return (
     <ScrollView
+      style={{ flex: 1 }}
       showsVerticalScrollIndicator={false}
       contentContainerStyle={styles.scroll}
       refreshControl={<RefreshControl refreshing={false} onRefresh={onRetry} tintColor={colors.primary} colors={[colors.primary]} />}
@@ -135,8 +139,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       {/* Quick actions */}
       <SectionHeader title={L('Kya karna hai?', 'Quick actions', 'فوری کام')} />
       <FadeIn delay={120} style={[styles.actions, styles.hPad]}>
-        <ActionTile title={L('Bol kar likho', 'Voice entry', 'بول کر لکھیں')} urduSubtitle={L('Urdu mein boliye', 'Speak in Urdu', 'اردو میں بولیں')} icon="mic" gradient={gradients.mint} badge="AI" onPress={onOpenVoice} />
-        <ActionTile title={L('Bill scan', 'Scan bill', 'بل اسکین')} urduSubtitle={L('Receipt ki photo', 'Snap a receipt', 'رسید کی تصویر')} icon="scan" gradient={gradients.brand} badge="AI" onPress={onOpenScan} />
+        <ActionTile title={L('Bol kar likho', 'Voice entry', 'بول کر لکھیں')} urduSubtitle={L('Urdu mein boliye', 'Speak in Urdu', 'اردو میں بولیں')} icon="mic" gradient={gradients.mint} badge={L('AI', 'AI', 'اے آئی')} onPress={onOpenVoice} />
+        <ActionTile title={L('Bill scan', 'Scan bill', 'بل اسکین')} urduSubtitle={L('Receipt ki photo', 'Snap a receipt', 'رسید کی تصویر')} icon="scan" gradient={gradients.brand} badge={L('AI', 'AI', 'اے آئی')} onPress={onOpenScan} />
         <ActionTile title={L('Rashan list', 'Grocery plan', 'راشن پلان')} urduSubtitle={L('Sauda plan karein', 'Plan the pantry', 'سودا پلان')} icon="basket" gradient={gradients.saffron} onPress={onOpenGrocery} />
       </FadeIn>
 
@@ -228,7 +232,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               </View>
             </View>
           ) : segments.length > 0 ? (
-            <DonutChart segments={segments} totalAmount={summary?.total_expense_pkr} size={148} strokeWidth={18} centerLabel={L('Kul', 'Total', 'کل')} />
+            <DonutChart segments={segments} totalAmount={summary?.total_expense_pkr} size={148} strokeWidth={18} centerLabel={L('Kul', 'Total', 'کل')} language={language} />
           ) : (
             <EmptyState
               compact
@@ -362,7 +366,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </Card>
         )}
         {transactions.slice(0, 5).map((tx, index) => (
-          <TransactionRow key={tx.id} transaction={tx} index={index} />
+          <TransactionRow key={tx.id} transaction={tx} index={index} language={language} />
         ))}
       </View>
     </ScrollView>

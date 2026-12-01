@@ -116,6 +116,25 @@ if (fs.existsSync(indexPath)) {
       * {
         -webkit-font-smoothing: antialiased;
         -moz-osx-font-smoothing: grayscale;
+        box-sizing: border-box;
+      }
+      html, body {
+        height: 100%;
+        height: 100dvh;
+        width: 100%;
+        max-width: 100%;
+        overflow: hidden !important;
+        overscroll-behavior: none;
+        margin: 0;
+        padding: 0;
+      }
+      #root {
+        display: flex;
+        height: 100%;
+        width: 100%;
+        max-width: 100%;
+        overflow: hidden;
+        flex: 1;
       }
       body, #root, button, input, select, textarea {
         font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;

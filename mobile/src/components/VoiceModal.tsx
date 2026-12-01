@@ -10,6 +10,7 @@ import { Chip, GradientButton, IconBadge, Sheet, Tag, TextField } from '../ui';
 import { ApiError, apiClient } from '../services/apiClient';
 import type { ExpenseCategory, VoiceExpenseParseResponse } from '../types/api';
 import { FONT } from '../theme/fonts';
+import { pick, type AppLanguage } from '../utils/format';
 
 // expo-audio powers recording on Android / iOS. The browser build uses MediaRecorder.
 let AudioModule: any;
@@ -43,6 +44,7 @@ interface VoiceModalProps {
     expense: VoiceExpenseSaveInput,
     options?: { silent?: boolean; batchCount?: number },
   ) => Promise<void>;
+  language?: AppLanguage;
 }
 
 const CATEGORIES: ExpenseCategory[] = [
@@ -50,13 +52,29 @@ const CATEGORIES: ExpenseCategory[] = [
   'Education', 'Healthcare', 'Home Maintenance', 'Entertainment', 'Other',
 ];
 
-const SAMPLE_VOICE_PROMPTS = [
-  'Mainay 500 ka petrol dalwaya',
-  '2000 ki bijli ka bill bhara',
-  '1200 ka rashan khareeda',
-  'Chai aur samose 180 ke',
-  'D-Watson se 850 ki dawai li',
-];
+const SAMPLE_VOICE_PROMPTS_BY_LANG: Record<AppLanguage, string[]> = {
+  roman_urdu: [
+    'Mainay 500 ka petrol dalwaya',
+    '2000 ki bijli ka bill bhara',
+    '1200 ka rashan khareeda',
+    'Chai aur samose 180 ke',
+    '850 ki dawai li',
+  ],
+  english: [
+    'Filled petrol for 500',
+    'Paid electricity bill 2000',
+    'Bought groceries for 1200',
+    'Tea and snacks 180',
+    'Bought medicine for 850',
+  ],
+  urdu: [
+    'میں نے ۵۰۰ کا پٹرول ڈلوایا',
+    '۲۰۰۰ کا بجلی کا بل بھرا',
+    '۱۲۰۰ کا راشن خریدا',
+    'چائے اور سموسے ۱۸۰ کے',
+    '۸۵۰ کی دوا لی',
+  ],
+};
 
 const safeMessage = (error: unknown) => {
   if (error instanceof ApiError) {
@@ -77,8 +95,9 @@ const safeMessage = (error: unknown) => {
 
 const formatTimer = (seconds: number) => `0:${String(seconds).padStart(2, '0')}`;
 
-export const VoiceModal: React.FC<VoiceModalProps> = ({ visible, onClose, onAddTransaction }) => {
+export const VoiceModal: React.FC<VoiceModalProps> = ({ visible, onClose, onAddTransaction, language = 'roman_urdu' }) => {
   const { colors, gradients } = useTheme();
+  const L = (roman: string, english: string, urdu: string) => pick(language, roman, english, urdu);
   const [state, setState] = useState<'idle' | 'recording' | 'processing' | 'saving'>('idle');
   const [draft, setDraft] = useState<VoiceExpenseParseResponse | null>(null);
   const [title, setTitle] = useState('');
@@ -382,8 +401,8 @@ export const VoiceModal: React.FC<VoiceModalProps> = ({ visible, onClose, onAddT
       visible={visible}
       onClose={close}
       dismissable={!processing && state !== 'saving'}
-      title="Bol Kar Likhein"
-      subtitle="Urdu, Roman Urdu ya English — AI samajh lega"
+      title={L('Bol Kar Likhein', 'Voice Entry', 'بول کر لکھیں')}
+      subtitle={L('Urdu, Roman Urdu ya English — AI samajh lega', 'Speak in Urdu, Roman Urdu or English', 'اردو، رومن اردو یا انگریزی — اے آئی سمجھ لے گا')}
       icon={<IconBadge icon="mic" gradient={gradients.mint} size={42} color="#062A1E" />}
     >
       {/* Mic orb */}
@@ -415,25 +434,27 @@ export const VoiceModal: React.FC<VoiceModalProps> = ({ visible, onClose, onAddT
 
         <Text style={[styles.status, { color: colors.text }]}>
           {recording
-            ? `Sun raha hoon… ${formatTimer(secondsRecorded)} / ${formatTimer(MAX_SECONDS)}`
+            ? `${L('Sun raha hoon…', 'Listening…', 'سن رہا ہوں…')} ${formatTimer(secondsRecorded)} / ${formatTimer(MAX_SECONDS)}`
             : processing
-            ? 'AI samajh raha hai…'
+            ? L('AI samajh raha hai…', 'AI is processing…', 'اے آئی سمجھ رہا ہے…')
             : state === 'saving'
-            ? 'Save ho raha hai…'
-            : 'Mic dabayein aur boliye'}
+            ? L('Save ho raha hai…', 'Saving…', 'محفوظ ہو رہا ہے…')
+            : L('Mic dabayein aur boliye', 'Tap the mic and speak', 'مائیک دبائیں اور بولیں')}
         </Text>
         <Text style={[styles.statusSub, { color: colors.textTertiary }]}>
-          {recording ? 'Rokne ke liye dobara tap karein' : 'Jaise: "Mainay 500 ka petrol dalwaya"'}
+          {recording
+            ? L('Rokne ke liye dobara tap karein', 'Tap again to stop', 'روکنے کے لیے دوبارہ دبائیں')
+            : L('Jaise: "Mainay 500 ka petrol dalwaya"', 'e.g. "Filled petrol for 500"', 'مثلاً: "میں نے ۵۰۰ کا پٹرول ڈلوایا"')}
         </Text>
       </View>
 
       {/* Type instead */}
-      <Text style={[styles.label, { color: colors.textSecondary }]}>Ya likh kar batayein</Text>
+      <Text style={[styles.label, { color: colors.textSecondary }]}>{L('Ya likh kar batayein', 'Or type your expense', 'یا لکھ کر بتائیں')}</Text>
       <View style={styles.inputRow}>
         <TextField
           value={voiceText}
           onChangeText={setVoiceText}
-          placeholder="Roman Urdu / English…"
+          placeholder={L('Roman Urdu / English…', 'Type here…', 'یہاں لکھیں…')}
           icon="chatbubble-ellipses"
           editable={!processing && state !== 'saving'}
           onSubmitEditing={() => void handleProcessText()}
@@ -453,7 +474,7 @@ export const VoiceModal: React.FC<VoiceModalProps> = ({ visible, onClose, onAddT
       </View>
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.samples}>
-        {SAMPLE_VOICE_PROMPTS.map((sample) => (
+        {SAMPLE_VOICE_PROMPTS_BY_LANG[language].map((sample) => (
           <Chip
             key={sample}
             label={sample}
@@ -484,7 +505,9 @@ export const VoiceModal: React.FC<VoiceModalProps> = ({ visible, onClose, onAddT
             <View style={styles.resultHeader}>
               <IconBadge icon="checkmark-done" gradient={gradients.mint} size={34} color="#062A1E" />
               <Text style={[styles.resultTitle, { color: colors.text }]}>
-                {multiExpenses.length > 1 ? `AI ne ${multiExpenses.length} kharchay pakar liye!` : 'AI ne kharcha pakar liya!'}
+                {multiExpenses.length > 1
+                  ? L(`AI ne ${multiExpenses.length} kharchay pakar liye!`, `AI detected ${multiExpenses.length} expenses!`, `اے آئی نے ${multiExpenses.length} اخراجات شناخت کر لیے!`)
+                  : L('AI ne kharcha pakar liya!', 'Expense detected!', 'اے آئی نے خرچہ شناخت کر لیا!')}
               </Text>
               <Tag label={`${Math.round(draft.confidence * 100)}%`} color={colors.mint} icon="pulse" />
             </View>
@@ -503,13 +526,13 @@ export const VoiceModal: React.FC<VoiceModalProps> = ({ visible, onClose, onAddT
                   <View key={idx} style={[styles.multiRow, { borderColor: colors.border }]}>
                     <View style={styles.multiHead}>
                       <IconBadge icon={m.icon} gradient={m.gradient} size={26} />
-                      <Text style={[styles.multiCat, { color: m.color }]}>#{idx + 1} · {m.label}</Text>
+                      <Text style={[styles.multiCat, { color: m.color }]}>#{idx + 1} · {L(m.roman, m.label, m.urdu)}</Text>
                     </View>
                     <View style={styles.row}>
                       <TextField
                         value={exp.title}
                         onChangeText={(v) => setMultiExpenses((prev) => prev.map((e, i) => (i === idx ? { ...e, title: v } : e)))}
-                        placeholder="Cheez ka naam"
+                        placeholder={L('Cheez ka naam', 'Item name', 'چیز کا نام')}
                         containerStyle={{ flex: 1.4 }}
                       />
                       <TextField
@@ -527,17 +550,17 @@ export const VoiceModal: React.FC<VoiceModalProps> = ({ visible, onClose, onAddT
             ) : (
               <>
                 <View style={styles.row}>
-                  <TextField label="Cheez" icon="pricetag" value={title} onChangeText={setTitle} placeholder="Petrol, Biryani…" containerStyle={{ flex: 1.3 }} />
-                  <TextField label="Amount" prefix="Rs" value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder="500" containerStyle={{ flex: 1 }} />
+                  <TextField label={L('Cheez', 'Item', 'تفصیل')} icon="pricetag" value={title} onChangeText={setTitle} placeholder={L('Petrol, Biryani…', 'Petrol, Groceries…', 'پٹرول، راشن…')} containerStyle={{ flex: 1.3 }} />
+                  <TextField label={L('Raqam', 'Amount', 'رقم')} prefix="Rs" value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder="500" containerStyle={{ flex: 1 }} />
                 </View>
-                <Text style={[styles.label, { color: colors.textSecondary }]}>Category (auto)</Text>
+                <Text style={[styles.label, { color: colors.textSecondary }]}>{L('Category', 'Category', 'زمرہ')}</Text>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.samples}>
                   {CATEGORIES.map((item) => {
                     const m = getCategoryMeta(item);
-                    return <Chip key={item} label={m.label} icon={m.icon} color={m.color} selected={category === item} onPress={() => setCategory(item)} />;
+                    return <Chip key={item} label={L(m.roman, m.label, m.urdu)} icon={m.icon} color={m.color} selected={category === item} onPress={() => setCategory(item)} />;
                   })}
                 </ScrollView>
-                <TextField label="Dukan (optional)" icon="storefront" value={merchant} onChangeText={setMerchant} placeholder="Shell, D-Watson, Naheed" />
+                <TextField label={L('Dukan (optional)', 'Store (optional)', 'دکان (اختیاری)')} icon="storefront" value={merchant} onChangeText={setMerchant} placeholder={L('Shell, D-Watson, Naheed', 'Store name', 'دکان کا نام')} />
               </>
             )}
 
@@ -545,10 +568,10 @@ export const VoiceModal: React.FC<VoiceModalProps> = ({ visible, onClose, onAddT
               <GradientButton
                 label={
                   state === 'saving'
-                    ? 'Saving…'
+                    ? L('Save ho raha hai…', 'Saving…', 'محفوظ ہو رہا ہے…')
                     : multiExpenses.length > 1
-                    ? `Sab ${multiExpenses.length} Save Karein`
-                    : `Save · Rs ${amount || '0'}`
+                    ? L(`Sab ${multiExpenses.length} Save Karein`, `Save all ${multiExpenses.length}`, `تمام ${multiExpenses.length} محفوظ کریں`)
+                    : `${L('Save', 'Save', 'محفوظ کریں')} · Rs ${amount || '0'}`
                 }
                 icon="checkmark-circle"
                 gradient={multiExpenses.length > 1 ? gradients.brand : (meta.gradient as [string, string])}

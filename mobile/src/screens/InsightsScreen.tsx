@@ -25,21 +25,47 @@ type ReportLanguage = 'english' | 'roman_urdu' | 'urdu';
 
 const PROMPTS: Record<ReportLanguage, string> = {
   english: 'Review my current household spending, monthly category breakdown, budget status, and historical spending anomalies. Use the available financial tools before answering. Give a concise evidence-based audit and practical recommendations only when supported by my records. Clearly state if there is no budget or insufficient history. Do not infer national inflation or shop overcharging from household price changes.',
-  roman_urdu: 'Mere ghar ke is mahine ke kharchay, category wise tafseel, budget status aur purane kharchon ke anomalies ka jaiza lein. Jawab se pehle available financial tools istemal karein. Sirf mere records ki bunyaad par mukhtasar audit aur munasib mashware dein. Budget ya kafi purana data na ho to wazeh batayein. Ghar ke daamon ki tabdeeli ko national inflation ya dukandar ki overcharging ka saboot na samjhein.',
-  urdu: 'میرے گھر کے اس ماہ کے اخراجات، زمرہ وار تفصیل، بجٹ کی صورتحال اور سابقہ اخراجات میں غیر معمولی تبدیلیوں کا جائزہ لیں۔ جواب دینے سے پہلے دستیاب مالیاتی ٹولز استعمال کریں۔ صرف میرے ریکارڈ کی بنیاد پر مختصر اور قابلِ عمل مشورہ دیں۔ بجٹ یا کافی سابقہ ریکارڈ نہ ہو تو واضح بتائیں۔ گھریلو قیمتوں کی تبدیلی کو قومی مہنگائی یا دکاندار کی زائد قیمت وصولی کا ثبوت نہ کہیں۔',
+  roman_urdu: 'Mere ghar ke is mahine ke kharchay, category wise tafseel, budget status aur purane kharchon ke anomalies ka jaiza lein. Jawab se pehle available financial tools istemal karein. ZARURI HIDAYAT: Apna poora jawab, tamam headings (jaise Khulasa, Aham Nataij, Budget ki Sehat, Anomalies, Mahana Mawazna), table headers aur har jumla SIRF Roman Urdu mein likhein — English headings ya English paragraphs bilkul mat likhein.',
+  urdu: 'میرے گھر کے اس ماہ کے اخراجات، زمرہ وار تفصیل، بجٹ کی صورتحال اور سابقہ اخراجات میں غیر معمولی تبدیلیوں کا جائزہ لیں۔ جواب دینے سے پہلے دستیاب مالیاتی ٹولز استعمال کریں۔ اہم ہدایت: اپنا مکمل جواب، تمام سرخیاں، ٹیبل ہیڈرز اور ہر جملہ صرف اور صرف خالص اردو رسم الخط (اردو) میں لکھیں۔ انگریزی الفاظ، انگریزی سرخیاں یا انگریزی جملے بالکل استعمال نہ کریں۔',
 };
 
-const TOOL_LABELS: Record<string, string> = {
-  get_monthly_summary: 'Monthly summary',
-  get_monthly_expense_summary: 'Monthly summary',
-  check_budget_status: 'Budget status',
-  get_budget_status: 'Budget status',
-  detect_anomalies: 'Historical anomaly checks',
-  detect_spending_anomalies: 'Historical anomaly checks',
-  compare_mom: 'Month-over-month comparison',
-  get_category_spending_trend: 'Category trends',
-  set_category_budget: 'Budget configuration',
-  flag_transaction: 'Flagged transaction',
+const TOOL_LABELS_BY_LANG: Record<ReportLanguage, Record<string, string>> = {
+  english: {
+    get_monthly_summary: 'Monthly summary',
+    get_monthly_expense_summary: 'Monthly summary',
+    check_budget_status: 'Budget status',
+    get_budget_status: 'Budget status',
+    detect_anomalies: 'Anomaly checks',
+    detect_spending_anomalies: 'Anomaly checks',
+    compare_mom: 'MoM comparison',
+    get_category_spending_trend: 'Category trends',
+    set_category_budget: 'Budget updated',
+    flag_transaction: 'Flagged item',
+  },
+  roman_urdu: {
+    get_monthly_summary: 'Mahana khulasa',
+    get_monthly_expense_summary: 'Mahana khulasa',
+    check_budget_status: 'Budget ki surat-e-haal',
+    get_budget_status: 'Budget ki surat-e-haal',
+    detect_anomalies: 'Anomalies jaanch',
+    detect_spending_anomalies: 'Anomalies jaanch',
+    compare_mom: 'Mahana mawazna',
+    get_category_spending_trend: 'Category rujhan',
+    set_category_budget: 'Budget update',
+    flag_transaction: 'Flagged kharcha',
+  },
+  urdu: {
+    get_monthly_summary: 'ماہانہ خلاصہ',
+    get_monthly_expense_summary: 'ماہانہ خلاصہ',
+    check_budget_status: 'بجٹ کی صورتحال',
+    get_budget_status: 'بجٹ کی صورتحال',
+    detect_anomalies: 'غیر معمولی اخراجات کی جانچ',
+    detect_spending_anomalies: 'غیر معمولی اخراجات کی جانچ',
+    compare_mom: 'ماہانہ موازنہ',
+    get_category_spending_trend: 'زمرے کا رجحان',
+    set_category_budget: 'بجٹ ترتیب',
+    flag_transaction: 'نشان زد خرچہ',
+  },
 };
 
 interface InsightsScreenProps {
@@ -79,7 +105,7 @@ const InlineBold: React.FC<{ text: string; color: string; strongColor: string }>
   );
 };
 
-const FormattedAuditorContent: React.FC<{ content: string }> = ({ content }) => {
+const FormattedAuditorContent: React.FC<{ content: string; language: ReportLanguage }> = ({ content, language }) => {
   const { colors } = useTheme();
   const blocks = useMemo(() => {
     const lines = content.split('\n');
@@ -122,7 +148,10 @@ const FormattedAuditorContent: React.FC<{ content: string }> = ({ content }) => 
         lower.includes('would you like') ||
         lower.includes('kya main') ||
         lower.includes('karna chahenge?') ||
-        lower.includes('bas batayein')
+        lower.includes('bas batayein') ||
+        line.includes('کیا میں') ||
+        line.includes('محفوظ کر دوں') ||
+        line.includes('چاہیں گے؟')
       ) {
         result.push({ type: 'cta', text: line });
       } else if (line.startsWith('- ') || line.startsWith('* ') || line.startsWith('• ')) {
@@ -194,7 +223,9 @@ const FormattedAuditorContent: React.FC<{ content: string }> = ({ content }) => 
             <View key={idx} style={[styles.ctaBox, { backgroundColor: colors.saffronSoft, borderColor: `${colors.saffron}55` }]}>
               <View style={styles.ctaHeader}>
                 <Ionicons name="help-circle" size={14} color={colors.saffron} />
-                <Text style={[styles.ctaBadge, { color: colors.saffron }]}>AUDITOR KA SAWAL</Text>
+                <Text style={[styles.ctaBadge, { color: colors.saffron }]}>
+                  {pick(language, 'AUDITOR KA SAWAL', 'AUDITOR QUESTION', 'آڈیٹر کا سوال')}
+                </Text>
               </View>
               <InlineBold text={b.text} color={colors.text} strongColor={colors.text} />
             </View>
@@ -224,7 +255,7 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
   useEffect(() => {
     setLanguage(appLanguage);
   }, [appLanguage]);
-  const L = (roman: string, english: string, urdu: string) => pick(appLanguage, roman, english, urdu);
+  const L = (roman: string, english: string, urdu: string) => pick(language, roman, english, urdu);
   const [comparisonPeriod, setComparisonPeriod] = useState<'week' | 'month'>('week');
   const [anomalyReport, setAnomalyReport] = useState<AnomalyReport | null>(null);
   const [anomaliesLoading, setAnomaliesLoading] = useState(true);
@@ -302,7 +333,8 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
 
   const executeQuery = async (
     promptText: string,
-    history: Array<{ role: string; content: string }>
+    history: Array<{ role: string; content: string }>,
+    displayLabel?: string,
   ) => {
     if (agentLoading) return;
     setAgentLoading(true);
@@ -311,19 +343,36 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
     const userMsgId = `user-${Date.now()}`;
     setChatMessages((prev) => [
       ...prev,
-      { id: userMsgId, role: 'user', content: promptText },
+      { id: userMsgId, role: 'user', content: displayLabel ?? promptText },
     ]);
+
+    const langDirective =
+      language === 'urdu'
+        ? '\n[سخت ہدایت: پورا جواب صرف خالص اردو رسم الخط میں لکھیں۔ انگریزی الفاظ یا سرخیاں ہرگز استعمال نہ کریں۔]'
+        : language === 'roman_urdu'
+        ? '\n[Strict: Write your entire response and all headings strictly in Roman Urdu. Do not write English headings or English paragraphs.]'
+        : '';
+    const promptWithLang = langDirective && !promptText.includes('ZARURI HIDAYAT') && !promptText.includes('اہم ہدایت')
+      ? `${promptText.slice(0, 990 - langDirective.length)}${langDirective}`
+      : promptText.slice(0, 1000);
 
     try {
       const request: AgentQueryRequest = {
-        prompt: promptText,
+        prompt: promptWithLang,
         conversation_history: history,
       };
       const response = await apiClient.post<AgentQueryResponse, AgentQueryRequest>('agent/query', request, {
         timeoutMs: 90_000,
       });
       if (response.status !== 'success') {
-        setAgentError(response.answer || 'The financial auditor could not complete this review. Try again.');
+        setAgentError(
+          response.answer ||
+            L(
+              'Financial auditor abhi jaiza mukammal nahi kar saka. Dobara koshish karein.',
+              'The financial auditor could not complete this review. Try again.',
+              'مالی آڈیٹر ابھی جائزہ مکمل نہیں کر سکا۔ دوبارہ کوشش کریں۔',
+            ),
+        );
       } else {
         setAgentResponse(response);
         setChatMessages((prev) => [
@@ -342,7 +391,15 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
         void loadAnomalies();
       }
     } catch (error) {
-      setAgentError(error instanceof ApiError ? error.message : 'The financial auditor is unavailable. Try again.');
+      setAgentError(
+        error instanceof ApiError
+          ? error.message
+          : L(
+              'Financial auditor abhi dastiyab nahi. Dobara koshish karein.',
+              'The financial auditor is unavailable. Try again.',
+              'مالی آڈیٹر ابھی دستیاب نہیں۔ دوبارہ کوشش کریں۔',
+            ),
+      );
     } finally {
       setAgentLoading(false);
     }
@@ -350,7 +407,12 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
 
   const requestAnalysis = async () => {
     setChatMessages([]);
-    await executeQuery(PROMPTS[language], []);
+    const userDisplay = L(
+      'Mere is mahine ke kharchay aur budget ka poora audit karein.',
+      'Review my monthly spending, budgets, and anomalies.',
+      'میرے اس ماہ کے اخراجات اور بجٹ کا مکمل آڈٹ کریں۔',
+    );
+    await executeQuery(PROMPTS[language], [], userDisplay);
   };
 
   const sendUserReply = async (textToSend: string) => {
@@ -361,12 +423,18 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
       role: m.role,
       content: m.content,
     }));
-    await executeQuery(trimmed, history);
+    await executeQuery(trimmed, history, trimmed);
   };
 
   // Real 7-day bars from expense dates (no placeholder values).
   const weeklyBarData: DayBarData[] = useMemo(() => {
-    const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const dayNames =
+      language === 'urdu'
+        ? ['اتوار', 'پیر', 'منگل', 'بدھ', 'جمعرات', 'جمعہ', 'ہفتہ']
+        : language === 'roman_urdu'
+        ? ['Itwar', 'Peer', 'Mangal', 'Budh', 'Jumerat', 'Juma', 'Hafta']
+        : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const urduMonths = ['جنوری', 'فروری', 'مارچ', 'اپریل', 'مئی', 'جون', 'جولائی', 'اگست', 'ستمبر', 'اکتوبر', 'نومبر', 'دسمبر'];
     const dailyTarget = budgetStatus && budgetStatus.total_budget_pkr > 0 ? Math.round(budgetStatus.total_budget_pkr / 30) : undefined;
     const today = startOfDay(new Date()).getTime();
     const days: DayBarData[] = [];
@@ -381,7 +449,10 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
         .reduce((sum, tx) => sum + tx.amount, 0);
       days.push({
         dayLabel: dayNames[date.getDay()],
-        subLabel: `${date.getDate()} ${date.toLocaleString('en-GB', { month: 'short' })}`,
+        subLabel:
+          language === 'urdu'
+            ? `${date.getDate()} ${urduMonths[date.getMonth()]}`
+            : `${date.getDate()} ${date.toLocaleString('en-GB', { month: 'short' })}`,
         expenseAmount: total,
         budgetAmount: dailyTarget,
         isToday: i === 0,
@@ -389,31 +460,60 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
     }
     return days;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [transactions, budgetStatus]);
+  }, [transactions, budgetStatus, language]);
 
   const donutSegments: DonutSegment[] = useMemo(() => {
     if (!summary?.category_breakdown) return [];
-    return Object.entries(summary.category_breakdown).map(([cat, detail]) => ({
-      label: getCategoryMeta(cat).label,
-      amount: detail.amount_pkr,
-      percentage: summary.total_expense_pkr > 0 ? (detail.amount_pkr / summary.total_expense_pkr) * 100 : 0,
-      color: getCategoryMeta(cat).color,
-    }));
-  }, [summary]);
+    return Object.entries(summary.category_breakdown).map(([cat, detail]) => {
+      const meta = getCategoryMeta(cat);
+      return {
+        label: pick(language, meta.roman, meta.label, meta.urdu),
+        amount: detail.amount_pkr,
+        percentage: summary.total_expense_pkr > 0 ? (detail.amount_pkr / summary.total_expense_pkr) * 100 : 0,
+        color: meta.color,
+      };
+    });
+  }, [summary, language]);
 
   const hasBudget = !!budgetStatus && budgetStatus.overall_status !== 'no_budget' && budgetStatus.overall_status !== 'zero_limit';
-  const statusLabel = budgetStatus?.overall_status.replaceAll('_', ' ');
+  const statusLabel = (() => {
+    const s = budgetStatus?.overall_status;
+    if (s === 'on_track') return L('Sab control mein', 'On track', 'بجٹ قابو میں ہے');
+    if (s === 'exceeded') return L('Budget se bahar', 'Exceeded', 'بجٹ سے تجاوز');
+    if (s === 'near_limit') return L('Hadd ke qareeb', 'Near limit', 'حد کے قریب');
+    if (s === 'pacing_fast') return L('Raftaar tez hai', 'Pacing fast', 'رفتار تیز ہے');
+    return s?.replaceAll('_', ' ') ?? '';
+  })();
   const healthColor =
     budgetStatus?.overall_status === 'exceeded' ? colors.coral : budgetStatus?.overall_status === 'near_limit' || budgetStatus?.overall_status === 'pacing_fast' ? colors.saffron : colors.mint;
 
   const comparison =
     comparisonPeriod === 'week'
-      ? { a: 'Is hafte', b: 'Pichle hafte', aVal: currentWeekTotal, bVal: prevWeekTotal, aCount: currentWeekTx.length, bCount: prevWeekTx.length, diff: weekDiff, pct: weekPercentChange }
-      : { a: 'Is mahine', b: 'Pichle mahine', aVal: currentMonthTotal, bVal: prevMonthTotal, aCount: currentMonthTx.length, bCount: prevMonthTx.length, diff: monthDiff, pct: monthPercentChange };
+      ? {
+          a: L('Is hafte', 'This week', 'اس ہفتے'),
+          b: L('Pichle hafte', 'Last week', 'گزشتہ ہفتے'),
+          aVal: currentWeekTotal,
+          bVal: prevWeekTotal,
+          aCount: currentWeekTx.length,
+          bCount: prevWeekTx.length,
+          diff: weekDiff,
+          pct: weekPercentChange,
+        }
+      : {
+          a: L('Is mahine', 'This month', 'اس ماہ'),
+          b: L('Pichle mahine', 'Last month', 'گزشتہ ماہ'),
+          aVal: currentMonthTotal,
+          bVal: prevMonthTotal,
+          aCount: currentMonthTx.length,
+          bCount: prevMonthTx.length,
+          diff: monthDiff,
+          pct: monthPercentChange,
+        };
   const compMax = Math.max(comparison.aVal, comparison.bVal, 1);
 
   return (
     <ScrollView
+      style={{ flex: 1 }}
       showsVerticalScrollIndicator={false}
       contentContainerStyle={styles.scroll}
       keyboardShouldPersistTaps="handled"
@@ -442,7 +542,7 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
                   <PulseRings size={8} color="#2EE6A6" rings={2} />
                   <View style={styles.liveDot} />
                 </View>
-                <Text style={styles.liveText}>AUDITOR AGENT LIVE</Text>
+                <Text style={styles.liveText}>{L('AUDITOR AGENT LIVE', 'AUDITOR AGENT LIVE', 'آڈیٹر ایجنٹ فعال')}</Text>
               </View>
               <PressableScale
                 onPress={() => {
@@ -495,7 +595,11 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
                   style={styles.heroCta}
                 >
                   {agentLoading ? <TypingDots color={gradients.hero[0]} /> : <Ionicons name="sparkles" size={18} color={gradients.hero[0]} />}
-                  <Text style={[styles.heroCtaText, { color: gradients.hero[0] }]}>{agentLoading ? 'Jaiza ho raha hai…' : 'Mera poora jaiza lo'}</Text>
+                  <Text style={[styles.heroCtaText, { color: gradients.hero[0] }]}>
+                    {agentLoading
+                      ? L('Jaiza ho raha hai…', 'Auditing records…', 'جائزہ جاری ہے…')
+                      : L('Mera poora jaiza lo', 'Run full AI audit', 'میرا مکمل جائزہ لیں')}
+                  </Text>
                 </PressableScale>
               </>
             )}
@@ -522,14 +626,14 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
                     <View style={[styles.botMini, { backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }]}>
                       <Ionicons name="hardware-chip" size={13} color={colors.primary} />
                     </View>
-                    <Text style={[styles.botName, { color: colors.text }]}>Financial Auditor</Text>
-                    <Tag label="GROUNDED" color={colors.mint} icon="shield-checkmark" />
+                    <Text style={[styles.botName, { color: colors.text }]}>{L('Financial Auditor', 'Financial Auditor', 'مالیاتی آڈیٹر')}</Text>
+                    <Tag label={L('TASDEEQ SHUDA', 'GROUNDED', 'مستند ریکارڈ')} color={colors.mint} icon="shield-checkmark" />
                   </View>
-                  <FormattedAuditorContent content={msg.content} />
+                  <FormattedAuditorContent content={msg.content} language={language} />
                   {msg.tools_used && msg.tools_used.length > 0 && (
                     <View style={styles.toolsRow}>
                       {[...new Set(msg.tools_used)].map((tool) => (
-                        <Tag key={tool} label={TOOL_LABELS[tool] ?? tool} color={colors.sky} icon="construct" />
+                        <Tag key={tool} label={TOOL_LABELS_BY_LANG[language][tool] ?? tool} color={colors.sky} icon="construct" />
                       ))}
                     </View>
                   )}
@@ -544,7 +648,9 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
                 <Breathe>
                   <Ionicons name="hardware-chip" size={17} color={colors.primary} />
                 </Breathe>
-                <Text style={[styles.thinkingText, { color: colors.textSecondary }]}>Auditor tools chala raha hai</Text>
+                <Text style={[styles.thinkingText, { color: colors.textSecondary }]}>
+                  {L('Auditor tools chala raha hai', 'Auditor is analyzing records', 'آڈیٹر ریکارڈ کی جانچ کر رہا ہے')}
+                </Text>
                 <TypingDots color={colors.primary} />
               </View>
             </FadeIn>
@@ -555,59 +661,59 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
             const lastAssistantMsg = [...chatMessages].reverse().find((m) => m.role === 'assistant')?.content.toLowerCase() || '';
             let options: Array<{ label: string; text: string; icon: any; color: string }> = [];
 
-            if (lastAssistantMsg.includes('budget') || lastAssistantMsg.includes('change') || lastAssistantMsg.includes('tabdeeli') || lastAssistantMsg.includes('set kar')) {
+            if (lastAssistantMsg.includes('budget') || lastAssistantMsg.includes('change') || lastAssistantMsg.includes('tabdeeli') || lastAssistantMsg.includes('set kar') || lastAssistantMsg.includes('بجٹ') || lastAssistantMsg.includes('سیٹ')) {
               options = [
                 {
                   label: L('Haan, yeh budget set karein', 'Yes, update this budget', 'ہاں، یہ بجٹ سیٹ کریں'),
-                  text: 'Haan, yeh budget update kar dein.',
+                  text: L('Haan, yeh budget update kar dein.', 'Yes, please update this budget.', 'ہاں، یہ بجٹ سیٹ کر دیں۔'),
                   icon: 'checkmark-circle',
                   color: colors.mint,
                 },
                 {
                   label: L('Nahi, purana theek hai', 'No, keep current', 'نہیں، پرانا ٹھیک ہے'),
-                  text: 'Nahi, maujooda budget theek hai.',
+                  text: L('Nahi, maujooda budget theek hai.', 'No, keep the current budget.', 'نہیں، موجودہ بجٹ ٹھیک ہے۔'),
                   icon: 'close-circle',
                   color: colors.coral,
                 },
                 {
                   label: L('Kharche kam kaise karein?', 'How to cut spending?', 'اخراجات کیسے کم کریں؟'),
-                  text: 'Is category ke kharche kam karne ke mashware dein.',
+                  text: L('Is category ke kharche kam karne ke mashware dein.', 'Suggest ways to cut spending in this category.', 'اس زمرے کے اخراجات کم کرنے کے مشورے دیں۔'),
                   icon: 'bulb',
                   color: colors.saffron,
                 },
               ];
-            } else if (lastAssistantMsg.includes('bijli') || lastAssistantMsg.includes('electricity') || lastAssistantMsg.includes('bill')) {
+            } else if (lastAssistantMsg.includes('bijli') || lastAssistantMsg.includes('electricity') || lastAssistantMsg.includes('bill') || lastAssistantMsg.includes('بجلی') || lastAssistantMsg.includes('بل')) {
               options = [
                 {
                   label: L('Bijli kharcha kam karne ka hal', 'How to reduce bill', 'بجلی کا بل کیسے کم کریں'),
-                  text: 'Bijli ka kharcha kam karne ke tareeqay batayein.',
+                  text: L('Bijli ka kharcha kam karne ke tareeqay batayein.', 'How can I reduce my electricity bill?', 'بجلی کا خرچہ کم کرنے کے طریقے بتائیں۔'),
                   icon: 'flash',
                   color: colors.saffron,
                 },
                 {
                   label: L('Pichle maheene se mawazna', 'Compare with last month', 'پچھلے ماہ سے موازنہ'),
-                  text: 'Pichle maheene ke muqable mein kitna farq hai?',
+                  text: L('Pichle maheene ke muqable mein kitna farq hai?', 'How does this compare to last month?', 'پچھلے ماہ کے مقابلے میں کتنا فرق ہے؟'),
                   icon: 'stats-chart',
                   color: colors.sky,
                 },
                 {
                   label: L('Koi anomaly hai?', 'Any anomaly detected?', 'کیا کوئی غیر معمولی خرچہ ہے؟'),
-                  text: 'Kya is bill mein koi anomaly hai?',
+                  text: L('Kya is bill mein koi anomaly hai?', 'Are there any anomalies in this bill?', 'کیا اس بل میں کوئی غیر معمولی تبدیلی ہے؟'),
                   icon: 'alert-circle',
                   color: colors.coral,
                 },
               ];
-            } else if (lastAssistantMsg.includes('rashan') || lastAssistantMsg.includes('groceries')) {
+            } else if (lastAssistantMsg.includes('rashan') || lastAssistantMsg.includes('groceries') || lastAssistantMsg.includes('راشن')) {
               options = [
                 {
                   label: L('Rashan ki bachat tips', 'Grocery savings tips', 'راشن کی بچت کے طریقے'),
-                  text: 'Rashan ke kharchay mein bachat kaise ho sakti hai?',
+                  text: L('Rashan ke kharchay mein bachat kaise ho sakti hai?', 'How can I save on groceries?', 'راشن کے خرچے میں بچت کیسے ہو سکتی ہے؟'),
                   icon: 'basket',
                   color: colors.mint,
                 },
                 {
                   label: L('Zaroori items ka hisab', 'Check essential items', 'ضروری اشیاء کا حساب'),
-                  text: 'Rashan mein zaroori items par kitna kharcha hua?',
+                  text: L('Rashan mein zaroori items par kitna kharcha hua?', 'How much was spent on essential groceries?', 'راشن میں ضروری اشیاء پر کتنا خرچہ ہوا؟'),
                   icon: 'list',
                   color: colors.primaryText,
                 },
@@ -616,19 +722,19 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
               options = [
                 {
                   label: L('Top 3 kharchay dikhayein', 'Show top 3 expenses', 'سب سے بڑے ۳ اخراجات دکھائیں'),
-                  text: 'Is mahine ke top 3 kharchay tafseel se batayein.',
+                  text: L('Is mahine ke top 3 kharchay tafseel se batayein.', 'Show my top 3 expenses this month.', 'اس ماہ کے سب سے بڑے ۳ اخراجات تفصیل سے بتائیں۔'),
                   icon: 'trending-up',
                   color: colors.primaryText,
                 },
                 {
                   label: L('Bachat ka mashwara dein', 'Give savings advice', 'بچت کا مشورہ دیں'),
-                  text: 'Agay ke dino ke liye bachat ka mashwara dein.',
+                  text: L('Agay ke dino ke liye bachat ka mashwara dein.', 'Give me savings advice for the rest of the month.', 'آگے کے دنوں کے لیے بچت کا مشورہ دیں۔'),
                   icon: 'sparkles',
                   color: colors.mint,
                 },
                 {
                   label: L('Agla mahina plan karein', 'Plan next month', 'اگلا مہینہ پلان کریں'),
-                  text: 'Agla mahina plan karne ke liye target budget kya ho?',
+                  text: L('Agla mahina plan karne ke liye target budget kya ho?', 'What target budget should I set for next month?', 'اگلا مہینہ پلان کرنے کے لیے ہدف بجٹ کیا ہونا چاہیے؟'),
                   icon: 'calendar',
                   color: colors.sky,
                 },
@@ -654,7 +760,7 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
           <View style={[styles.replyBar, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             <TextInput
               style={[styles.replyInput, { color: colors.text }]}
-              placeholder="Apna jawab likhein ya sawal poochein…"
+              placeholder={L('Apna jawab likhein ya sawal poochein…', 'Type your reply or question…', 'اپنا جواب یا سوال لکھیں…')}
               placeholderTextColor={colors.placeholder}
               value={replyInput}
               onChangeText={setReplyInput}
@@ -683,7 +789,9 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
             style={styles.resetBtn}
           >
             <Ionicons name="refresh" size={13} color={colors.textTertiary} />
-            <Text style={[styles.resetText, { color: colors.textTertiary }]}>Naya jaiza shuru karein</Text>
+            <Text style={[styles.resetText, { color: colors.textTertiary }]}>
+              {L('Naya jaiza shuru karein', 'Start fresh audit', 'نیا جائزہ شروع کریں')}
+            </Text>
           </PressableScale>
         </View>
       )}
@@ -695,12 +803,12 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
       )}
 
       {/* ── This week ───────────────────────────────────────────────────── */}
-      <SectionHeader title={L('Is hafte ka kharcha', 'This week', 'اس ہفتے کا خرچہ')} subtitle={L('Pichle 7 din · tap karein tafseel ke liye', 'Last 7 days · tap a bar for details', 'گزشتہ 7 دن · تفصیل کے لیے دبائیں')} />
+      <SectionHeader title={L('Is hafte ka kharcha', 'This week', 'اس ہفتے کا خرچہ')} subtitle={L('Pichle 7 din · tap karein tafseel ke liye', 'Last 7 days · tap a bar for details', 'گزشتہ ۷ دن · تفصیل کے لیے دبائیں')} />
       <FadeIn delay={100} style={styles.hPad}>
         <Card>
           <View style={styles.cardTopRow}>
             <View>
-              <Text style={[styles.kicker, { color: colors.textTertiary }]}>7 DIN KA TOTAL</Text>
+              <Text style={[styles.kicker, { color: colors.textTertiary }]}>{L('7 DIN KA TOTAL', '7-DAY TOTAL', '۷ دن کا کل خرچہ')}</Text>
               <Text style={[styles.bigValue, NUMERIC, { color: colors.text }]}>{money(currentWeekTotal)}</Text>
             </View>
             {weekPercentChange !== null && (
@@ -710,7 +818,7 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
               />
             )}
           </View>
-          <BarChart data={weeklyBarData} maxHeight={150} />
+          <BarChart data={weeklyBarData} maxHeight={150} language={language} />
         </Card>
       </FadeIn>
 
@@ -721,12 +829,17 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
           {dataLoading && !summary ? (
             <Skeleton height={150} color={colors.surfaceAlt} />
           ) : !summary ? (
-            <ErrorBanner message={dataError ?? 'Monthly spending summary is unavailable.'} onRetry={onRetryData} />
+            <ErrorBanner message={dataError ?? L('Mahana khulasa abhi dastiyab nahi.', 'Monthly spending summary is unavailable.', 'ماہانہ خلاصہ دستیاب نہیں۔')} onRetry={onRetryData} />
           ) : donutSegments.length === 0 ? (
-            <EmptyState compact icon="pie-chart" title="Is mahine koi kharcha nahi" message="Kharchay add hotay hi yahan chart ban jaye ga." />
+            <EmptyState
+              compact
+              icon="pie-chart"
+              title={L('Is mahine koi kharcha nahi', 'No expenses this month', 'اس ماہ کوئی خرچہ نہیں')}
+              message={L('Kharchay add hotay hi yahan chart ban jaye ga.', 'Add expenses to see your chart here.', 'اخراجات شامل کرتے ہی چارٹ بن جائے گا۔')}
+            />
           ) : (
             <>
-              <DonutChart segments={donutSegments} totalAmount={summary.total_expense_pkr} size={140} strokeWidth={17} centerLabel="Is mahine" />
+              <DonutChart segments={donutSegments} totalAmount={summary.total_expense_pkr} size={140} strokeWidth={17} centerLabel={L('Is mahine', 'This month', 'اس ماہ')} language={language} />
               <View style={[styles.catList, { borderTopColor: colors.border }]}>
                 {Object.entries(summary.category_breakdown)
                   .sort((a, b) => b[1].amount_pkr - a[1].amount_pkr)
@@ -737,7 +850,7 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
                         <IconBadge icon={meta.icon} gradient={meta.gradient} size={32} />
                         <View style={{ flex: 1 }}>
                           <View style={styles.catTop}>
-                            <Text style={[styles.catName, { color: colors.text }]}>{meta.label}</Text>
+                            <Text style={[styles.catName, { color: colors.text }]}>{L(meta.roman, meta.label, meta.urdu)}</Text>
                             <Text style={[styles.catAmount, NUMERIC, { color: colors.text }]}>{money(data.amount_pkr)}</Text>
                           </View>
                           <AnimatedProgressBar
@@ -748,7 +861,9 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
                             delay={200 + index * 80}
                             style={{ marginTop: 6 }}
                           />
-                          <Text style={[styles.catCount, { color: colors.textTertiary }]}>{data.transaction_count} kharchay</Text>
+                          <Text style={[styles.catCount, { color: colors.textTertiary }]}>
+                            {data.transaction_count} {L('kharchay', 'expenses', 'اخراجات')}
+                          </Text>
                         </View>
                       </View>
                     );
@@ -756,9 +871,10 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
               </View>
               {summary.month_over_month_comparison && (
                 <Text style={[styles.mutedText, { color: colors.textTertiary }]}>
-                  {summary.month_over_month_comparison.previous_period.month}/{summary.month_over_month_comparison.previous_period.year} ke muqable mein:{' '}
+                  {summary.month_over_month_comparison.previous_period.month}/{summary.month_over_month_comparison.previous_period.year}{' '}
+                  {L('ke muqable mein:', 'vs previous month:', 'کے مقابلے میں:')}{' '}
                   {summary.month_over_month_comparison.percentage_change === null
-                    ? summary.month_over_month_comparison.comparison_status.replaceAll('_', ' ')
+                    ? L('Pehla mahina (baseline)', 'Initial baseline', 'ابتدائی ریکارڈ')
                     : `${summary.month_over_month_comparison.percentage_change > 0 ? '+' : ''}${summary.month_over_month_comparison.percentage_change.toFixed(1)}%`}
                 </Text>
               )}
@@ -773,19 +889,21 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
         {dataLoading && !budgetStatus ? (
           <Skeleton height={110} radius={RADIUS.xl} color={colors.surface} />
         ) : !budgetStatus ? (
-          <ErrorBanner message={dataError ?? 'Budget status is unavailable.'} onRetry={onRetryData} />
+          <ErrorBanner message={dataError ?? L('Budget status abhi dastiyab nahi.', 'Budget status is unavailable.', 'بجٹ کی صورتحال دستیاب نہیں۔')} onRetry={onRetryData} />
         ) : !hasBudget ? (
           <Card tone="saffron">
             <View style={styles.healthHead}>
               <Text style={{ fontFamily: FONT.regular, fontSize: 26 }}>🎯</Text>
               <View style={{ flex: 1 }}>
                 <Text style={[styles.healthTitle, { color: colors.text }]}>
-                  {budgetStatus.overall_status === 'zero_limit' ? 'Budget limit zero hai' : 'Abhi budget set nahi'}
+                  {budgetStatus.overall_status === 'zero_limit'
+                    ? L('Budget limit zero hai', 'Budget limit is zero', 'بجٹ کی حد صفر ہے')
+                    : L('Abhi budget set nahi', 'No budget set yet', 'ابھی کوئی بجٹ مقرر نہیں')}
                 </Text>
                 <Text style={[styles.mutedText, { color: colors.textSecondary, marginTop: 2 }]}>
                   {budgetStatus.overall_status === 'zero_limit'
-                    ? 'A zero-limit budget is not treated as healthy.'
-                    : 'Budget ke baghair “on track” nahi kaha ja sakta. Auditor se suggested budget poochein!'}
+                    ? L('Zero limit ko sehatmand budget nahi mana jata.', 'A zero-limit budget is not treated as healthy.', 'صفر حد والے بجٹ کو درست شمار نہیں کیا جاتا۔')
+                    : L('Budget ke baghair “on track” nahi kaha ja sakta. Auditor se suggested budget poochein!', 'Set a budget first, or ask the AI auditor for recommendations.', 'بجٹ کے بغیر صورتحال واضح نہیں ہو سکتی۔ آڈیٹر سے تجویز پوچھیں!')}
                 </Text>
               </View>
             </View>
@@ -797,9 +915,9 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
                 <Ionicons name={budgetStatus.overall_status === 'exceeded' ? 'flame' : budgetStatus.overall_status === 'on_track' ? 'happy' : 'alert'} size={22} color={healthColor} />
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={[styles.healthTitle, { color: colors.text, textTransform: 'capitalize' }]}>{statusLabel}</Text>
+                <Text style={[styles.healthTitle, { color: colors.text }]}>{statusLabel}</Text>
                 <Text style={[styles.mutedText, { color: colors.textSecondary }]}>
-                  {money(budgetStatus.total_spent_pkr)} / {money(budgetStatus.total_budget_pkr)} · {money(budgetStatus.total_remaining_pkr)} baqi
+                  {money(budgetStatus.total_spent_pkr)} / {money(budgetStatus.total_budget_pkr)} · {money(budgetStatus.total_remaining_pkr)} {L('baqi', 'left', 'باقی')}
                 </Text>
               </View>
               <Text style={[styles.healthPct, NUMERIC, { color: healthColor }]}>{Math.round(budgetStatus.overall_utilization_percentage)}%</Text>
@@ -810,26 +928,34 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
               trackColor={colors.surfaceAlt}
               style={{ marginTop: SPACING.md }}
             />
-            {budgetStatus.overspent_categories.map((item, index) => (
-              <View key={`over-${item.budget_id ?? index}`} style={[styles.alertRow, { backgroundColor: colors.coralSoft }]}>
-                <Ionicons name="flame" size={14} color={colors.coral} />
-                <Text style={[styles.alertText, { color: colors.coral }]}>
-                  {item.category ?? 'Uncategorized'} budget se bahar · {money(item.spent_pkr)} / {money(item.limit_pkr)}
-                </Text>
-              </View>
-            ))}
-            {budgetStatus.pacing_alerts.map((item, index) => (
-              <View key={`pace-${item.budget_id ?? index}`} style={[styles.alertRow, { backgroundColor: colors.saffronSoft }]}>
-                <Ionicons name="speedometer" size={14} color={colors.saffron} />
-                <Text style={[styles.alertText, { color: colors.saffron }]}>
-                  {item.category ?? 'Uncategorized'} tez chal raha hai · {item.utilization_percentage.toFixed(1)}% used
-                </Text>
-              </View>
-            ))}
+            {budgetStatus.overspent_categories.map((item, index) => {
+              const catMeta = getCategoryMeta(item.category);
+              return (
+                <View key={`over-${item.budget_id ?? index}`} style={[styles.alertRow, { backgroundColor: colors.coralSoft }]}>
+                  <Ionicons name="flame" size={14} color={colors.coral} />
+                  <Text style={[styles.alertText, { color: colors.coral }]}>
+                    {L(catMeta.roman, catMeta.label, catMeta.urdu)} {L('budget se bahar', 'over budget', 'بجٹ سے تجاوز')} · {money(item.spent_pkr)} / {money(item.limit_pkr)}
+                  </Text>
+                </View>
+              );
+            })}
+            {budgetStatus.pacing_alerts.map((item, index) => {
+              const catMeta = getCategoryMeta(item.category);
+              return (
+                <View key={`pace-${item.budget_id ?? index}`} style={[styles.alertRow, { backgroundColor: colors.saffronSoft }]}>
+                  <Ionicons name="speedometer" size={14} color={colors.saffron} />
+                  <Text style={[styles.alertText, { color: colors.saffron }]}>
+                    {L(catMeta.roman, catMeta.label, catMeta.urdu)} {L('tez chal raha hai', 'pacing fast', 'تیز رفتاری سے خرچ')} · {item.utilization_percentage.toFixed(1)}%
+                  </Text>
+                </View>
+              );
+            })}
             {budgetStatus.overspent_categories.length === 0 && budgetStatus.pacing_alerts.length === 0 && (
               <View style={[styles.alertRow, { backgroundColor: colors.mintSoft }]}>
                 <Ionicons name="checkmark-circle" size={14} color={colors.mint} />
-                <Text style={[styles.alertText, { color: colors.mint }]}>Koi overspending ya pacing alert nahi — shabash! ✨</Text>
+                <Text style={[styles.alertText, { color: colors.mint }]}>
+                  {L('Koi overspending ya pacing alert nahi — shabash! ✨', 'No overspending or pacing alerts — great job! ✨', 'کوئی زائد خرچ یا الرٹ نہیں — شاباش! ✨')}
+                </Text>
               </View>
             )}
           </Card>
@@ -848,7 +974,7 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
                 style={[styles.toggleBtn, comparisonPeriod === period && { backgroundColor: colors.surfaceRaised }]}
               >
                 <Text style={[styles.toggleText, { color: comparisonPeriod === period ? colors.text : colors.textTertiary }]}>
-                  {period === 'week' ? 'Hafta' : 'Mahina'}
+                  {period === 'week' ? L('Hafta', 'Week', 'ہفتہ') : L('Mahina', 'Month', 'مہینہ')}
                 </Text>
               </PressableScale>
             ))}
@@ -864,7 +990,7 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
                 <Text style={[styles.compValue, NUMERIC, { color: colors.text }]}>{money(row.value)}</Text>
               </View>
               <AnimatedProgressBar progress={row.value / compMax} colors={row.gradient} trackColor={colors.surfaceAlt} height={10} delay={index * 120} />
-              <Text style={[styles.catCount, { color: colors.textTertiary }]}>{row.count} kharchay</Text>
+              <Text style={[styles.catCount, { color: colors.textTertiary }]}>{row.count} {L('kharchay', 'expenses', 'اخراجات')}</Text>
             </View>
           ))}
 
@@ -872,11 +998,13 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
             <Text style={{ fontFamily: FONT.regular, fontSize: 18 }}>{comparison.diff > 0 ? '📈' : comparison.diff < 0 ? '📉' : '➖'}</Text>
             <Text style={[styles.diffText, { color: comparison.diff > 0 ? colors.coral : colors.mint }]}>
               {comparison.diff > 0
-                ? `${compactMoney(comparison.diff)} zyada kharch hua`
+                ? `${compactMoney(comparison.diff)} ${L('zyada kharch hua', 'more spent', 'زائد خرچ ہوا')}`
                 : comparison.diff < 0
-                ? `${compactMoney(Math.abs(comparison.diff))} ki bachat!`
-                : 'Bilkul barabar'}
-              {comparison.pct !== null ? ` (${Number(comparison.pct) > 0 ? '+' : ''}${comparison.pct}%)` : ' · pehle ka data nahi'}
+                ? `${compactMoney(Math.abs(comparison.diff))} ${L('ki bachat!', 'saved!', 'کی بچت!')}`
+                : L('Bilkul barabar', 'Exactly the same', 'بالکل برابر')}
+              {comparison.pct !== null
+                ? ` (${Number(comparison.pct) > 0 ? '+' : ''}${comparison.pct}%)`
+                : ` · ${L('pehle ka data nahi', 'no prior data', 'سابقہ ریکارڈ نہیں')}`}
             </Text>
           </View>
         </Card>
@@ -892,27 +1020,40 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
         ) : anomalyReport ? (
           <Card>
             {anomalyReport.total_evaluated === 0 ? (
-              <EmptyState compact icon="search" gradient={gradients.sky} title="Abhi check karne ko kuch nahi" message="Kharchay record hon ge to yahan pattern nazar aayein ge." />
+              <EmptyState
+                compact
+                icon="search"
+                gradient={gradients.sky}
+                title={L('Abhi check karne ko kuch nahi', 'Nothing to check yet', 'ابھی جانچ کے لیے کچھ نہیں')}
+                message={L('Kharchay record hon ge to yahan pattern nazar aayein ge.', 'Once expenses are logged, patterns appear here.', 'اخراجات درج ہونے پر یہاں تفصیل نظر آئے گی۔')}
+              />
             ) : anomalyReport.anomalies.length === 0 ? (
               <View style={styles.healthHead}>
                 <Text style={{ fontFamily: FONT.regular, fontSize: 26 }}>✅</Text>
                 <Text style={[styles.mutedText, { color: colors.textSecondary, flex: 1 }]}>
-                  {anomalyReport.total_evaluated} records check kiye — koi ajeeb kharcha nahi mila.
+                  {anomalyReport.total_evaluated}{' '}
+                  {L('records check kiye — koi ajeeb kharcha nahi mila.', 'records checked — no unusual spending detected.', 'ریکارڈ چیک کیے گئے — کوئی غیر معمولی خرچہ نہیں ملا۔')}
                 </Text>
               </View>
             ) : (
               anomalyReport.anomalies.map((item) => {
                 const meta = getCategoryMeta(item.category);
+                const sevLabel =
+                  item.severity === 'critical'
+                    ? L('SHADEED', 'CRITICAL', 'انتہائی')
+                    : item.severity === 'high'
+                    ? L('ZYADA', 'HIGH', 'زیادہ')
+                    : L('DARMIYANA', 'MODERATE', 'درمیانہ');
                 return (
                   <View key={item.expense_id} style={[styles.anomaly, { borderColor: colors.border }]}>
                     <IconBadge icon={meta.icon} gradient={meta.gradient} size={36} />
                     <View style={{ flex: 1 }}>
                       <View style={styles.catTop}>
                         <Text style={[styles.catName, { color: colors.text }]} numberOfLines={1}>{item.title}</Text>
-                        <Tag label={item.severity.toUpperCase()} color={item.severity === 'high' || item.severity === 'critical' ? colors.coral : colors.saffron} />
+                        <Tag label={sevLabel} color={item.severity === 'high' || item.severity === 'critical' ? colors.coral : colors.saffron} />
                       </View>
                       <Text style={[styles.mutedText, { color: colors.textSecondary }]}>
-                        {money(item.amount_pkr)} · median se {item.percentage_above_median.toFixed(0)}% zyada
+                        {money(item.amount_pkr)} · {L(`median se ${item.percentage_above_median.toFixed(0)}% zyada`, `${item.percentage_above_median.toFixed(0)}% above median`, `اوسط سے ${item.percentage_above_median.toFixed(0)}٪ زیادہ`)}
                       </Text>
                       <Text style={[styles.catCount, { color: colors.textTertiary }]}>{item.explanation}</Text>
                     </View>
@@ -922,20 +1063,27 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
             )}
             {anomalyReport.insufficient_history_categories.length > 0 && (
               <View style={[styles.historyBox, { backgroundColor: colors.surfaceAlt }]}>
-                <Text style={[styles.catName, { color: colors.text }]}>Thori aur history chahiye</Text>
-                {anomalyReport.insufficient_history_categories.map((item) => (
-                  <View key={item.category} style={styles.historyRow}>
-                    <Text style={[styles.catCount, { color: colors.textSecondary, flex: 1 }]}>{getCategoryMeta(item.category).label}</Text>
-                    <AnimatedProgressBar progress={item.sample_count / Math.max(1, item.required_samples)} colors={gradients.sky} trackColor={colors.surface} height={6} style={{ width: 80 }} />
-                    <Text style={[styles.catCount, NUMERIC, { color: colors.textTertiary, width: 34, textAlign: 'right' }]}>
-                      {item.sample_count}/{item.required_samples}
-                    </Text>
-                  </View>
-                ))}
+                <Text style={[styles.catName, { color: colors.text }]}>{L('Thori aur history chahiye', 'More history needed', 'مزید ریکارڈ درکار ہے')}</Text>
+                {anomalyReport.insufficient_history_categories.map((item) => {
+                  const catMeta = getCategoryMeta(item.category);
+                  return (
+                    <View key={item.category} style={styles.historyRow}>
+                      <Text style={[styles.catCount, { color: colors.textSecondary, flex: 1 }]}>{L(catMeta.roman, catMeta.label, catMeta.urdu)}</Text>
+                      <AnimatedProgressBar progress={item.sample_count / Math.max(1, item.required_samples)} colors={gradients.sky} trackColor={colors.surface} height={6} style={{ width: 80 }} />
+                      <Text style={[styles.catCount, NUMERIC, { color: colors.textTertiary, width: 34, textAlign: 'right' }]}>
+                        {item.sample_count}/{item.required_samples}
+                      </Text>
+                    </View>
+                  );
+                })}
               </View>
             )}
             <Text style={[styles.disclaimer, { color: colors.textTertiary }]}>
-              Ye checks sirf aapke ghar ke records ko unki apni history se milate hain. Kisi cheez ka daam badalna national inflation ya dukandar ki zyadati ka saboot nahi.
+              {L(
+                'Ye checks sirf aapke ghar ke records ko unki apni history se milate hain. Kisi cheez ka daam badalna national inflation ya dukandar ki zyadati ka saboot nahi.',
+                'These checks only compare your household records against their own history. Price changes do not prove national inflation or shop overcharging.',
+                'یہ جانچ صرف آپ کے گھر کے سابقہ ریکارڈ کے مطابق کی جاتی ہے۔ قیمتوں میں تبدیلی ملکی مہنگائی یا دکاندار کی زیادتی کا ثبوت نہیں۔',
+              )}
             </Text>
           </Card>
         ) : null}

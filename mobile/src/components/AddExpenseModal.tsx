@@ -8,19 +8,22 @@ import { PressableScale, hapticError, useShake } from '../motion';
 import { Chip, GradientButton, IconBadge, Sheet, TextField } from '../ui';
 import { ExpenseCategory, Transaction } from '../types';
 import { FONT } from '../theme/fonts';
+import { pick, type AppLanguage } from '../utils/format';
 
 interface AddExpenseModalProps {
   visible: boolean;
   onClose: () => void;
   onAddTransaction: (tx: Partial<Transaction>) => Promise<void>;
   saving: boolean;
+  language?: AppLanguage;
 }
 
 const CATEGORY_OPTIONS: ExpenseCategory[] = ['groceries', 'electricity', 'gas', 'water', 'transport', 'healthcare', 'education', 'other'];
 const QUICK_AMOUNTS = [100, 500, 1000, 5000];
 
-export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({ visible, onClose, onAddTransaction, saving }) => {
+export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({ visible, onClose, onAddTransaction, saving, language = 'roman_urdu' }) => {
   const { colors, gradients } = useTheme();
+  const L = (roman: string, english: string, urdu: string) => pick(language, roman, english, urdu);
   const [title, setTitle] = useState('');
   const [amount, setAmount] = useState('');
   const [category, setCategory] = useState<ExpenseCategory>('groceries');
@@ -73,13 +76,13 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({ visible, onClo
     <Sheet
       visible={visible}
       onClose={onClose}
-      title="Naya Kharcha"
-      subtitle="Record a household expense · نیا خرچہ"
+      title={L('Naya Kharcha', 'New Expense', 'نیا خرچہ')}
+      subtitle={L('Ghar ka roz marrah kharcha darj karein', 'Record a household expense', 'گھر کا روزمرہ خرچہ درج کریں')}
       icon={<IconBadge icon="add" gradient={gradients.brand} size={42} />}
       footer={
         <Animated.View style={shakeStyle}>
           <GradientButton
-            label={saving ? 'Saving…' : 'Kharcha Save Karein'}
+            label={saving ? L('Save ho raha hai…', 'Saving…', 'محفوظ ہو رہا ہے…') : L('Kharcha Save Karein', 'Save Expense', 'خرچہ محفوظ کریں')}
             icon="checkmark-circle"
             onPress={() => void handleSubmit()}
             loading={saving}
@@ -89,7 +92,7 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({ visible, onClo
       }
     >
       <View style={[styles.amountCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-        <Text style={[styles.amountLabel, { color: colors.textTertiary }]}>AMOUNT · رقم</Text>
+        <Text style={[styles.amountLabel, { color: colors.textTertiary }]}>{L('RAQAM', 'AMOUNT', 'رقم')}</Text>
         <TextField
           prefix="Rs"
           big
@@ -108,14 +111,14 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({ visible, onClo
       </View>
 
       <TextField
-        label="Kis cheez par kharcha?"
+        label={L('Kis cheez par kharcha?', 'What did you spend on?', 'کس چیز پر خرچ ہوا؟')}
         icon="pricetag"
-        placeholder="e.g. Atta 10kg, Doodh, Naan"
+        placeholder={L('Maslan: Atta 10kg, Doodh, Naan', 'e.g. Flour 10kg, Milk, Bread', 'مثلاً: آٹا ۱۰ کلو، دودھ، روٹی')}
         value={title}
         onChangeText={setTitle}
       />
 
-      <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>Category</Text>
+      <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>{L('Category', 'Category', 'زمرہ')}</Text>
       <View style={styles.grid}>
         {CATEGORY_OPTIONS.map((id) => {
           const meta = getCategoryMeta(id);
@@ -138,7 +141,7 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({ visible, onClo
             >
               <IconBadge icon={meta.icon} gradient={meta.gradient} size={36} soft={!selected} />
               <Text style={[styles.catText, { color: selected ? colors.text : colors.textSecondary }]} numberOfLines={1}>
-                {meta.roman}
+                {L(meta.roman, meta.label, meta.urdu)}
               </Text>
               {selected ? (
                 <View style={[styles.check, { backgroundColor: meta.color }]}>
@@ -151,16 +154,16 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({ visible, onClo
       </View>
 
       <TextField
-        label="Dukan / Merchant (optional)"
+        label={L('Dukan / Merchant (optional)', 'Store / Merchant (optional)', 'دکان / ادارہ (اختیاری)')}
         icon="storefront"
-        placeholder="e.g. Imtiaz, Shell, K-Electric"
+        placeholder={L('Maslan: Imtiaz, Shell, K-Electric', 'e.g. Imtiaz, Shell, K-Electric', 'مثلاً: امتیاز، شیل، کے الیکٹرک')}
         value={merchant}
         onChangeText={setMerchant}
       />
       <TextField
-        label="Notes"
+        label={L('Notes', 'Notes', 'نوٹس')}
         icon="chatbubble-ellipses"
-        placeholder="Koi khaas baat…"
+        placeholder={L('Koi khaas baat…', 'Any notes…', 'کوئی خاص بات…')}
         value={notes}
         onChangeText={setNotes}
         multiline

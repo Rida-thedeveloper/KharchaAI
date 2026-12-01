@@ -7,7 +7,7 @@ import { useTheme } from '../theme/ThemeContext';
 import { ANDROID_SAFE_INSETS, NUMERIC, RADIUS, SPACING, TYPOGRAPHY, shadow } from '../theme/tokens';
 import { FadeIn, ND, PressableScale, ProgressRing, hapticError, hapticSuccess, stagger, useShake } from '../motion';
 import { Chip, EmptyState, TextField, useFeedback } from '../ui';
-import { money } from '../utils/format';
+import { money, pick, type AppLanguage } from '../utils/format';
 import { FONT } from '../theme/fonts';
 
 interface GroceryScreenProps {
@@ -17,14 +17,15 @@ interface GroceryScreenProps {
   onDeleteItem?: (id: string) => void;
   groceryBudget?: number;
   actualSpent?: number;
+  language?: AppLanguage;
 }
 
 const SUGGESTIONS = [
-  { name: 'Doodh (2 Liter)', price: 420, qty: '2 L', emoji: '🥛' },
-  { name: 'Anday (1 Dozen)', price: 340, qty: '1 Dozen', emoji: '🥚' },
-  { name: 'Chini (5kg)', price: 750, qty: '5 kg', emoji: '🍬' },
-  { name: 'Chai Patti (Tapal)', price: 780, qty: '475g', emoji: '🍵' },
-  { name: 'Ghee / Cooking Oil', price: 2900, qty: '5 L', emoji: '🫗' },
+  { name: 'Doodh (2 Liter)', urdu: 'دودھ (۲ لیٹر)', english: 'Milk (2 Liter)', price: 420, qty: '2 L', emoji: '🥛' },
+  { name: 'Anday (1 Dozen)', urdu: 'انڈے (۱ درجن)', english: 'Eggs (1 Dozen)', price: 340, qty: '1 Dozen', emoji: '🥚' },
+  { name: 'Chini (5kg)', urdu: 'چینی (۵ کلو)', english: 'Sugar (5kg)', price: 750, qty: '5 kg', emoji: '🍬' },
+  { name: 'Chai Patti (Tapal)', urdu: 'چائے کی پتی', english: 'Tea (475g)', price: 780, qty: '475g', emoji: '🍵' },
+  { name: 'Ghee / Cooking Oil', urdu: 'گھی / کوکنگ آئل', english: 'Cooking Oil (5L)', price: 2900, qty: '5 L', emoji: '🫗' },
 ];
 
 const Checkbox: React.FC<{ checked: boolean }> = ({ checked }) => {
@@ -52,8 +53,10 @@ export const GroceryScreen: React.FC<GroceryScreenProps> = ({
   onDeleteItem,
   groceryBudget,
   actualSpent,
+  language = 'roman_urdu',
 }) => {
   const { colors, gradients } = useTheme();
+  const L = (roman: string, english: string, urdu: string) => pick(language, roman, english, urdu);
   const { toast } = useFeedback();
   const { shake, style: shakeStyle } = useShake();
   const [filterType, setFilterType] = useState<'all' | 'essential' | 'purchased'>('all');
@@ -108,7 +111,7 @@ export const GroceryScreen: React.FC<GroceryScreenProps> = ({
   };
 
   return (
-    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+    <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
       {/* Hero */}
       <FadeIn from="scale" style={styles.hPad}>
         <View style={[styles.heroShell, shadow(gradients.saffron[1], 16, 0.4)]}>
@@ -116,12 +119,12 @@ export const GroceryScreen: React.FC<GroceryScreenProps> = ({
             <View style={styles.heroOrb} />
             <View style={styles.heroTop}>
               <View style={{ flex: 1 }}>
-                <Text style={styles.heroKicker}>RASHAN PLAN · راشن</Text>
-                <Text style={styles.heroTitle}>Is mahine ka sauda</Text>
+                <Text style={styles.heroKicker}>{L('RASHAN PLAN', 'GROCERY PLAN', 'راشن پلان')}</Text>
+                <Text style={styles.heroTitle}>{L('Is mahine ka sauda', 'Monthly pantry list', 'اس ماہ کا سودا')}</Text>
                 <View style={styles.budgetPill}>
                   <Ionicons name="wallet" size={12} color="#3B1D00" />
                   <Text style={styles.budgetPillText}>
-                    {hasBudget ? `Budget ${money(effectiveBudget)}` : `Default ${money(effectiveBudget)}`}
+                    {hasBudget ? `${L('Budget', 'Budget', 'بجٹ')} ${money(effectiveBudget)}` : `${L('Andaza', 'Default', 'اندازہ')} ${money(effectiveBudget)}`}
                   </Text>
                 </View>
               </View>
@@ -129,15 +132,15 @@ export const GroceryScreen: React.FC<GroceryScreenProps> = ({
                 <Text style={[styles.ringValue, NUMERIC]}>
                   {purchasedItems.length}/{groceryItems.length}
                 </Text>
-                <Text style={styles.ringLabel}>khareeda</Text>
+                <Text style={styles.ringLabel}>{L('khareeda', 'bought', 'خرید لیا')}</Text>
               </ProgressRing>
             </View>
 
             <View style={styles.heroStats}>
               {[
-                { label: 'Plan', value: money(totalEstimated) },
-                { label: 'Kharcha', value: money(spentSoFar) },
-                { label: 'Baqi', value: money(remainingInBudget) },
+                { label: L('Plan', 'Planned', 'پلان'), value: money(totalEstimated) },
+                { label: L('Kharcha', 'Spent', 'خرچہ'), value: money(spentSoFar) },
+                { label: L('Baqi', 'Left', 'باقی'), value: money(remainingInBudget) },
               ].map((stat, index) => (
                 <React.Fragment key={stat.label}>
                   {index > 0 && <View style={styles.statDivider} />}
@@ -157,11 +160,11 @@ export const GroceryScreen: React.FC<GroceryScreenProps> = ({
       {/* Add item */}
       <FadeIn delay={80} style={[styles.hPad, { marginTop: SPACING.lg }]}>
         <Animated.View style={[styles.addCard, { backgroundColor: colors.surface, borderColor: colors.border }, shakeStyle]}>
-          <Text style={[styles.addTitle, { color: colors.text }]}>Naya item add karein</Text>
-          <TextField icon="basket" placeholder="Cheez ka naam (Atta 10kg, Doodh…)" value={newItemName} onChangeText={setNewItemName} containerStyle={{ marginBottom: SPACING.sm }} />
+          <Text style={[styles.addTitle, { color: colors.text }]}>{L('Naya item add karein', 'Add new item', 'نیا سامان شامل کریں')}</Text>
+          <TextField icon="basket" placeholder={L('Cheez ka naam (Atta 10kg, Doodh…)', 'Item name (Flour 10kg, Milk…)', 'چیز کا نام (آٹا، دودھ…)')} value={newItemName} onChangeText={setNewItemName} containerStyle={{ marginBottom: SPACING.sm }} />
           <View style={styles.addRow}>
-            <TextField placeholder="Qty (2kg)" value={newItemQty} onChangeText={setNewItemQty} containerStyle={{ flex: 1, marginBottom: 0 }} />
-            <TextField prefix="Rs" placeholder="Price" keyboardType="numeric" value={newItemPrice} onChangeText={setNewItemPrice} onSubmitEditing={handleAddNew} containerStyle={{ flex: 1, marginBottom: 0 }} />
+            <TextField placeholder={L('Miqdar (2kg)', 'Qty (2kg)', 'مقدار (۲ کلو)')} value={newItemQty} onChangeText={setNewItemQty} containerStyle={{ flex: 1, marginBottom: 0 }} />
+            <TextField prefix="Rs" placeholder={L('Qeemat', 'Price', 'قیمت')} keyboardType="numeric" value={newItemPrice} onChangeText={setNewItemPrice} onSubmitEditing={handleAddNew} containerStyle={{ flex: 1, marginBottom: 0 }} />
             <PressableScale onPress={handleAddNew} haptic="press" accessibilityLabel="Add item" style={[styles.addBtn, shadow(gradients.saffron[1], 8, 0.4)]}>
               <LinearGradient colors={gradients.saffron} style={styles.addBtnGradient}>
                 <Ionicons name="add" size={24} color="#3B1D00" />
@@ -169,31 +172,34 @@ export const GroceryScreen: React.FC<GroceryScreenProps> = ({
             </PressableScale>
           </View>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.suggestions}>
-            {SUGGESTIONS.map((sug) => (
-              <PressableScale
-                key={sug.name}
-                onPress={() => {
-                  onAddItem({ name: sug.name, quantity: sug.qty, estimatedPrice: sug.price, isEssential: true, checked: false, category: 'Pantry' });
-                  hapticSuccess();
-                }}
-                style={[styles.suggestion, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}
-              >
-                <Text style={{ fontFamily: FONT.regular, fontSize: 16 }}>{sug.emoji}</Text>
-                <Text style={[styles.suggestionText, { color: colors.text }]} numberOfLines={1}>
-                  {sug.name}
-                </Text>
-                <Ionicons name="add-circle" size={16} color={colors.saffron} />
-              </PressableScale>
-            ))}
+            {SUGGESTIONS.map((sug) => {
+              const displayName = L(sug.name, sug.english, sug.urdu);
+              return (
+                <PressableScale
+                  key={sug.name}
+                  onPress={() => {
+                    onAddItem({ name: displayName, urduName: sug.urdu, quantity: sug.qty, estimatedPrice: sug.price, isEssential: true, checked: false, category: 'Pantry' });
+                    hapticSuccess();
+                  }}
+                  style={[styles.suggestion, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}
+                >
+                  <Text style={{ fontFamily: FONT.regular, fontSize: 16 }}>{sug.emoji}</Text>
+                  <Text style={[styles.suggestionText, { color: colors.text }]} numberOfLines={1}>
+                    {displayName}
+                  </Text>
+                  <Ionicons name="add-circle" size={16} color={colors.saffron} />
+                </PressableScale>
+              );
+            })}
           </ScrollView>
         </Animated.View>
       </FadeIn>
 
       {/* Filters */}
       <FadeIn delay={120} style={[styles.hPad, styles.filters]}>
-        <Chip label="Sab" trailing={String(groceryItems.length)} selected={filterType === 'all'} onPress={() => setFilterType('all')} />
-        <Chip label="Zaroori" icon="star" trailing={String(groceryItems.filter((i) => i.isEssential).length)} selected={filterType === 'essential'} onPress={() => setFilterType('essential')} color={colors.saffron} />
-        <Chip label="Khareed liya" icon="checkmark-done" trailing={String(purchasedItems.length)} selected={filterType === 'purchased'} onPress={() => setFilterType('purchased')} color={colors.mint} />
+        <Chip label={L('Sab', 'All', 'تمام')} trailing={String(groceryItems.length)} selected={filterType === 'all'} onPress={() => setFilterType('all')} />
+        <Chip label={L('Zaroori', 'Essential', 'ضروری')} icon="star" trailing={String(groceryItems.filter((i) => i.isEssential).length)} selected={filterType === 'essential'} onPress={() => setFilterType('essential')} color={colors.saffron} />
+        <Chip label={L('Khareed liya', 'Bought', 'خرید لیا')} icon="checkmark-done" trailing={String(purchasedItems.length)} selected={filterType === 'purchased'} onPress={() => setFilterType('purchased')} color={colors.mint} />
       </FadeIn>
 
       {/* Items */}
@@ -202,8 +208,8 @@ export const GroceryScreen: React.FC<GroceryScreenProps> = ({
           <EmptyState
             icon="basket"
             gradient={gradients.saffron}
-            title={groceryItems.length === 0 ? 'List khaali hai' : 'Yahan kuch nahi'}
-            message={groceryItems.length === 0 ? 'Upar se item add karein ya suggestion par tap karein.' : 'Doosra filter try karein.'}
+            title={groceryItems.length === 0 ? L('List khaali hai', 'List is empty', 'فہرست خالی ہے') : L('Yahan kuch nahi', 'Nothing here', 'یہاں کچھ نہیں')}
+            message={groceryItems.length === 0 ? L('Upar se item add karein ya suggestion par tap karein.', 'Add an item above or tap a quick suggestion.', 'اوپر سے سامان شامل کریں یا تجویز پر دبائیں۔') : L('Doosra filter try karein.', 'Try another filter.', 'دوسرا فلٹر آزمائیں۔')}
           />
         ) : (
           filteredItems.map((item, index) => (

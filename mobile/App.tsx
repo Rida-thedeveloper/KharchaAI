@@ -11,11 +11,8 @@ import { AmbientBackground, FeedbackProvider, useFeedback } from './src/ui';
 import { Breathe } from './src/motion';
 import { LinearGradient } from 'expo-linear-gradient';
 
-// Types & Mock Data
+// Types
 import { Transaction, GroceryItem } from './src/types';
-import {
-  INITIAL_GROCERY_ITEMS,
-} from './src/data/mockData';
 
 // Shared Components
 import { Header } from './src/components/Header';
@@ -210,6 +207,25 @@ export default function App() {
           * {
             -webkit-font-smoothing: antialiased;
             -moz-osx-font-smoothing: grayscale;
+            box-sizing: border-box;
+          }
+          html, body {
+            height: 100%;
+            height: 100dvh;
+            width: 100%;
+            max-width: 100%;
+            overflow: hidden !important;
+            overscroll-behavior: none;
+            margin: 0;
+            padding: 0;
+          }
+          #root {
+            display: flex;
+            height: 100%;
+            width: 100%;
+            max-width: 100%;
+            overflow: hidden;
+            flex: 1;
           }
           body, #root, button, input, select, textarea {
             font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
@@ -225,7 +241,7 @@ export default function App() {
 
   const [fontsLoaded, fontError] = useFonts({ ...FONT_ASSETS, ...Ionicons.font });
   // Hold the first frame until Plus Jakarta Sans & Ionicons are ready (falls through on error).
-  if (!fontsLoaded && !fontError) return <View style={{ flex: 1, backgroundColor: '#090A13' }} />;
+  if (!fontsLoaded && !fontError) return <View style={{ flex: 1, backgroundColor: '#F3F2FB' }} />;
   return (
     <ThemeProvider>
       <AppFrame />
@@ -348,7 +364,7 @@ function AuthenticatedApp({ user, onSignOut }: AuthenticatedAppProps) {
   const [budgetsError, setBudgetsError] = useState<string | null>(null);
   const [expenseSaving, setExpenseSaving] = useState(false);
   const [budgetSaving, setBudgetSaving] = useState(false);
-  const [groceryItems, setGroceryItems] = useState<GroceryItem[]>(INITIAL_GROCERY_ITEMS);
+  const [groceryItems, setGroceryItems] = useState<GroceryItem[]>([]);
 
   const loadFinancialData = useCallback(async (showLoading = true) => {
     if (showLoading) setFinancialLoading(true);
@@ -380,48 +396,10 @@ function AuthenticatedApp({ user, onSignOut }: AuthenticatedAppProps) {
     if (results[2].status === 'fulfilled') setTransactions(results[2].value.map(toTransaction));
     if (results[3].status === 'fulfilled') setBudgets(results[3].value);
 
-    // Sync Grocery Items directly from database
+    // Sync Grocery Items directly from database (do not seed sample items for new accounts)
     if (results[4].status === 'fulfilled') {
       const dbGroceries = results[4].value;
-      if (dbGroceries.length > 0) {
-        setGroceryItems(dbGroceries.map(toUiGroceryItem));
-      } else {
-        // Check if user has already seeded
-        const seedKey = `kharcha_groceries_seeded_${user.uid}`;
-        try {
-          const alreadySeeded = await AsyncStorage.getItem(seedKey);
-          if (!alreadySeeded) {
-            await AsyncStorage.setItem(seedKey, 'true');
-            // Seed initial items directly into Firestore so they exist in database
-            const createdItems: GroceryItem[] = [];
-            for (const initItem of INITIAL_GROCERY_ITEMS) {
-              const numMatch = initItem.quantity.match(/^([\d.]+)\s*(.*)$/);
-              const qtyNum = numMatch ? parseFloat(numMatch[1]) || 1.0 : 1.0;
-              const unitStr = numMatch && numMatch[2] ? numMatch[2].trim() : 'pack';
-              try {
-                const created = await apiClient.post<ApiGroceryItem, ApiGroceryItemCreate>('groceries', {
-                  name: initItem.name,
-                  urdu_name: initItem.urduName ?? null,
-                  quantity: qtyNum,
-                  unit: unitStr,
-                  price: initItem.estimatedPrice,
-                  category: initItem.category,
-                  is_essential: initItem.isEssential,
-                  checked: initItem.checked,
-                });
-                createdItems.push(toUiGroceryItem(created));
-              } catch (_) {}
-            }
-            if (createdItems.length > 0) {
-              setGroceryItems(createdItems);
-            }
-          } else {
-            setGroceryItems([]);
-          }
-        } catch (_) {
-          setGroceryItems([]);
-        }
-      }
+      setGroceryItems(dbGroceries.length > 0 ? dbGroceries.map(toUiGroceryItem) : []);
     }
     setFinancialLoading(false);
   }, []);
@@ -707,6 +685,12 @@ function AuthenticatedApp({ user, onSignOut }: AuthenticatedAppProps) {
     .map((part) => part[0].toUpperCase())
     .join('') || 'KA';
 
+  const lowerSpendThanLastMonth = Boolean(
+    summary?.month_over_month_comparison?.percentage_change !== undefined &&
+      summary?.month_over_month_comparison?.percentage_change !== null &&
+      summary.month_over_month_comparison.percentage_change < 0,
+  );
+
   return (
     <SafeAreaView style={[styles.safeContainer, { backgroundColor: colors.background }]}>
       <StatusBar style={isDark ? 'light' : 'dark'} />
@@ -734,6 +718,7 @@ function AuthenticatedApp({ user, onSignOut }: AuthenticatedAppProps) {
             onConfirmReceipt={handleConfirmReceipt}
             onOpenVoice={() => setIsVoiceModalOpen(true)}
             onOpenManualEntry={() => setIsAddExpenseModalOpen(true)}
+            language={appLanguage}
           />
         ) : (
           <>
@@ -767,6 +752,7 @@ function AuthenticatedApp({ user, onSignOut }: AuthenticatedAppProps) {
                 onEditExpense={(transaction) => void handleOpenEditExpense(transaction)}
                 onDeleteExpense={handleDeleteExpense}
                 deletingExpenseId={expenseDeletingId}
+                language={appLanguage}
               />
             )}
 
@@ -778,6 +764,7 @@ function AuthenticatedApp({ user, onSignOut }: AuthenticatedAppProps) {
                 onDeleteItem={handleDeleteGrocery}
                 groceryBudget={budgets.find((b) => b.category === 'Groceries')?.monthly_limit}
                 actualSpent={summary?.category_breakdown?.['Groceries']?.amount_pkr}
+                language={appLanguage}
               />
             )}
 
@@ -807,6 +794,8 @@ function AuthenticatedApp({ user, onSignOut }: AuthenticatedAppProps) {
                 onRetry={() => void loadFinancialData()}
                 onSaveBudget={handleSaveBudget}
                 onDeleteBudget={handleDeleteBudget}
+                language={appLanguage}
+                lowerSpendThanLastMonth={lowerSpendThanLastMonth}
               />
             )}
           </>
@@ -829,6 +818,7 @@ function AuthenticatedApp({ user, onSignOut }: AuthenticatedAppProps) {
         visible={isVoiceModalOpen}
         onClose={() => setIsVoiceModalOpen(false)}
         onAddTransaction={handleAddVoiceExpense}
+        language={appLanguage}
       />
 
       {/* Add Expense Modal */}
@@ -837,12 +827,14 @@ function AuthenticatedApp({ user, onSignOut }: AuthenticatedAppProps) {
         onClose={() => setIsAddExpenseModalOpen(false)}
         onAddTransaction={handleAddExpense}
         saving={expenseSaving}
+        language={appLanguage}
       />
       <EditExpenseModal
         expense={editingExpense}
         saving={expenseSaving}
         onClose={() => { if (!expenseSaving) setEditingExpense(null); }}
         onSave={handleUpdateExpense}
+        language={appLanguage}
       />
     </SafeAreaView>
   );
@@ -851,6 +843,9 @@ function AuthenticatedApp({ user, onSignOut }: AuthenticatedAppProps) {
 const styles = StyleSheet.create({
   appViewport: {
     flex: 1,
+    minHeight: 0,
+    width: '100%',
+    overflow: 'hidden',
   },
   desktopViewport: {
     alignItems: 'center',
@@ -860,6 +855,8 @@ const styles = StyleSheet.create({
   appShell: {
     flex: 1,
     minHeight: 0,
+    width: '100%',
+    overflow: 'hidden',
   },
   desktopPhoneFrame: {
     flexGrow: 0,
@@ -898,8 +895,14 @@ const styles = StyleSheet.create({
   },
   safeContainer: {
     flex: 1,
+    minHeight: 0,
+    width: '100%',
+    overflow: 'hidden',
   },
   contentContainer: {
     flex: 1,
+    minHeight: 0,
+    width: '100%',
+    overflow: 'hidden',
   },
 });

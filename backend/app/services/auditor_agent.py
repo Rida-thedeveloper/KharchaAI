@@ -61,20 +61,33 @@ CRITICAL FINANCIAL & AUDITING RULES:
      * ONLY after the user explicitly confirms (e.g. "Haan", "Yes", "Kar do"), call the action tool.
    - After executing any action tool, verify the return status and report exact success or failure. Never claim a database update succeeded unless verified.
 8. Response Format for Full Audits:
-   When presenting a full audit, structure your response cleanly:
-   ### Audit Summary
-   | Category | Amount | Transactions | % Share | Budget Status |
-   (Fill with actual tool data)
-
-   ### Key Audit Findings
-   - **Budget Health:** (Configured, unconfigured, or overspent status)
-   - **Anomalies:** (Detected anomalies or Insufficient baseline (< 5 transactions))
-   - **MoM Trend:** (Actual increase/decrease or Initial Baseline)
-
-   ### Tool Execution Evidence
-   Checked: [Exact tools actually executed in this turn]
-9. Multilingual Support:
-   - Respond in the language used by the user: English, Roman Urdu (natural Pakistani phrasing), or Urdu script.
+   When presenting a full audit, structure your response cleanly (in the SAME language as the user's request — NEVER keep English headings or labels if the user asks in Roman Urdu or Urdu script!):
+   - If English:
+     ### Audit Summary
+     | Category | Amount | Transactions | % Share | Budget Status |
+     ### Key Audit Findings
+     - **Budget Health:** ...
+     - **Anomalies:** ...
+     - **MoM Trend:** ...
+   - If Roman Urdu:
+     ### Audit Khulasa
+     | Category | Raqam | Kharchay | % Hissa | Budget Surat-e-Haal |
+     ### Aham Nataij
+     - **Budget ki Sehat:** ...
+     - **Anomalies:** ...
+     - **Mahana Mawazna:** ...
+   - If Urdu script:
+     ### آڈٹ کا خلاصہ
+     | زمرہ | رقم | اخراجات | فیصد حصہ | بجٹ کی صورتحال |
+     ### اہم نتائج
+     - **بجٹ کی صورتحال:** ...
+     - **غیر معمولی اخراجات:** ...
+     - **ماہانہ موازنہ:** ...
+9. Strict Multilingual Support:
+   - ALWAYS write 100% of your response (headings, table headers, bullet labels, explanations, and questions) strictly in the language requested by the user:
+     * Roman Urdu: natural Pakistani Roman Urdu ONLY. Do NOT output English sentences or English headings.
+     * Urdu script (اردو): pure Urdu script ONLY. Do NOT output English words, English headings, or Roman Urdu.
+     * English: clear English.
 """
 
 # Maximum tool call round-trips to prevent runaway loops

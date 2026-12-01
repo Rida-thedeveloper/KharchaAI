@@ -65,11 +65,14 @@ export const Header: React.FC<HeaderProps> = ({
     });
   }, [title, subtitle, isHome, titleAnim]);
 
+  const now = new Date();
+  const URDU_DAYS = ['اتوار', 'پیر', 'منگل', 'بدھ', 'جمعرات', 'جمعہ', 'ہفتہ'];
+  const URDU_MONTHS = ['جنوری', 'فروری', 'مارچ', 'اپریل', 'مئی', 'جون', 'جولائی', 'اگست', 'ستمبر', 'اکتوبر', 'نومبر', 'دسمبر'];
   const today = currentLanguage === 'urdu'
-    ? new Date().toLocaleDateString('ur-PK', { weekday: 'long', day: 'numeric', month: 'long' })
+    ? `${URDU_DAYS[now.getDay()]}، ${now.getDate()} ${URDU_MONTHS[now.getMonth()]}`
     : currentLanguage === 'roman_urdu'
-    ? new Date().toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
-    : new Date().toLocaleDateString('en-US', { weekday: 'short', day: 'numeric', month: 'short' });
+    ? now.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
+    : now.toLocaleDateString('en-US', { weekday: 'short', day: 'numeric', month: 'short' });
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>

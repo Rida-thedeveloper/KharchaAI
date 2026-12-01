@@ -4,7 +4,7 @@ import Svg, { Circle, G } from 'react-native-svg';
 import { useTheme } from '../theme/ThemeContext';
 import { NUMERIC, RADIUS, TYPOGRAPHY } from '../theme/tokens';
 import { AnimatedNumber, PressableScale } from '../motion';
-import { compactMoney, money } from '../utils/format';
+import { compactMoney, money, pick, type AppLanguage } from '../utils/format';
 import { FONT } from '../theme/fonts';
 
 export interface DonutSegment {
@@ -21,6 +21,7 @@ interface DonutChartProps {
   strokeWidth?: number;
   centerLabel?: string;
   showLegend?: boolean;
+  language?: AppLanguage;
   /** kept for backwards compatibility */
   showBadges?: boolean;
 }
@@ -34,6 +35,7 @@ export const DonutChart: React.FC<DonutChartProps> = ({
   strokeWidth = 18,
   centerLabel = 'Total',
   showLegend = true,
+  language = 'roman_urdu',
 }) => {
   const { colors } = useTheme();
   const { width: windowWidth } = useWindowDimensions();
@@ -164,7 +166,9 @@ export const DonutChart: React.FC<DonutChartProps> = ({
             );
           })}
           {valid.length > 5 ? (
-            <Text style={[styles.more, { color: colors.textTertiary }]}>+{valid.length - 5} more</Text>
+            <Text style={[styles.more, { color: colors.textTertiary }]}>
+              +{valid.length - 5} {pick(language, 'mazeed', 'more', 'مزید')}
+            </Text>
           ) : null}
         </View>
       )}

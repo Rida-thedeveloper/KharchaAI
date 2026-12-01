@@ -7,7 +7,7 @@ import { getCategoryMeta } from '../theme/categories';
 import { NUMERIC, RADIUS, SPACING, TYPOGRAPHY } from '../theme/tokens';
 import { FadeIn, PressableScale, stagger } from '../motion';
 import { IconBadge } from '../ui';
-import { friendlyDate, money } from '../utils/format';
+import { friendlyDate, money, pick, type AppLanguage } from '../utils/format';
 import { FONT } from '../theme/fonts';
 
 interface TransactionRowProps {
@@ -16,6 +16,7 @@ interface TransactionRowProps {
   onDelete?: (tx: Transaction) => void;
   deleting?: boolean;
   index?: number;
+  language?: AppLanguage;
 }
 
 const SOURCE_ICON: Record<Transaction['source'], keyof typeof Ionicons.glyphMap> = {
@@ -25,19 +26,21 @@ const SOURCE_ICON: Record<Transaction['source'], keyof typeof Ionicons.glyphMap>
   manual: 'create',
 };
 
-export const TransactionRow: React.FC<TransactionRowProps> = ({ transaction, onEdit, onDelete, deleting = false, index = 0 }) => {
+export const TransactionRow: React.FC<TransactionRowProps> = ({ transaction, onEdit, onDelete, deleting = false, index = 0, language = 'roman_urdu' }) => {
   const { colors } = useTheme();
   const meta = getCategoryMeta(transaction.category);
-  const dateLabel = friendlyDate(transaction.isoDate ?? transaction.date);
+  const dateLabel = friendlyDate(transaction.isoDate ?? transaction.date, language);
+  const categoryLabel = pick(language, meta.roman, meta.label, meta.urdu);
 
   return (
     <FadeIn delay={stagger(index, 40, 45, 8)} from="up" distance={14}>
       <PressableScale
         onPress={onEdit ? () => onEdit(transaction) : undefined}
         disabled={!onEdit}
+        dimWhenDisabled={false}
         scaleTo={0.98}
         accessibilityLabel={`${transaction.title}, ${money(transaction.amount)}`}
-        style={[styles.row, { backgroundColor: colors.surface, borderColor: colors.border }, !onEdit && { opacity: 1 }]}
+        style={[styles.row, { backgroundColor: colors.surface, borderColor: colors.border }]}
       >
         <View>
           <IconBadge icon={meta.icon} gradient={meta.gradient} size={46} />
@@ -52,7 +55,7 @@ export const TransactionRow: React.FC<TransactionRowProps> = ({ transaction, onE
           </Text>
           <View style={styles.metaRow}>
             <Text style={[styles.meta, { color: meta.color }]} numberOfLines={1}>
-              {meta.label}
+              {categoryLabel}
             </Text>
             <View style={[styles.dot, { backgroundColor: colors.textTertiary }]} />
             <Text style={[styles.meta, { color: colors.textTertiary }]} numberOfLines={1}>

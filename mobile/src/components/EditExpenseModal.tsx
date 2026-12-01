@@ -9,20 +9,23 @@ import { RADIUS, SPACING, TYPOGRAPHY } from '../theme/tokens';
 import { PressableScale, hapticError, useShake } from '../motion';
 import { Chip, GradientButton, IconBadge, Sheet, TextField } from '../ui';
 import { FONT } from '../theme/fonts';
+import { pick, type AppLanguage } from '../utils/format';
 
 interface EditExpenseModalProps {
   expense: Expense | null;
   saving: boolean;
   onClose: () => void;
   onSave: (payload: ExpenseUpdate) => Promise<void>;
+  language?: AppLanguage;
 }
 
 const categories: ExpenseCategory[] = ['Groceries', 'Electricity', 'Gas', 'Water', 'Fuel & Transport', 'Education', 'Healthcare', 'Home Maintenance', 'Entertainment', 'Other'];
 const paymentMethods: PaymentMethod[] = ['Cash', 'JazzCash', 'Easypaisa', 'Bank Transfer', 'Card', 'Other'];
 const sources: ExpenseSource[] = ['manual', 'receipt', 'voice'];
 
-export const EditExpenseModal: React.FC<EditExpenseModalProps> = ({ expense, saving, onClose, onSave }) => {
+export const EditExpenseModal: React.FC<EditExpenseModalProps> = ({ expense, saving, onClose, onSave, language = 'roman_urdu' }) => {
   const { colors } = useTheme();
+  const L = (roman: string, english: string, urdu: string) => pick(language, roman, english, urdu);
   const [title, setTitle] = useState('');
   const [amount, setAmount] = useState('');
   const [category, setCategory] = useState<ExpenseCategory>('Other');
@@ -85,36 +88,36 @@ export const EditExpenseModal: React.FC<EditExpenseModalProps> = ({ expense, sav
       visible={expense !== null}
       onClose={onClose}
       dismissable={!saving}
-      title="Edit Kharcha"
-      subtitle={expense ? `Originally logged via ${expense.source}` : undefined}
+      title={L('Kharcha Edit Karein', 'Edit Expense', 'خرچے میں ترمیم کریں')}
+      subtitle={expense ? `${L('Zariya:', 'Source:', 'ذریعہ:')} ${expense.source}` : undefined}
       icon={<IconBadge icon={meta.icon} gradient={meta.gradient} size={42} />}
       footer={
         <Animated.View style={shakeStyle}>
-          <GradientButton label="Save changes" icon="checkmark-circle" onPress={() => void submit()} loading={saving} size="lg" />
+          <GradientButton label={L('Tabdeeli Save Karein', 'Save changes', 'تبدیلیاں محفوظ کریں')} icon="checkmark-circle" onPress={() => void submit()} loading={saving} size="lg" />
         </Animated.View>
       }
     >
-      <TextField label="Title" icon="pricetag" value={title} onChangeText={setTitle} editable={!saving} />
+      <TextField label={L('Naam / Tafseel', 'Title', 'تفصیل')} icon="pricetag" value={title} onChangeText={setTitle} editable={!saving} />
       <View style={styles.row}>
-        <TextField label="Amount" prefix="Rs" value={amount} onChangeText={setAmount} keyboardType="decimal-pad" editable={!saving} containerStyle={styles.flex} />
-        <TextField label="Date" icon="calendar" value={date} onChangeText={setDate} placeholder="YYYY-MM-DD" editable={!saving} containerStyle={styles.flex} />
+        <TextField label={L('Raqam', 'Amount', 'رقم')} prefix="Rs" value={amount} onChangeText={setAmount} keyboardType="decimal-pad" editable={!saving} containerStyle={styles.flex} />
+        <TextField label={L('Tareekh', 'Date', 'تاریخ')} icon="calendar" value={date} onChangeText={setDate} placeholder="YYYY-MM-DD" editable={!saving} containerStyle={styles.flex} />
       </View>
-      <TextField label="Merchant" icon="storefront" value={merchant} onChangeText={setMerchant} editable={!saving} />
-      <TextField label="Notes" icon="chatbubble-ellipses" value={notes} onChangeText={setNotes} editable={!saving} multiline />
+      <TextField label={L('Dukan / Merchant', 'Merchant', 'دکان / ادارہ')} icon="storefront" value={merchant} onChangeText={setMerchant} editable={!saving} />
+      <TextField label={L('Notes', 'Notes', 'نوٹس')} icon="chatbubble-ellipses" value={notes} onChangeText={setNotes} editable={!saving} multiline />
 
-      <ChoiceGroup label="Category" values={categories} selected={category} onSelect={setCategory} disabled={saving} colorFor={(value) => getCategoryMeta(value).color} />
-      <ChoiceGroup label="Payment method" values={paymentMethods} selected={paymentMethod} onSelect={setPaymentMethod} disabled={saving} />
-      <ChoiceGroup label="Source" values={sources} selected={source} onSelect={setSource} disabled={saving} />
+      <ChoiceGroup label={L('Category', 'Category', 'زمرہ')} values={categories} selected={category} onSelect={setCategory} disabled={saving} colorFor={(value) => getCategoryMeta(value).color} labelFor={(v) => { const m = getCategoryMeta(v); return L(m.roman, m.label, m.urdu); }} />
+      <ChoiceGroup label={L('Adaigi ka tareeqa', 'Payment method', 'ادائیگی کا طریقہ')} values={paymentMethods} selected={paymentMethod} onSelect={setPaymentMethod} disabled={saving} />
+      <ChoiceGroup label={L('Zariya', 'Source', 'ذریعہ')} values={sources} selected={source} onSelect={setSource} disabled={saving} />
 
       <View style={styles.itemsHeader}>
-        <Text style={[styles.label, { color: colors.textSecondary }]}>Items ({items.length})</Text>
+        <Text style={[styles.label, { color: colors.textSecondary }]}>{L('Ashya', 'Items', 'اشیاء')} ({items.length})</Text>
         <PressableScale
           disabled={saving}
           onPress={() => setItems((current) => [...current, { name: '', quantity: 1, unit: 'item', price: 0, price_paisa: null }])}
           style={[styles.addItem, { backgroundColor: colors.primarySoft }]}
         >
           <Ionicons name="add" size={14} color={colors.primaryText} />
-          <Text style={[styles.addItemText, { color: colors.primaryText }]}>Add item</Text>
+          <Text style={[styles.addItemText, { color: colors.primaryText }]}>{L('Item add karein', 'Add item', 'شامل کریں')}</Text>
         </PressableScale>
       </View>
       {items.map((item, index) => (
@@ -151,6 +154,7 @@ function ChoiceGroup<T extends string>({
   onSelect,
   disabled,
   colorFor,
+  labelFor,
 }: {
   label: string;
   values: T[];
@@ -158,6 +162,7 @@ function ChoiceGroup<T extends string>({
   onSelect: (value: T) => void;
   disabled: boolean;
   colorFor?: (value: T) => string;
+  labelFor?: (value: T) => string;
 }) {
   const { colors } = useTheme();
   return (
@@ -165,7 +170,7 @@ function ChoiceGroup<T extends string>({
       <Text style={[styles.label, { color: colors.textSecondary }]}>{label}</Text>
       <View style={styles.choices}>
         {values.map((value) => (
-          <Chip key={value} label={value} selected={selected === value} disabled={disabled} color={colorFor?.(value)} onPress={() => onSelect(value)} />
+          <Chip key={value} label={labelFor ? labelFor(value) : value} selected={selected === value} disabled={disabled} color={colorFor?.(value)} onPress={() => onSelect(value)} />
         ))}
       </View>
     </View>

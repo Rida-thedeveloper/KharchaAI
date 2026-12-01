@@ -387,7 +387,7 @@ export const AmbientBackground: React.FC = () => {
   }, [drift]);
 
   return (
-    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]}>
       <LinearGradient colors={gradients.screen} style={StyleSheet.absoluteFill} />
       <Animated.View
         style={[

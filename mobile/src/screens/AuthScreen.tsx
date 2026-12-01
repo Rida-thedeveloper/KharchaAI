@@ -39,39 +39,20 @@ export const AuthScreen: React.FC = () => {
   const unavailable = Boolean(configurationError) || isLoading;
   const { shake, style: shakeStyle } = useShake();
 
-  // Intro animated splash sequence
+  // Intro animated splash sequence (Roman Urdu only)
   // Stage 0: Roman Urdu ("Har Kharchay Ka Smart Hisaab")
-  // Stage 1: English ("Smart Household Expense & Budget Auditor with AI")
-  // Stage 2: Dismiss intro and show Auth UI
-  const [introPhase, setIntroPhase] = useState<'roman' | 'english' | 'done'>('roman');
+  // Stage 1: Dismiss intro and show Auth UI
+  const [introPhase, setIntroPhase] = useState<'roman' | 'done'>('roman');
   const introFade = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    // Fade in Roman Urdu intro
     Animated.timing(introFade, {
       toValue: 1,
-      duration: 600,
+      duration: 550,
       useNativeDriver: ND,
     }).start();
 
-    // After 2.5 seconds, transition to English intro
-    const timer1 = setTimeout(() => {
-      Animated.timing(introFade, {
-        toValue: 0,
-        duration: 350,
-        useNativeDriver: ND,
-      }).start(() => {
-        setIntroPhase('english');
-        Animated.timing(introFade, {
-          toValue: 1,
-          duration: 450,
-          useNativeDriver: ND,
-        }).start();
-      });
-    }, 2400);
-
-    // After 5 seconds total, transition to Auth screen
-    const timer2 = setTimeout(() => {
+    const timer = setTimeout(() => {
       Animated.timing(introFade, {
         toValue: 0,
         duration: 400,
@@ -79,11 +60,10 @@ export const AuthScreen: React.FC = () => {
       }).start(() => {
         setIntroPhase('done');
       });
-    }, 5000);
+    }, 2600);
 
     return () => {
-      clearTimeout(timer1);
-      clearTimeout(timer2);
+      clearTimeout(timer);
     };
   }, [introFade]);
 
@@ -166,21 +146,12 @@ export const AuthScreen: React.FC = () => {
               Kharcha<Text style={{ color: colors.primaryText }}>AI</Text>
             </Text>
 
-            {introPhase === 'roman' ? (
-              <View style={styles.introTextBox}>
-                <Text style={[styles.introTagline, { color: colors.text }]}>Har Kharchay Ka Smart Hisaab</Text>
-                <Text style={[styles.introSubtagline, { color: colors.textSecondary }]}>
-                  Aapke ghar ke roz marrah ke akhrajaat aur budget ka hoshiyar auditor.
-                </Text>
-              </View>
-            ) : (
-              <View style={styles.introTextBox}>
-                <Text style={[styles.introTagline, { color: colors.text }]}>Smart Household Auditor</Text>
-                <Text style={[styles.introSubtagline, { color: colors.textSecondary }]}>
-                  Track expenses, audit family budgets & save smartly with AI.
-                </Text>
-              </View>
-            )}
+            <View style={styles.introTextBox}>
+              <Text style={[styles.introTagline, { color: colors.text }]}>Har Kharchay Ka Smart Hisaab</Text>
+              <Text style={[styles.introSubtagline, { color: colors.textSecondary }]}>
+                Aapke ghar ke roz marrah ke akhrajaat aur budget ka hoshiyar auditor.
+              </Text>
+            </View>
 
             <PressableScale onPress={skipIntro} style={[styles.skipBtn, { borderColor: colors.border, backgroundColor: colors.surface }]}>
               <Text style={[styles.skipText, { color: colors.primaryText }]}>Aagay Barhein →</Text>
@@ -353,8 +324,8 @@ export const AuthScreen: React.FC = () => {
 };
 
 const styles = StyleSheet.create({
-  safe: { flex: 1 },
-  flex: { flex: 1 },
+  safe: { flex: 1, minHeight: 0, overflow: 'hidden' },
+  flex: { flex: 1, minHeight: 0 },
   floater: { position: 'absolute' },
   scroll: {
     flexGrow: 1,
