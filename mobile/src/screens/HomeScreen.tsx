@@ -80,6 +80,17 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
   const streak = useMemo(() => loggingStreak(transactions.map((tx) => tx.isoDate)), [transactions]);
 
+  const monthlyTransactions = useMemo(() => {
+    const now = new Date();
+    const curMonth = now.getMonth();
+    const curYear = now.getFullYear();
+    const inMonth = transactions.filter((tx) => {
+      const d = parseDate(tx.isoDate ?? tx.date);
+      return d ? d.getMonth() === curMonth && d.getFullYear() === curYear : false;
+    });
+    return inMonth.length > 0 ? inMonth : transactions;
+  }, [transactions]);
+
   const topCategory = useMemo(() => {
     if (!summary?.category_breakdown || summary.total_expense_pkr <= 0) return null;
     const [name, detail] = Object.entries(summary.category_breakdown).sort((a, b) => b[1].amount_pkr - a[1].amount_pkr)[0] ?? [];
@@ -346,9 +357,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </FadeIn>
       )}
 
-      {/* Recent */}
+      {/* Monthly Expenses */}
       <SectionHeader
-        title={L('Taza kharchay', 'Recent activity', 'حالیہ اخراجات')}
+        title={L('Is mahine ke kharchay', 'This month’s expenses', 'اس ماہ کے اخراجات')}
         actionLabel={transactions.length > 0 ? `${L('Sab', 'All', 'تمام')} (${transactions.length})` : undefined}
         onAction={onOpenTransactions}
       />
@@ -367,7 +378,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             />
           </Card>
         )}
-        {transactions.slice(0, 5).map((tx, index) => (
+        {monthlyTransactions.map((tx, index) => (
           <TransactionRow key={tx.id} transaction={tx} index={index} language={language} />
         ))}
       </View>

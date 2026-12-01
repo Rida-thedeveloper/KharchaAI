@@ -251,18 +251,25 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                   {
                     backgroundColor: badge.unlocked ? badge.cardBg : colors.surfaceAlt,
                     borderColor: badge.unlocked ? badge.cardBorder : colors.border,
-                    opacity: badge.unlocked ? 1 : 0.55,
+                    opacity: badge.unlocked ? 1 : 0.42,
                   },
                 ]}
               >
-                <LinearGradient colors={badge.gradient} style={styles.badgeMiniIcon}>
-                  <Ionicons name={badge.icon} size={16} color="#FFFFFF" />
+                <LinearGradient
+                  colors={badge.unlocked ? badge.gradient : [colors.surfaceRaised, colors.borderStrong]}
+                  style={styles.badgeMiniIcon}
+                >
+                  <Ionicons
+                    name={badge.unlocked ? badge.icon : 'lock-closed'}
+                    size={16}
+                    color={badge.unlocked ? '#FFFFFF' : colors.textTertiary}
+                  />
                 </LinearGradient>
                 <View style={{ flex: 1 }}>
-                  <Text style={[styles.badgeItemTitle, { color: badge.unlocked ? badge.accent : colors.text }]} numberOfLines={1}>
+                  <Text style={[styles.badgeItemTitle, { color: badge.unlocked ? badge.accent : colors.textTertiary }]} numberOfLines={1}>
                     {badge.title}
                   </Text>
-                  <Text style={[styles.badgeItemDesc, { color: colors.textSecondary }]} numberOfLines={1}>
+                  <Text style={[styles.badgeItemDesc, { color: badge.unlocked ? colors.textSecondary : colors.textTertiary }]} numberOfLines={1}>
                     {badge.desc}
                   </Text>
                 </View>
@@ -278,7 +285,12 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                     <Ionicons name="checkmark-done" size={13} color={badge.accent} />
                   </View>
                 ) : (
-                  <Ionicons name="lock-closed" size={13} color={colors.textTertiary} />
+                  <View style={[styles.badgeEarnedPill, { backgroundColor: colors.surfaceRaised, flexDirection: 'row', alignItems: 'center', gap: 3 }]}>
+                    <Ionicons name="lock-closed" size={11} color={colors.textTertiary} />
+                    <Text style={{ color: colors.textTertiary, fontSize: 9.5, fontFamily: FONT.bold }}>
+                      {L('BAND', 'LOCKED', 'مقفل')}
+                    </Text>
+                  </View>
                 )}
               </View>
             ))}

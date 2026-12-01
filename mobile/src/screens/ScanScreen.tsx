@@ -45,9 +45,9 @@ const PAYMENT_ICONS: Record<PaymentMethod, keyof typeof Ionicons.glyphMap> = {
   Other: 'ellipsis-horizontal',
 };
 
-function parsePaisa(value: string, label: string): number {
+function parsePaisa(value: string, label: string, allowNegative = false): number {
   const parsed = Number(value.replace(/,/g, '').trim());
-  if (!Number.isFinite(parsed) || parsed < 0 || Math.abs(Math.round(parsed * 100) - parsed * 100) > 1e-7) {
+  if (!Number.isFinite(parsed) || (!allowNegative && parsed < 0) || Math.abs(Math.round(parsed * 100) - parsed * 100) > 1e-7) {
     throw new Error(`${label} must be a valid amount with no more than two decimal places.`);
   }
   return Math.round(parsed * 100);
@@ -80,39 +80,61 @@ function buildConfirmation(
   const totalPaisa = parsePaisa(draft.total, 'Total');
   if (totalPaisa <= 0) throw new Error('Total must be greater than zero.');
   const taxPaisa = parsePaisa(draft.tax || '0', 'Tax');
-  const discountPaisa = parsePaisa(draft.discount || '0', 'Discount');
-  const items = draft.items.map((item, index) => {
+  let creditPaisa = 0;
+  const creditNotes: string[] = [];
+  const positiveItems: ReceiptConfirmationRequest['items'] = [];
+
+  draft.items.forEach((item, index) => {
     const name = item.name.trim();
     if (!name) throw new Error(`Enter a name for line item ${index + 1}.`);
     const quantity = Number(item.quantity);
     if (!Number.isFinite(quantity) || quantity <= 0) throw new Error(`Enter a valid quantity for ${name}.`);
-    const unitPricePaisa = parsePaisa(item.unitPrice, `${name} unit price`);
-    const lineTotalPaisa = parsePaisa(item.lineTotal, `${name} line total`);
-    if (Math.round(quantity * unitPricePaisa) !== lineTotalPaisa) {
-      throw new Error(`${name}: quantity × unit price must match its line total.`);
+    const unitPricePaisa = parsePaisa(item.unitPrice, `${name} unit price`, true);
+    const lineTotalPaisa = parsePaisa(item.lineTotal, `${name} line total`, true);
+
+    if (lineTotalPaisa < 0 || unitPricePaisa < 0) {
+      const absCredit = Math.abs(lineTotalPaisa < 0 ? lineTotalPaisa : Math.round(quantity * unitPricePaisa));
+      creditPaisa += absCredit;
+      creditNotes.push(`${name}: -Rs ${(absCredit / 100).toFixed(2)}`);
+      return;
     }
-    return {
+
+    // Reconcile slight rounding differences on utility bills automatically
+    const expectedLinePaisa = Math.round(quantity * unitPricePaisa);
+    const effectiveUnitPricePaisa =
+      Math.abs(expectedLinePaisa - lineTotalPaisa) <= 5
+        ? unitPricePaisa
+        : Math.round(lineTotalPaisa / quantity);
+
+    positiveItems.push({
       name,
       quantity,
       unit: item.unit.trim() || 'item',
-      unit_price: unitPricePaisa / 100,
+      unit_price: effectiveUnitPricePaisa / 100,
       line_total: lineTotalPaisa / 100,
-    };
+    });
   });
-  if (!items.length) throw new Error('Add at least one line item before saving.');
-  const subtotalPaisa = items.reduce((sum, item) => sum + Math.round(item.line_total * 100), 0);
-  let finalSubtotalPaisa = subtotalPaisa;
+
+  if (!positiveItems.length) {
+    throw new Error('Add at least one positive line item before saving.');
+  }
+
+  const discountPaisa = parsePaisa(draft.discount || '0', 'Discount') + creditPaisa;
+  const subtotalPaisa = positiveItems.reduce((sum, item) => sum + Math.round(item.line_total * 100), 0);
+  const finalSubtotalPaisa = subtotalPaisa;
   let finalTaxPaisa = taxPaisa;
-  let finalDiscountPaisa = discountPaisa;
+  const finalDiscountPaisa = discountPaisa;
   let finalTotalPaisa = totalPaisa;
 
   if (finalSubtotalPaisa + finalTaxPaisa - finalDiscountPaisa !== finalTotalPaisa) {
-    if (finalTaxPaisa === 0 && finalTotalPaisa > finalSubtotalPaisa) {
+    if (finalTaxPaisa === 0 && finalTotalPaisa > finalSubtotalPaisa - finalDiscountPaisa) {
       finalTaxPaisa = finalTotalPaisa - finalSubtotalPaisa + finalDiscountPaisa;
     } else {
-      finalTotalPaisa = finalSubtotalPaisa + finalTaxPaisa - finalDiscountPaisa;
+      finalTotalPaisa = Math.max(100, finalSubtotalPaisa + finalTaxPaisa - finalDiscountPaisa);
     }
   }
+
+  const mergedNotes = [draft.notes.trim(), ...creditNotes].filter(Boolean).join(' · ') || null;
 
   return {
     merchant_name: draft.merchant.trim(),
@@ -123,8 +145,8 @@ function buildConfirmation(
     tax: finalTaxPaisa / 100,
     discount: finalDiscountPaisa / 100,
     grand_total: finalTotalPaisa / 100,
-    items,
-    notes: draft.notes.trim() || null,
+    items: positiveItems,
+    notes: mergedNotes,
   };
 }
 
