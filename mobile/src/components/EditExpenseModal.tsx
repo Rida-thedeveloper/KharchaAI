@@ -1,12 +1,14 @@
 import React, { useEffect, useState } from 'react';
-import {
-  ActivityIndicator, Modal, ScrollView, StyleSheet, Text, TextInput,
-  TouchableOpacity, View,
-} from 'react-native';
+import { Animated, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import type { Expense, ExpenseCategory, ExpenseItem, ExpenseSource, ExpenseUpdate, PaymentMethod } from '../types/api';
 import { ApiError } from '../services/apiClient';
-import { COLORS, RADIUS, SPACING, TYPOGRAPHY } from '../theme/tokens';
+import { useTheme } from '../theme/ThemeContext';
+import { getCategoryMeta } from '../theme/categories';
+import { RADIUS, SPACING, TYPOGRAPHY } from '../theme/tokens';
+import { PressableScale, hapticError, useShake } from '../motion';
+import { Chip, GradientButton, IconBadge, Sheet, TextField } from '../ui';
+import { FONT } from '../theme/fonts';
 
 interface EditExpenseModalProps {
   expense: Expense | null;
@@ -20,6 +22,7 @@ const paymentMethods: PaymentMethod[] = ['Cash', 'JazzCash', 'Easypaisa', 'Bank 
 const sources: ExpenseSource[] = ['manual', 'receipt', 'voice'];
 
 export const EditExpenseModal: React.FC<EditExpenseModalProps> = ({ expense, saving, onClose, onSave }) => {
+  const { colors } = useTheme();
   const [title, setTitle] = useState('');
   const [amount, setAmount] = useState('');
   const [category, setCategory] = useState<ExpenseCategory>('Other');
@@ -30,6 +33,7 @@ export const EditExpenseModal: React.FC<EditExpenseModalProps> = ({ expense, sav
   const [notes, setNotes] = useState('');
   const [items, setItems] = useState<ExpenseItem[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const { shake, style: shakeStyle } = useShake();
 
   useEffect(() => {
     if (!expense) return;
@@ -45,15 +49,21 @@ export const EditExpenseModal: React.FC<EditExpenseModalProps> = ({ expense, sav
     setError(null);
   }, [expense]);
 
+  const fail = (message: string) => {
+    setError(message);
+    hapticError();
+    shake();
+  };
+
   const submit = async () => {
     const parsedAmount = Number(amount.replace(/,/g, '').trim());
-    if (!title.trim()) { setError('Enter an expense title.'); return; }
-    if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) { setError('Enter an amount greater than zero.'); return; }
+    if (!title.trim()) { fail('Enter an expense title.'); return; }
+    if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) { fail('Enter an amount greater than zero.'); return; }
     const parsedDate = /^\d{4}-\d{2}-\d{2}$/.test(date) ? new Date(`${date}T00:00:00.000Z`) : null;
-    if (!parsedDate || Number.isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== date) { setError('Enter a valid date in YYYY-MM-DD format.'); return; }
+    if (!parsedDate || Number.isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== date) { fail('Enter a valid date in YYYY-MM-DD format.'); return; }
     const cleanItems = items.map((item) => ({ ...item, name: item.name.trim(), unit: item.unit.trim() || 'item' }));
     if (cleanItems.some((item) => !item.name || !Number.isFinite(item.quantity) || item.quantity <= 0 || !Number.isFinite(item.price) || item.price < 0)) {
-      setError('Check each item name, quantity, and price.'); return;
+      fail('Check each item name, quantity, and price.'); return;
     }
     setError(null);
     try {
@@ -64,90 +74,145 @@ export const EditExpenseModal: React.FC<EditExpenseModalProps> = ({ expense, sav
         notes: notes.trim() || null, items: cleanItems,
       });
     } catch (saveError) {
-      setError(saveError instanceof ApiError ? saveError.message : 'Could not update this expense. Please try again.');
+      fail(saveError instanceof ApiError ? saveError.message : 'Could not update this expense. Please try again.');
     }
   };
 
+  const meta = getCategoryMeta(category);
+
   return (
-    <Modal visible={expense !== null} animationType="slide" transparent onRequestClose={saving ? undefined : onClose}>
-      <View style={styles.backdrop}>
-        <View style={styles.sheet}>
-          <View style={styles.header}>
-            <Text style={styles.heading}>Edit Expense</Text>
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close edit expense" disabled={saving} onPress={onClose}>
-              <Ionicons name="close" size={24} color={COLORS.charcoal} />
-            </TouchableOpacity>
-          </View>
-          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.form}>
-            <Field label="Title" value={title} onChangeText={setTitle} editable={!saving} />
-            <Field label="Amount (Rs.)" value={amount} onChangeText={setAmount} keyboardType="decimal-pad" editable={!saving} />
-            <Field label="Date (YYYY-MM-DD)" value={date} onChangeText={setDate} editable={!saving} />
-            <Field label="Merchant" value={merchant} onChangeText={setMerchant} editable={!saving} />
-            <Field label="Notes" value={notes} onChangeText={setNotes} editable={!saving} multiline />
-            <ChoiceGroup label="Category" values={categories} selected={category} onSelect={setCategory} disabled={saving} />
-            <ChoiceGroup label="Payment method" values={paymentMethods} selected={paymentMethod} onSelect={setPaymentMethod} disabled={saving} />
-            <ChoiceGroup label="Source" values={sources} selected={source} onSelect={setSource} disabled={saving} />
-            <View style={styles.itemsHeader}>
-              <Text style={styles.label}>Items</Text>
-              <TouchableOpacity disabled={saving} onPress={() => setItems((current) => [...current, { name: '', quantity: 1, unit: 'item', price: 0, price_paisa: null }])}>
-                <Text style={styles.addItem}>+ Add item</Text>
-              </TouchableOpacity>
-            </View>
-            {items.map((item, index) => (
-              <View key={`${index}`} style={styles.itemCard}>
-                <Field label={`Item ${index + 1}`} value={item.name} onChangeText={(value) => setItems((current) => current.map((entry, i) => i === index ? { ...entry, name: value } : entry))} editable={!saving} />
-                <View style={styles.itemRow}>
-                  <Field label="Quantity" value={String(item.quantity)} keyboardType="decimal-pad" onChangeText={(value) => setItems((current) => current.map((entry, i) => i === index ? { ...entry, quantity: Number(value) } : entry))} editable={!saving} />
-                  <Field label="Unit" value={item.unit} onChangeText={(value) => setItems((current) => current.map((entry, i) => i === index ? { ...entry, unit: value } : entry))} editable={!saving} />
-                  <Field label="Price (Rs.)" value={String(item.price)} keyboardType="decimal-pad" onChangeText={(value) => setItems((current) => current.map((entry, i) => i === index ? { ...entry, price: Number(value), price_paisa: null } : entry))} editable={!saving} />
-                </View>
-                <TouchableOpacity disabled={saving} onPress={() => setItems((current) => current.filter((_, i) => i !== index))}>
-                  <Text style={styles.removeItem}>Remove item</Text>
-                </TouchableOpacity>
-              </View>
-            ))}
-            {error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
-            <TouchableOpacity style={[styles.saveButton, saving && styles.disabled]} onPress={() => void submit()} disabled={saving} accessibilityRole="button">
-              {saving ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.saveText}>Save changes</Text>}
-            </TouchableOpacity>
-          </ScrollView>
-        </View>
+    <Sheet
+      visible={expense !== null}
+      onClose={onClose}
+      dismissable={!saving}
+      title="Edit Kharcha"
+      subtitle={expense ? `Originally logged via ${expense.source}` : undefined}
+      icon={<IconBadge icon={meta.icon} gradient={meta.gradient} size={42} />}
+      footer={
+        <Animated.View style={shakeStyle}>
+          <GradientButton label="Save changes" icon="checkmark-circle" onPress={() => void submit()} loading={saving} size="lg" />
+        </Animated.View>
+      }
+    >
+      <TextField label="Title" icon="pricetag" value={title} onChangeText={setTitle} editable={!saving} />
+      <View style={styles.row}>
+        <TextField label="Amount" prefix="Rs" value={amount} onChangeText={setAmount} keyboardType="decimal-pad" editable={!saving} containerStyle={styles.flex} />
+        <TextField label="Date" icon="calendar" value={date} onChangeText={setDate} placeholder="YYYY-MM-DD" editable={!saving} containerStyle={styles.flex} />
       </View>
-    </Modal>
+      <TextField label="Merchant" icon="storefront" value={merchant} onChangeText={setMerchant} editable={!saving} />
+      <TextField label="Notes" icon="chatbubble-ellipses" value={notes} onChangeText={setNotes} editable={!saving} multiline />
+
+      <ChoiceGroup label="Category" values={categories} selected={category} onSelect={setCategory} disabled={saving} colorFor={(value) => getCategoryMeta(value).color} />
+      <ChoiceGroup label="Payment method" values={paymentMethods} selected={paymentMethod} onSelect={setPaymentMethod} disabled={saving} />
+      <ChoiceGroup label="Source" values={sources} selected={source} onSelect={setSource} disabled={saving} />
+
+      <View style={styles.itemsHeader}>
+        <Text style={[styles.label, { color: colors.textSecondary }]}>Items ({items.length})</Text>
+        <PressableScale
+          disabled={saving}
+          onPress={() => setItems((current) => [...current, { name: '', quantity: 1, unit: 'item', price: 0, price_paisa: null }])}
+          style={[styles.addItem, { backgroundColor: colors.primarySoft }]}
+        >
+          <Ionicons name="add" size={14} color={colors.primaryText} />
+          <Text style={[styles.addItemText, { color: colors.primaryText }]}>Add item</Text>
+        </PressableScale>
+      </View>
+      {items.map((item, index) => (
+        <View key={`${index}`} style={[styles.itemCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <View style={styles.itemTop}>
+            <Text style={[styles.itemIndex, { color: colors.textTertiary }]}>#{index + 1}</Text>
+            <PressableScale disabled={saving} onPress={() => setItems((current) => current.filter((_, i) => i !== index))} hitSlop={8}>
+              <Ionicons name="trash" size={15} color={colors.coral} />
+            </PressableScale>
+          </View>
+          <TextField placeholder="Item name" value={item.name} onChangeText={(value) => setItems((current) => current.map((entry, i) => i === index ? { ...entry, name: value } : entry))} editable={!saving} />
+          <View style={styles.row}>
+            <TextField label="Qty" value={String(item.quantity)} keyboardType="decimal-pad" onChangeText={(value) => setItems((current) => current.map((entry, i) => i === index ? { ...entry, quantity: Number(value) } : entry))} editable={!saving} containerStyle={styles.flex} />
+            <TextField label="Unit" value={item.unit} onChangeText={(value) => setItems((current) => current.map((entry, i) => i === index ? { ...entry, unit: value } : entry))} editable={!saving} containerStyle={styles.flex} />
+            <TextField label="Price" value={String(item.price)} keyboardType="decimal-pad" onChangeText={(value) => setItems((current) => current.map((entry, i) => i === index ? { ...entry, price: Number(value), price_paisa: null } : entry))} editable={!saving} containerStyle={styles.flex} />
+          </View>
+        </View>
+      ))}
+
+      {error && (
+        <View accessibilityRole="alert" style={[styles.error, { backgroundColor: colors.coralSoft }]}>
+          <Ionicons name="alert-circle" size={16} color={colors.coral} />
+          <Text style={[styles.errorText, { color: colors.coral }]}>{error}</Text>
+        </View>
+      )}
+    </Sheet>
   );
 };
 
-function Field(props: React.ComponentProps<typeof TextInput> & { label: string }) {
-  const { label, ...inputProps } = props;
-  return <View style={styles.field}><Text style={styles.label}>{label}</Text><TextInput {...inputProps} style={[styles.input, inputProps.multiline && styles.multiline]} /></View>;
-}
-
-function ChoiceGroup<T extends string>({ label, values, selected, onSelect, disabled }: { label: string; values: T[]; selected: T; onSelect: (value: T) => void; disabled: boolean }) {
-  return <View style={styles.field}><Text style={styles.label}>{label}</Text><View style={styles.choices}>{values.map((value) => <TouchableOpacity key={value} disabled={disabled} onPress={() => onSelect(value)} style={[styles.choice, selected === value && styles.choiceSelected]}><Text style={[styles.choiceText, selected === value && styles.choiceTextSelected]}>{value}</Text></TouchableOpacity>)}</View></View>;
+function ChoiceGroup<T extends string>({
+  label,
+  values,
+  selected,
+  onSelect,
+  disabled,
+  colorFor,
+}: {
+  label: string;
+  values: T[];
+  selected: T;
+  onSelect: (value: T) => void;
+  disabled: boolean;
+  colorFor?: (value: T) => string;
+}) {
+  const { colors } = useTheme();
+  return (
+    <View style={styles.group}>
+      <Text style={[styles.label, { color: colors.textSecondary }]}>{label}</Text>
+      <View style={styles.choices}>
+        {values.map((value) => (
+          <Chip key={value} label={value} selected={selected === value} disabled={disabled} color={colorFor?.(value)} onPress={() => onSelect(value)} />
+        ))}
+      </View>
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(12, 24, 48, 0.45)' },
-  sheet: { maxHeight: '92%', backgroundColor: COLORS.background, borderTopLeftRadius: RADIUS.lg, borderTopRightRadius: RADIUS.lg, padding: SPACING.base },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingBottom: SPACING.sm },
-  heading: { fontSize: 20, fontWeight: TYPOGRAPHY.fontWeights.bold, color: COLORS.deepNavy },
-  form: { paddingBottom: SPACING.xl, gap: SPACING.sm },
-  field: { gap: 5, marginBottom: SPACING.xs },
-  label: { fontSize: 12, color: COLORS.charcoalMuted, fontWeight: TYPOGRAPHY.fontWeights.semibold },
-  input: { minHeight: 42, borderWidth: 1, borderColor: COLORS.surfaceBorder, borderRadius: RADIUS.sm, backgroundColor: COLORS.surfaceCard, paddingHorizontal: 11, color: COLORS.charcoal },
-  multiline: { minHeight: 72, textAlignVertical: 'top', paddingTop: 9 },
-  choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
-  choice: { paddingHorizontal: 10, paddingVertical: 7, borderWidth: 1, borderColor: COLORS.surfaceBorder, borderRadius: RADIUS.full, backgroundColor: COLORS.surfaceCard },
-  choiceSelected: { backgroundColor: COLORS.royalBlue, borderColor: COLORS.royalBlue },
-  choiceText: { fontSize: 12, color: COLORS.charcoal },
-  choiceTextSelected: { color: '#FFFFFF' },
-  itemsHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  addItem: { color: COLORS.royalBlue, fontWeight: TYPOGRAPHY.fontWeights.semibold },
-  itemCard: { padding: SPACING.sm, borderWidth: 1, borderColor: COLORS.surfaceBorder, borderRadius: RADIUS.md, gap: SPACING.xs },
-  itemRow: { flexDirection: 'row', gap: SPACING.xs },
-  removeItem: { color: COLORS.danger, fontSize: 12, textAlign: 'right' },
-  error: { color: COLORS.danger, fontSize: 13 },
-  saveButton: { backgroundColor: COLORS.royalBlue, borderRadius: RADIUS.full, minHeight: 46, alignItems: 'center', justifyContent: 'center', marginTop: SPACING.sm },
-  saveText: { color: '#FFFFFF', fontWeight: TYPOGRAPHY.fontWeights.bold },
-  disabled: { opacity: 0.65 },
+  flex: { flex: 1 },
+  row: { flexDirection: 'row', gap: SPACING.sm },
+  group: { marginBottom: SPACING.base },
+  label: {
+    fontSize: 12,
+    fontFamily: FONT.bold,
+    marginBottom: 8,
+    marginLeft: 4,
+  },
+  choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  itemsHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: SPACING.sm,
+  },
+  addItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: RADIUS.full,
+  },
+  addItemText: { fontSize: 12, fontFamily: FONT.heavy },
+  itemCard: {
+    borderWidth: 1,
+    borderRadius: RADIUS.lg,
+    padding: SPACING.md,
+    paddingBottom: 0,
+    marginBottom: SPACING.sm,
+  },
+  itemTop: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 },
+  itemIndex: { fontSize: 11, fontFamily: FONT.heavy },
+  error: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    padding: SPACING.md,
+    borderRadius: RADIUS.md,
+  },
+  errorText: { flex: 1, fontSize: 12.5, fontFamily: FONT.semibold },
 });

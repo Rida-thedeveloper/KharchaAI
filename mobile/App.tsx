@@ -1,42 +1,15 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View, SafeAreaView, Alert, Text, Platform, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, StyleSheet, View, SafeAreaView, Text, Platform, useWindowDimensions } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
+import { Ionicons } from '@expo/vector-icons';
 import type { User } from 'firebase/auth';
 
-// Ensure Ionicons font is registered in browser DOM on web
-if (Platform.OS === 'web' && typeof document !== 'undefined') {
-  try {
-    const fontStyles = `
-      @font-face {
-        font-family: 'ionicons';
-        src: url('/fonts/Ionicons.ttf') format('truetype'),
-             url('/Ionicons.ttf') format('truetype');
-        font-weight: normal;
-        font-style: normal;
-        font-display: block;
-      }
-      @font-face {
-        font-family: 'Ionicons';
-        src: url('/fonts/Ionicons.ttf') format('truetype'),
-             url('/Ionicons.ttf') format('truetype');
-        font-weight: normal;
-        font-style: normal;
-        font-display: block;
-      }
-    `;
-    const styleId = 'expo-vector-icons-fonts';
-    if (!document.getElementById(styleId)) {
-      const style = document.createElement('style');
-      style.id = styleId;
-      style.type = 'text/css';
-      style.appendChild(document.createTextNode(fontStyles));
-      document.head.appendChild(style);
-    }
-  } catch (_) {}
-}
-
-// Design System & Tokens
-import { COLORS } from './src/theme/tokens';
+// Design System, Motion & Feedback
+import { ThemeProvider, useTheme } from './src/theme/ThemeContext';
+import { FadeIn } from './src/motion';
+import { AmbientBackground, FeedbackProvider, useFeedback } from './src/ui';
+import { Breathe } from './src/motion';
+import { LinearGradient } from 'expo-linear-gradient';
 
 // Types & Mock Data
 import { Transaction, GroceryItem } from './src/types';
@@ -64,6 +37,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { apiClient, ApiError } from './src/services/apiClient';
 
 
+import { FONT, FONT_ASSETS } from './src/theme/fonts';
+import { useFonts } from 'expo-font';
 import type {
   Expense,
   ExpenseCreate,
@@ -105,6 +80,7 @@ function toTransaction(expense: Expense): Transaction {
     category: categoryMap[expense.category],
     amount: expense.amount,
     date: new Date(expense.expense_date).toLocaleDateString(),
+    isoDate: expense.expense_date,
     source: expense.source,
     merchant: expense.merchant ?? undefined,
     notes: expense.notes ?? undefined,
@@ -119,23 +95,48 @@ function toApiCategory(category: Transaction['category']): ApiExpenseCategory {
   return categoryMap[category];
 }
 
-const getTodayLabel = () => {
-  const today = new Date();
-  const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-  const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-  return `${weekdays[today.getDay()]}, ${today.getDate()} ${months[today.getMonth()]} ${today.getFullYear()}`;
-};
+export default function App() {
+  useEffect(() => {
+    if (Platform.OS === 'web' && typeof document !== 'undefined') {
+      if (!document.getElementById('expo-vector-icons-fonts')) {
+        const style = document.createElement('style');
+        style.id = 'expo-vector-icons-fonts';
+        style.textContent = `
+          @font-face {
+            font-family: 'ionicons';
+            src: url('/fonts/Ionicons.ttf') format('truetype'),
+                 url('/Ionicons.ttf') format('truetype');
+            font-weight: normal;
+            font-style: normal;
+            font-display: swap;
+          }
+          @font-face {
+            font-family: 'Ionicons';
+            src: url('/fonts/Ionicons.ttf') format('truetype'),
+                 url('/Ionicons.ttf') format('truetype');
+            font-weight: normal;
+            font-style: normal;
+            font-display: swap;
+          }
+        `;
+        document.head.appendChild(style);
+      }
+    }
+  }, []);
 
-function showAppAlert(title: string, message: string, buttons?: Parameters<typeof Alert.alert>[2]) {
-  if (Platform.OS === 'web' && typeof window !== 'undefined') {
-    window.alert(`${title}\n\n${message}`);
-    return;
-  }
-  Alert.alert(title, message, buttons);
+  const [fontsLoaded, fontError] = useFonts({ ...FONT_ASSETS, ...Ionicons.font });
+  // Hold the first frame until Plus Jakarta Sans & Ionicons are ready (falls through on error).
+  if (!fontsLoaded && !fontError) return <View style={{ flex: 1, backgroundColor: '#090A13' }} />;
+  return (
+    <ThemeProvider>
+      <AppFrame />
+    </ThemeProvider>
+  );
 }
 
-export default function App() {
+function AppFrame() {
   const { width, height } = useWindowDimensions();
+  const { colors, isDark } = useTheme();
   const isDesktopWeb = Platform.OS === 'web' && width >= 768;
   const phoneWidth = isDesktopWeb
     ? Math.min(420, Math.max(380, Math.min(width - 48, (height - 48) * 420 / 844)))
@@ -146,20 +147,23 @@ export default function App() {
     <View
       style={[
         styles.appViewport,
+        { backgroundColor: colors.background },
         Platform.OS === 'web' && { width, height },
-        isDesktopWeb && styles.desktopViewport,
+        isDesktopWeb && [styles.desktopViewport, { backgroundColor: isDark ? '#05060C' : '#E6E4F4' }],
       ]}
     >
       <View
         style={[
           styles.appShell,
-          isDesktopWeb && styles.desktopPhoneFrame,
+          isDesktopWeb && [styles.desktopPhoneFrame, { backgroundColor: colors.background, borderColor: colors.borderStrong }],
           phoneWidth !== undefined && { width: phoneWidth, height: phoneHeight },
         ]}
       >
-        <AuthProvider>
-          <AppContent />
-        </AuthProvider>
+        <FeedbackProvider>
+          <AuthProvider>
+            <AppContent />
+          </AuthProvider>
+        </FeedbackProvider>
       </View>
     </View>
   );
@@ -167,13 +171,21 @@ export default function App() {
 
 function AppContent() {
   const auth = useAuth();
+  const { colors, gradients, isDark } = useTheme();
+  const { toast } = useFeedback();
 
   if (auth.isLoading) {
     return (
-      <View style={styles.authLoading}>
-        <StatusBar style="light" />
-        <ActivityIndicator color="#FFFFFF" size="large" />
-        <Text style={styles.authLoadingText}>Preparing your secure account…</Text>
+      <View style={[styles.authLoading, { backgroundColor: colors.background }]}>
+        <StatusBar style={isDark ? 'light' : 'dark'} />
+        <AmbientBackground />
+        <Breathe>
+          <LinearGradient colors={gradients.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.splashLogo}>
+            <Text style={styles.splashLogoText}>K</Text>
+          </LinearGradient>
+        </Breathe>
+        <ActivityIndicator color={colors.primary} />
+        <Text style={[styles.authLoadingText, { color: colors.textSecondary }]}>Aapka hisab tayyar ho raha hai…</Text>
       </View>
     );
   }
@@ -187,10 +199,11 @@ function AppContent() {
         try {
           await auth.signOut();
         } catch (error) {
-          showAppAlert(
-            'Sign out failed',
-            error instanceof Error ? error.message : 'Please check your connection and try again.',
-          );
+          toast({
+            kind: 'error',
+            title: 'Sign out failed',
+            message: error instanceof Error ? error.message : 'Please check your connection and try again.',
+          });
         }
       }}
     />
@@ -203,6 +216,8 @@ interface AuthenticatedAppProps {
 }
 
 function AuthenticatedApp({ user, onSignOut }: AuthenticatedAppProps) {
+  const { colors, isDark } = useTheme();
+  const { toast } = useFeedback();
   // Navigation & Modal State
   const [appLanguage, setAppLanguage] = useState<'roman_urdu' | 'english' | 'urdu'>('roman_urdu');
   const [currentTab, setCurrentTab] = useState<NavTab>('home');
@@ -321,7 +336,7 @@ function AuthenticatedApp({ user, onSignOut }: AuthenticatedAppProps) {
       });
       setTransactions((prev) => [toTransaction(created), ...prev]);
       void loadFinancialData(false);
-      showAppAlert('Expense Logged', `Rs. ${created.amount.toLocaleString()} added under ${created.title}.`);
+      toast({ kind: 'success', title: 'Kharcha save ho gaya! 🎉', message: `Rs ${created.amount.toLocaleString()} · ${created.title}`, celebrate: true });
     } catch (error) {
       // The modal displays this safe error inline; don't show a duplicate alert.
       throw error;
@@ -347,6 +362,7 @@ function AuthenticatedApp({ user, onSignOut }: AuthenticatedAppProps) {
       category: categoryMap[payload.category] || 'other',
       amount: saved.amount,
       date: new Date().toLocaleDateString(),
+      isoDate: payload.receipt_date ? `${payload.receipt_date}T00:00:00.000Z` : new Date().toISOString(),
       source: 'receipt',
       merchant: saved.merchant ?? undefined,
       notes: payload.notes ?? undefined,
@@ -355,7 +371,7 @@ function AuthenticatedApp({ user, onSignOut }: AuthenticatedAppProps) {
     void loadFinancialData(false);
     setIsScanActive(false);
     setCurrentTab('transactions');
-    showAppAlert('Receipt expense saved', `Rs. ${saved.amount.toFixed(2)} was added to your transactions.`);
+    toast({ kind: 'success', title: 'Receipt khaate mein! 🧾', message: `Rs ${saved.amount.toFixed(2)} aapke transactions mein add ho gaye.`, celebrate: true });
   };
 
   const handleOpenEditExpense = async (transaction: Transaction) => {
@@ -365,7 +381,7 @@ function AuthenticatedApp({ user, onSignOut }: AuthenticatedAppProps) {
       const expense = await apiClient.get<Expense>(`expenses/${encodeURIComponent(transaction.id)}`);
       setEditingExpense(expense);
     } catch (error) {
-      showAppAlert('Expense unavailable', error instanceof ApiError ? error.message : 'Could not load this expense. Please try again.');
+      toast({ kind: 'error', title: 'Expense unavailable', message: error instanceof ApiError ? error.message : 'Could not load this expense. Please try again.' });
     } finally {
       setEditLoading(false);
     }
@@ -381,6 +397,7 @@ function AuthenticatedApp({ user, onSignOut }: AuthenticatedAppProps) {
       );
       setTransactions((current) => current.map((tx) => tx.id === updated.expense_id ? toTransaction(updated) : tx));
       setEditingExpense(null);
+      toast({ kind: 'success', title: 'Update ho gaya ✏️', message: updated.title });
       await loadFinancialData(false);
     } finally {
       setExpenseSaving(false);
@@ -393,6 +410,7 @@ function AuthenticatedApp({ user, onSignOut }: AuthenticatedAppProps) {
     try {
       await apiClient.delete<void>(`expenses/${encodeURIComponent(transaction.id)}`);
       setTransactions((current) => current.filter((tx) => tx.id !== transaction.id));
+      toast({ kind: 'info', title: 'Kharcha delete ho gaya', message: transaction.title });
       await loadFinancialData(false);
     } finally {
       setExpenseDeletingId(null);
@@ -431,7 +449,7 @@ function AuthenticatedApp({ user, onSignOut }: AuthenticatedAppProps) {
         });
       }
       await loadFinancialData(false);
-      showAppAlert('Budget saved', `${category} budget set to Rs. ${monthlyLimit.toLocaleString()}.`);
+      toast({ kind: 'success', title: 'Budget set! 🎯', message: `${category} · Rs ${monthlyLimit.toLocaleString()} har mahine`, celebrate: !existingBudget });
     } finally {
       setBudgetSaving(false);
     }
@@ -442,13 +460,16 @@ function AuthenticatedApp({ user, onSignOut }: AuthenticatedAppProps) {
     try {
       await apiClient.delete(`budgets/${encodeURIComponent(budget.budget_id)}`);
       await loadFinancialData(false);
-      showAppAlert('Budget deleted', `${budget.category} budget was deleted.`);
+      toast({ kind: 'info', title: 'Budget delete ho gaya', message: `${budget.category} budget hata diya gaya.` });
     } finally {
       setBudgetSaving(false);
     }
   };
 
-  const handleAddVoiceExpense = async (voiceExpense: VoiceExpenseSaveInput) => {
+  const handleAddVoiceExpense = async (
+    voiceExpense: VoiceExpenseSaveInput,
+    options?: { silent?: boolean; batchCount?: number },
+  ) => {
     if (expenseSaving) return;
     setExpenseSaving(true);
     try {
@@ -464,8 +485,19 @@ function AuthenticatedApp({ user, onSignOut }: AuthenticatedAppProps) {
       });
       // Optimistically prepend so transactions list and StatCard update immediately
       setTransactions((prev) => [toTransaction(created), ...prev]);
-      void loadFinancialData(false);
-      showAppAlert('Voice expense saved', `Rs. ${created.amount.toLocaleString()} added under ${created.category}.`);
+      if (!options?.silent) {
+        void loadFinancialData(false);
+        const batchCount = options?.batchCount ?? 1;
+        toast({
+          kind: 'success',
+          title: batchCount > 1 ? `${batchCount} kharchay save ho gaye! 🎙️` : 'Awaaz se save! 🎙️',
+          message:
+            batchCount > 1
+              ? 'Voice note se saaray items transactions mein add ho gaye.'
+              : `Rs ${created.amount.toLocaleString()} · ${created.category}`,
+          celebrate: true,
+        });
+      }
     } finally {
       setExpenseSaving(false);
     }
@@ -539,21 +571,25 @@ function AuthenticatedApp({ user, onSignOut }: AuthenticatedAppProps) {
   };
 
   // Screen Title for Header
-  const getHeaderTitle = () => {
-    if (isScanActive) return 'Scan Receipt';
+  const L = (roman: string, english: string, urdu: string) =>
+    appLanguage === 'urdu' ? urdu : appLanguage === 'english' ? english : roman;
+  const getHeaderTitle = (): { title: string; subtitle?: string } => {
+    if (isScanActive) return { title: L('Bill Scan', 'Scan Receipt', 'بل اسکین'), subtitle: L('AI receipt parhe ga', 'AI reads your receipt', 'اے آئی رسید پڑھے گا') };
     switch (currentTab) {
       case 'transactions':
-        return 'Transactions';
+        return { title: L('Kharchay', 'Transactions', 'اخراجات'), subtitle: L('Sab hisab ek jagah', 'Every rupee, in one place', 'سارا حساب ایک جگہ') };
       case 'grocery':
-        return 'Grocery Plan';
+        return { title: L('Rashan Plan', 'Grocery Plan', 'راشن پلان'), subtitle: L('Mahine ka sauda', 'Monthly pantry list', 'مہینے کا سودا') };
       case 'insights':
-        return 'AI Insights';
+        return { title: L('AI Hisab', 'AI Insights', 'اے آئی جائزہ'), subtitle: L('Aapka financial auditor', 'Your financial auditor', 'آپ کا مالی آڈیٹر') };
       case 'settings':
-        return 'Settings';
+        return { title: L('Profile', 'Profile', 'پروفائل'), subtitle: L('Budget aur settings', 'Budgets & settings', 'بجٹ اور ترتیبات') };
       default:
-        return 'KharchaAI';
+        return { title: 'KharchaAI' };
     }
   };
+  const headerInfo = getHeaderTitle();
+  const screenKey = isScanActive ? 'scan' : currentTab;
 
   const displayName = user.displayName || user.email?.split('@')[0] || 'there';
   const profileInitials = displayName
@@ -564,32 +600,18 @@ function AuthenticatedApp({ user, onSignOut }: AuthenticatedAppProps) {
     .join('') || 'KA';
 
   return (
-    <SafeAreaView style={styles.safeContainer}>
-      <StatusBar style="dark" />
+    <SafeAreaView style={[styles.safeContainer, { backgroundColor: colors.background }]}>
+      <StatusBar style={isDark ? 'light' : 'dark'} />
+      <AmbientBackground />
 
-      {/* Header matching Reference Image 3 */}
       <Header
-        title={currentTab === 'home' ? 'KharchaAI' : getHeaderTitle()}
-        subtitle={
-          currentTab === 'home'
-            ? appLanguage === 'roman_urdu'
-              ? `Khush Aamdeed, ${displayName}!`
-              : appLanguage === 'urdu'
-              ? `خوش آمدید، ${displayName}!`
-              : `Hi welcome back, ${displayName}!`
-            : undefined
-        }
-        showDetails={currentTab === 'home'}
+        title={headerInfo.title}
+        subtitle={headerInfo.subtitle}
+        displayName={displayName}
+        isHome={currentTab === 'home' && !isScanActive}
         profileInitials={profileInitials}
         currentLanguage={appLanguage}
         onSelectLanguage={setAppLanguage}
-        onOpenNotifications={() => {
-          showAppAlert(
-            'KharchaAI Notifications',
-            '• Cooking Oil rose +18% in local markets.\n• Electricity: 342 units consumed (approaching higher tariff slab).\n• Grocery budget is 62% utilized.',
-            [{ text: 'Dismiss' }]
-          );
-        }}
         onOpenProfile={() => {
           setIsScanActive(false);
           setCurrentTab('settings');
@@ -597,8 +619,8 @@ function AuthenticatedApp({ user, onSignOut }: AuthenticatedAppProps) {
         onOpenAddExpense={() => setIsAddExpenseModalOpen(true)}
       />
 
-      {/* Main Screen Content View */}
-      <View style={styles.contentContainer}>
+      {/* Main Screen Content View — each tab glides in */}
+      <FadeIn key={screenKey} style={styles.contentContainer} duration={320} distance={14}>
         {isScanActive ? (
           <ScanScreen
             onConfirmReceipt={handleConfirmReceipt}
@@ -620,6 +642,9 @@ function AuthenticatedApp({ user, onSignOut }: AuthenticatedAppProps) {
                 onOpenVoice={() => setIsVoiceModalOpen(true)}
                 onOpenGrocery={() => setCurrentTab('grocery')}
                 onOpenTransactions={() => setCurrentTab('transactions')}
+                onOpenInsights={() => setCurrentTab('insights')}
+                onOpenBudgets={() => setCurrentTab('settings')}
+                onOpenAddExpense={() => setIsAddExpenseModalOpen(true)}
                 language={appLanguage}
               />
             )}
@@ -656,6 +681,7 @@ function AuthenticatedApp({ user, onSignOut }: AuthenticatedAppProps) {
                 dataLoading={financialLoading}
                 dataError={dashboardError ?? budgetsError}
                 onRetryData={() => void loadFinancialData()}
+                appLanguage={appLanguage}
               />
             )}
 
@@ -677,11 +703,11 @@ function AuthenticatedApp({ user, onSignOut }: AuthenticatedAppProps) {
             )}
           </>
         )}
-      </View>
+      </FadeIn>
 
       {/* Floating Bottom Navigation (Center button triggers Urdu Voice Audio) */}
       <BottomNav
-        currentTab={currentTab}
+        currentTab={isScanActive || currentTab === 'grocery' ? null : currentTab}
         onSelectTab={(tab) => {
           setIsScanActive(false);
           setCurrentTab(tab);
@@ -717,12 +743,10 @@ function AuthenticatedApp({ user, onSignOut }: AuthenticatedAppProps) {
 const styles = StyleSheet.create({
   appViewport: {
     flex: 1,
-    backgroundColor: COLORS.background,
   },
   desktopViewport: {
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#EEF0F8',
     padding: 20,
   },
   appShell: {
@@ -734,34 +758,40 @@ const styles = StyleSheet.create({
     flexShrink: 0,
     flexBasis: 'auto',
     borderWidth: 1,
-    borderColor: '#E2E4EE',
     borderRadius: 44,
     overflow: 'hidden',
-    backgroundColor: '#F6F6FC',
-    shadowColor: '#1A1A2E',
-    shadowOffset: { width: 0, height: 16 },
-    shadowOpacity: 0.12,
-    shadowRadius: 28,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 24 },
+    shadowOpacity: 0.35,
+    shadowRadius: 40,
     elevation: 12,
   },
   authLoading: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: COLORS.deepNavy,
-    gap: 12,
+    gap: 18,
+  },
+  splashLogo: {
+    width: 84,
+    height: 84,
+    borderRadius: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  splashLogoText: {
+    color: '#FFFFFF',
+    fontSize: 42,
+    fontFamily: FONT.black,
   },
   authLoadingText: {
-    color: '#FFFFFF',
     fontSize: 14,
+    fontFamily: FONT.semibold,
   },
   safeContainer: {
     flex: 1,
-    backgroundColor: '#F6F6FC',
   },
   contentContainer: {
     flex: 1,
-    backgroundColor: COLORS.background,
   },
 });
-

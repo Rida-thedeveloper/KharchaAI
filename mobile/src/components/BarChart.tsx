@@ -1,12 +1,18 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import { COLORS, TYPOGRAPHY } from '../theme/tokens';
+import React, { useEffect, useRef, useState } from 'react';
+import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useTheme } from '../theme/ThemeContext';
+import { NUMERIC, RADIUS, TYPOGRAPHY } from '../theme/tokens';
+import { ND, PressableScale } from '../motion';
+import { compactMoney, money } from '../utils/format';
+import { FONT } from '../theme/fonts';
 
 export interface DayBarData {
   dayLabel: string;
   subLabel?: string;
   expenseAmount: number;
   budgetAmount?: number;
+  isToday?: boolean;
 }
 
 interface BarChartProps {
@@ -14,196 +20,220 @@ interface BarChartProps {
   maxHeight?: number;
 }
 
-export const BarChart: React.FC<BarChartProps> = ({ data, maxHeight = 130 }) => {
-  const [selectedIndex, setSelectedIndex] = useState<number>(() => {
-    if (!data.length) return 0;
-    let maxIdx = 0;
-    let maxVal = -1;
-    data.forEach((d, idx) => {
-      if (d.expenseAmount > maxVal) {
-        maxVal = d.expenseAmount;
-        maxIdx = idx;
-      }
-    });
-    return maxIdx;
-  });
-
-  const maxExpense = Math.max(
-    ...data.map((d) => Math.max(d.expenseAmount, d.budgetAmount || 0)),
-    1000
-  );
+const Bar: React.FC<{
+  height: number;
+  index: number;
+  selected: boolean;
+  over: boolean;
+  colors: [string, string];
+  overColors: [string, string];
+  idle: string;
+}> = ({ height, index, selected, over, colors, overColors, idle }) => {
+  const grow = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    grow.setValue(0);
+    Animated.spring(grow, { toValue: 1, delay: 120 + index * 70, useNativeDriver: ND, speed: 9, bounciness: 9 }).start();
+  }, [height, grow, index]);
 
   return (
-    <View style={styles.container}>
-      {/* Tooltip bubble on selected day matching reference screen 2 */}
-      {data[selectedIndex] && (
-        <View style={styles.tooltipContainer}>
-          <View style={styles.tooltipBubble}>
-            <Text style={styles.tooltipTextPrimary}>
-              Rs. {data[selectedIndex].expenseAmount.toLocaleString()}
-            </Text>
-            {data[selectedIndex].budgetAmount ? (
-              <Text style={styles.tooltipTextSecondary}>
-                Target: Rs. {data[selectedIndex].budgetAmount.toLocaleString()}
-              </Text>
-            ) : null}
+    <Animated.View
+      style={{
+        height,
+        width: '100%',
+        transform: [
+          { translateY: grow.interpolate({ inputRange: [0, 1], outputRange: [height / 2, 0] }) },
+          { scaleY: grow },
+        ],
+      }}
+    >
+      {selected || over ? (
+        <LinearGradient
+          colors={over ? overColors : colors}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 0, y: 1 }}
+          style={[styles.bar, { opacity: selected ? 1 : 0.75 }]}
+        />
+      ) : (
+        <View style={[styles.bar, { backgroundColor: idle }]} />
+      )}
+    </Animated.View>
+  );
+};
+
+export const BarChart: React.FC<BarChartProps> = ({ data, maxHeight = 150 }) => {
+  const { colors, gradients } = useTheme();
+  const [selected, setSelected] = useState(() => {
+    const todayIndex = data.findIndex((day) => day.isToday);
+    return todayIndex >= 0 ? todayIndex : data.length - 1;
+  });
+
+  const target = data.find((day) => day.budgetAmount)?.budgetAmount ?? 0;
+  const max = Math.max(...data.map((day) => day.expenseAmount), target, 1) * 1.12;
+  const chartHeight = maxHeight - 28;
+  const targetY = target > 0 ? chartHeight - (target / max) * chartHeight : null;
+  const current = data[selected];
+
+  return (
+    <View>
+      {current && (
+        <View style={styles.tooltipRow}>
+          <View style={[styles.tooltip, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}>
+            <Text style={[styles.tooltipLabel, { color: colors.textTertiary }]}>{current.subLabel ?? current.dayLabel}</Text>
+            <Text style={[styles.tooltipValue, NUMERIC, { color: colors.text }]}>{money(current.expenseAmount)}</Text>
           </View>
+          {target > 0 && (
+            <View style={[styles.targetBadge, { backgroundColor: current.expenseAmount > target ? colors.coralSoft : colors.mintSoft }]}>
+              <Text style={[styles.targetBadgeText, { color: current.expenseAmount > target ? colors.coral : colors.mint }]}>
+                {current.expenseAmount > target ? `+${compactMoney(current.expenseAmount - target)} over` : `${compactMoney(target - current.expenseAmount)} under`}
+              </Text>
+            </View>
+          )}
         </View>
       )}
 
-      {/* Bars row */}
-      <View style={[styles.chartArea, { height: maxHeight }]}>
-        {data.map((item, idx) => {
-          const isSelected = idx === selectedIndex;
-          const expenseHeight = Math.max(
-            10,
-            (item.expenseAmount / maxExpense) * (maxHeight - 25)
-          );
-          const targetHeight = item.budgetAmount
-            ? Math.max(8, (item.budgetAmount / maxExpense) * (maxHeight - 25))
-            : Math.max(8, expenseHeight * 0.75);
-
+      <View style={[styles.chart, { height: maxHeight }]}>
+        {targetY !== null && (
+          <View pointerEvents="none" style={[styles.targetLine, { top: targetY }]}>
+            {Array.from({ length: 28 }).map((_, index) => (
+              <View key={index} style={[styles.dash, { backgroundColor: colors.saffron }]} />
+            ))}
+          </View>
+        )}
+        {data.map((day, index) => {
+          const height = Math.max(6, (day.expenseAmount / max) * chartHeight);
+          const isSelected = index === selected;
           return (
-            <TouchableOpacity
-              key={idx}
-              style={styles.dayColumn}
-              activeOpacity={0.8}
-              onPress={() => setSelectedIndex(idx)}
+            <PressableScale
+              key={`${day.dayLabel}-${index}`}
+              onPress={() => setSelected(index)}
+              scaleTo={0.9}
+              accessibilityLabel={`${day.subLabel ?? day.dayLabel}: ${money(day.expenseAmount)}`}
+              style={styles.column}
             >
-              <View style={styles.barsPair}>
-                {/* Purple Bar (Primary Expense) */}
-                <View
-                  style={[
-                    styles.bar,
-                    {
-                      height: expenseHeight,
-                      backgroundColor: isSelected ? '#4339F2' : '#736BFA',
-                    },
-                  ]}
-                />
-                {/* Orange/Peach Bar (Daily Target) */}
-                <View
-                  style={[
-                    styles.bar,
-                    {
-                      height: targetHeight,
-                      backgroundColor: isSelected ? '#FF9E79' : '#FFC2AB',
-                    },
-                  ]}
+              <View style={[styles.barSlot, { height: chartHeight }]}>
+                <Bar
+                  height={height}
+                  index={index}
+                  selected={isSelected}
+                  over={target > 0 && day.expenseAmount > target}
+                  colors={[gradients.brand[1], gradients.brand[0]]}
+                  overColors={gradients.coral as [string, string]}
+                  idle={colors.surfaceRaised}
                 />
               </View>
-              {/* Day Label */}
               <Text
                 style={[
                   styles.dayLabel,
-                  isSelected && styles.dayLabelActive,
+                  { color: isSelected ? colors.text : colors.textTertiary },
+                  isSelected && { fontFamily: FONT.black },
                 ]}
               >
-                {item.dayLabel}
+                {day.dayLabel}
               </Text>
-            </TouchableOpacity>
+              {day.isToday ? <View style={[styles.todayDot, { backgroundColor: colors.mint }]} /> : null}
+            </PressableScale>
           );
         })}
       </View>
 
-      {/* Legend below chart */}
-      <View style={styles.chartLegend}>
-        <View style={styles.legendItem}>
-          <View style={[styles.legendIndicator, { backgroundColor: '#4339F2' }]} />
-          <Text style={styles.legendText}>Actual Expenses</Text>
+      {target > 0 && (
+        <View style={styles.legend}>
+          <View style={[styles.legendDash, { backgroundColor: colors.saffron }]} />
+          <Text style={[styles.legendText, { color: colors.textTertiary }]}>Roz ka target {compactMoney(target)}</Text>
         </View>
-        <View style={styles.legendItem}>
-          <View style={[styles.legendIndicator, { backgroundColor: '#FF9E79' }]} />
-          <Text style={styles.legendText}>Target Budget</Text>
-        </View>
-      </View>
+      )}
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    paddingVertical: 8,
-  },
-  tooltipContainer: {
+  tooltipRow: {
+    flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 10,
+    justifyContent: 'space-between',
+    marginBottom: 12,
   },
-  tooltipBubble: {
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#E8E5FB',
+  tooltip: {
     paddingHorizontal: 12,
-    paddingVertical: 5,
-    borderRadius: 8,
-    shadowColor: '#4339F2',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.1,
-    shadowRadius: 6,
-    elevation: 3,
+    paddingVertical: 7,
+    borderRadius: RADIUS.md,
+    borderWidth: 1,
   },
-  tooltipTextPrimary: {
-    color: '#FF7043',
-    fontSize: 11,
-    fontWeight: TYPOGRAPHY.fontWeights.bold,
+  tooltipLabel: {
+    fontSize: 10.5,
+    fontFamily: FONT.bold,
   },
-  tooltipTextSecondary: {
-    color: '#8E94A5',
-    fontSize: 9.5,
+  tooltipValue: {
+    fontSize: 17,
+    fontFamily: FONT.black,
     marginTop: 1,
   },
-  chartArea: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    justifyContent: 'space-between',
-    paddingHorizontal: 4,
-    paddingBottom: 22,
+  targetBadge: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: RADIUS.full,
   },
-  dayColumn: {
+  targetBadgeText: {
+    fontSize: 11.5,
+    fontFamily: FONT.heavy,
+  },
+  chart: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+  },
+  targetLine: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    height: 2,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    overflow: 'hidden',
+    zIndex: 2,
+  },
+  dash: {
+    width: 6,
+    height: 2,
+    borderRadius: 1,
+    opacity: 0.8,
+  },
+  column: {
     flex: 1,
     alignItems: 'center',
-    justifyContent: 'flex-end',
-    height: '100%',
   },
-  barsPair: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    gap: 4,
+  barSlot: {
+    width: '100%',
+    justifyContent: 'flex-end',
   },
   bar: {
-    width: 9,
-    borderTopLeftRadius: 5,
-    borderTopRightRadius: 5,
+    flex: 1,
+    borderRadius: 10,
   },
   dayLabel: {
-    position: 'absolute',
-    bottom: -20,
-    fontSize: 10,
-    color: '#8E94A5',
-    fontWeight: TYPOGRAPHY.fontWeights.medium,
+    marginTop: 8,
+    fontSize: 11,
+    fontFamily: FONT.bold,
   },
-  dayLabelActive: {
-    color: '#4339F2',
-    fontWeight: TYPOGRAPHY.fontWeights.bold,
+  todayDot: {
+    width: 5,
+    height: 5,
+    borderRadius: 3,
+    marginTop: 3,
   },
-  chartLegend: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    gap: 20,
-    marginTop: 26,
-  },
-  legendItem: {
+  legend: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
+    marginTop: 10,
   },
-  legendIndicator: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
+  legendDash: {
+    width: 14,
+    height: 3,
+    borderRadius: 2,
   },
   legendText: {
     fontSize: 11,
-    color: '#8E94A5',
+    fontFamily: FONT.semibold,
   },
 });

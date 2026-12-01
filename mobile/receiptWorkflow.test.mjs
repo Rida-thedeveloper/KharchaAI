@@ -53,11 +53,11 @@ test('OCR review draft preserves extracted values and leaves missing fields edit
   assert.equal(draft.merchant, 'Shop');
   assert.equal(draft.total, '125.5');
   assert.equal(draft.items[0].unitPrice, '125.5');
-  assert.equal(draft.items[0].lineTotal, '');
+  assert.equal(draft.items[0].lineTotal, '125.5');
   assert.equal(draft.date, '');
 });
 
-test('an OCR response without items leaves a blank user-editable item', () => {
+test('an OCR response without items leaves a default user-editable item', () => {
   const extracted = {
     is_receipt: true,
     rejection_reason: null,
@@ -75,6 +75,6 @@ test('an OCR response without items leaves a blank user-editable item', () => {
     warnings: [],
   };
   assert.deepEqual(createReceiptReviewDraft(extracted).items[0], {
-    name: '', quantity: '', unit: 'item', unitPrice: '', lineTotal: '',
+    name: 'Expense Item', quantity: '1', unit: 'item', unitPrice: '0', lineTotal: '0',
   });
 });

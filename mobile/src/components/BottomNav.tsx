@@ -1,176 +1,221 @@
-import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import { NavIcon } from './NavIcon';
-import { TYPOGRAPHY, SHADOWS } from '../theme/tokens';
+import React, { useEffect, useRef } from 'react';
+import { Animated, StyleSheet, Text, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useTheme } from '../theme/ThemeContext';
+import { RADIUS, shadow } from '../theme/tokens';
+import { Breathe, ND, PressableScale, PulseRings } from '../motion';
+import type { AppLanguage } from '../utils/format';
+import { FONT } from '../theme/fonts';
+import { NavIcon, NavIconName } from './NavIcon';
 
 export type NavTab = 'home' | 'transactions' | 'grocery' | 'insights' | 'settings';
 
 interface BottomNavProps {
-  currentTab: NavTab;
+  /** null when the open screen isn't a tab (Bill Scan, Grocery Plan) — nothing is highlighted. */
+  currentTab: NavTab | null;
   onSelectTab: (tab: NavTab) => void;
   onOpenAddExpense: () => void;
-  language?: 'roman_urdu' | 'english' | 'urdu';
+  language?: AppLanguage;
 }
 
-export const BottomNav: React.FC<BottomNavProps> = ({
-  currentTab,
-  onSelectTab,
-  onOpenAddExpense,
-  language = 'roman_urdu',
-}) => {
-  const isUrdu = language === 'urdu';
-  const isRoman = language === 'roman_urdu';
+const TABS: Array<{ tab: NavTab; iconName: NavIconName; label: Record<AppLanguage, string> }> = [
+  { tab: 'home', iconName: 'home', label: { roman_urdu: 'Home', english: 'Home', urdu: 'ہوم' } },
+  { tab: 'insights', iconName: 'insights', label: { roman_urdu: 'AI Hisab', english: 'Insights', urdu: 'جائزہ' } },
+  { tab: 'transactions', iconName: 'transactions', label: { roman_urdu: 'Kharchay', english: 'History', urdu: 'ریکارڈ' } },
+  { tab: 'settings', iconName: 'settings', label: { roman_urdu: 'Profile', english: 'Profile', urdu: 'پروفائل' } },
+];
 
-  const labels = {
-    home: isUrdu ? 'ہوم' : isRoman ? 'Home' : 'Home',
-    statistic: isUrdu ? 'اعداد' : isRoman ? 'Hisab' : 'Statistic',
-    history: isUrdu ? 'ریکارڈ' : isRoman ? 'History' : 'History',
-    profile: isUrdu ? 'پروفائل' : isRoman ? 'Profile' : 'Profile',
+const NavItem: React.FC<{
+  active: boolean;
+  iconName: NavIconName;
+  label: string;
+  onPress: () => void;
+}> = ({ active, iconName, label, onPress }) => {
+  const { colors } = useTheme();
+  const progress = useRef(new Animated.Value(active ? 1 : 0)).current;
+
+  useEffect(() => {
+    Animated.spring(progress, { toValue: active ? 1 : 0, useNativeDriver: ND, speed: 18, bounciness: 6 }).start();
+  }, [active, progress]);
+
+  return (
+    <PressableScale
+      onPress={onPress}
+      scaleTo={0.9}
+      accessibilityRole="tab"
+      accessibilityLabel={label}
+      accessibilityState={{ selected: active }}
+      style={styles.item}
+    >
+      <View style={styles.iconSlot}>
+        {/* Pill indicator stretches in from the centre */}
+        <Animated.View
+          style={[
+            styles.pill,
+            {
+              backgroundColor: colors.primarySoft,
+              opacity: progress,
+              transform: [{ scaleX: progress.interpolate({ inputRange: [0, 1], outputRange: [0.3, 1] }) }],
+            },
+          ]}
+        />
+        <NavIcon
+          name={iconName}
+          active={active}
+          size={21}
+          color={active ? colors.primaryText : colors.textSecondary}
+        />
+      </View>
+      <Text
+        numberOfLines={1}
+        style={[
+          styles.label,
+          { color: active ? colors.primaryText : colors.textSecondary, fontFamily: active ? FONT.heavy : FONT.semibold },
+        ]}
+      >
+        {label}
+      </Text>
+    </PressableScale>
+  );
+};
+
+export const BottomNav: React.FC<BottomNavProps> = ({ currentTab, onSelectTab, onOpenAddExpense, language = 'roman_urdu' }) => {
+  const { colors, gradients, isDark } = useTheme();
+
+  const renderTab = (index: number) => {
+    const item = TABS[index];
+    return (
+      <NavItem
+        key={item.tab}
+        active={currentTab === item.tab}
+        iconName={item.iconName}
+        label={item.label[language]}
+        onPress={() => onSelectTab(item.tab)}
+      />
+    );
   };
 
   return (
-    <View style={styles.fixedWrapper} pointerEvents="box-none">
-      <View style={[styles.bottomBarContainer, SHADOWS.floating]}>
-        {/* 1. Home Tab */}
-        <TouchableOpacity
-          style={[styles.navTab, currentTab === 'home' && styles.navTabActive]}
-          onPress={() => onSelectTab('home')}
-          activeOpacity={0.8}
-          accessibilityLabel="Home"
-        >
-          <NavIcon
-            name="home"
-            size={18}
-            color={currentTab === 'home' ? '#FFFFFF' : '#8E94A5'}
-          />
-          {currentTab === 'home' && (
-            <Text style={styles.navLabelActive}>{labels.home}</Text>
-          )}
-        </TouchableOpacity>
+    <View style={styles.wrapper} pointerEvents="box-none">
+      {/* Fade content out behind the bar so it reads as a separate layer */}
+      <LinearGradient
+        pointerEvents="none"
+        colors={[`${colors.background}00`, `${colors.background}E6`, colors.background]}
+        locations={[0, 0.55, 1]}
+        style={styles.scrim}
+      />
+      <View
+        style={[
+          styles.bar,
+          { backgroundColor: colors.navBackground, borderColor: colors.navBorder },
+          shadow(isDark ? '#000' : colors.shadow, 18, isDark ? 0.7 : 0.16),
+        ]}
+      >
+        {renderTab(0)}
+        {renderTab(1)}
 
-        {/* 2. Analytics / Statistic Tab */}
-        <TouchableOpacity
-          style={[styles.navTab, currentTab === 'insights' && styles.navTabActive]}
-          onPress={() => onSelectTab('insights')}
-          activeOpacity={0.8}
-          accessibilityLabel="Analytics"
-        >
-          <NavIcon
-            name="statistic"
-            size={19}
-            color={currentTab === 'insights' ? '#FFFFFF' : '#8E94A5'}
-          />
-          {currentTab === 'insights' && (
-            <Text style={styles.navLabelActive}>{labels.statistic}</Text>
-          )}
-        </TouchableOpacity>
+        <View style={styles.micSlot}>
+          <View style={styles.micLift}>
+            <PulseRings size={62} color={colors.mint} rings={2} />
+            <Breathe min={0.97} max={1.04}>
+              <PressableScale
+                onPress={onOpenAddExpense}
+                haptic="press"
+                scaleTo={0.88}
+                accessibilityRole="button"
+                accessibilityLabel="Speak an expense"
+                style={[styles.mic, shadow(gradients.mint[0], 14, 0.55)]}
+              >
+                <LinearGradient colors={gradients.mint} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.micGradient}>
+                  <NavIcon name="mic" size={27} color="#062A1E" />
+                </LinearGradient>
+              </PressableScale>
+            </Breathe>
+          </View>
+        </View>
 
-        {/* 3. Center Voice Audio Floating Button (Mic) */}
-        <TouchableOpacity
-          style={styles.centerMicButton}
-          onPress={onOpenAddExpense}
-          activeOpacity={0.85}
-          accessibilityLabel="Voice Multi-Modal"
-        >
-          <NavIcon name="mic" size={24} color="#FFFFFF" />
-        </TouchableOpacity>
-
-        {/* 4. Transactions / History Tab */}
-        <TouchableOpacity
-          style={[styles.navTab, currentTab === 'transactions' && styles.navTabActive]}
-          onPress={() => onSelectTab('transactions')}
-          activeOpacity={0.8}
-          accessibilityLabel="Transactions"
-        >
-          <NavIcon
-            name="history"
-            size={19}
-            color={currentTab === 'transactions' ? '#FFFFFF' : '#8E94A5'}
-          />
-          {currentTab === 'transactions' && (
-            <Text style={styles.navLabelActive}>{labels.history}</Text>
-          )}
-        </TouchableOpacity>
-
-        {/* 5. Profile / Settings Tab */}
-        <TouchableOpacity
-          style={[styles.navTab, currentTab === 'settings' && styles.navTabActive]}
-          onPress={() => onSelectTab('settings')}
-          activeOpacity={0.8}
-          accessibilityLabel="Profile"
-        >
-          <NavIcon
-            name="profile"
-            size={18}
-            color={currentTab === 'settings' ? '#FFFFFF' : '#8E94A5'}
-          />
-          {currentTab === 'settings' && (
-            <Text style={styles.navLabelActive}>{labels.profile}</Text>
-          )}
-        </TouchableOpacity>
+        {renderTab(2)}
+        {renderTab(3)}
       </View>
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  fixedWrapper: {
+  wrapper: {
     position: 'absolute',
-    bottom: 0,
     left: 0,
     right: 0,
+    bottom: 0,
     alignItems: 'center',
-    paddingBottom: 16,
+    paddingBottom: 14,
+    paddingHorizontal: 14,
   },
-  bottomBarContainer: {
+  scrim: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: 120,
+  },
+  bar: {
+    width: '100%',
+    maxWidth: 430,
+    height: 70,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 36,
-    paddingVertical: 6,
-    paddingHorizontal: 8,
-    width: '92%',
-    maxWidth: 375,
+    borderRadius: RADIUS.xxl,
     borderWidth: 1,
-    borderColor: '#ECEAFB',
-    shadowColor: '#4339F2',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.12,
-    shadowRadius: 16,
-    elevation: 8,
+    paddingHorizontal: 6,
   },
-  navTab: {
-    flexDirection: 'row',
+  item: {
+    flex: 1,
+    height: 62,
     alignItems: 'center',
     justifyContent: 'center',
-    height: 38,
-    minWidth: 38,
-    paddingHorizontal: 8,
-    borderRadius: 19,
-    gap: 5,
+    gap: 3,
   },
-  navTabActive: {
-    backgroundColor: '#4339F2',
-    paddingHorizontal: 12,
-  },
-  navLabelActive: {
-    color: '#FFFFFF',
-    fontSize: 11.5,
-    fontWeight: TYPOGRAPHY.fontWeights.bold,
-  },
-  centerMicButton: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: '#4339F2',
+  iconSlot: {
+    width: 56,
+    height: 30,
     alignItems: 'center',
     justifyContent: 'center',
-    marginHorizontal: 2,
-    shadowColor: '#4339F2',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.35,
-    shadowRadius: 8,
-    elevation: 6,
+  },
+  pill: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    borderRadius: 15,
+  },
+  label: {
+    fontFamily: FONT.regular,
+    fontSize: 10.5,
+    letterSpacing: 0.1,
+  },
+  micSlot: {
+    width: 76,
+    alignItems: 'center',
+  },
+  micLift: {
+    marginTop: -34,
+    width: 62,
+    height: 62,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  mic: {
+    width: 62,
+    height: 62,
+    borderRadius: 31,
+  },
+  micGradient: {
+    flex: 1,
+    borderRadius: 31,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 3,
+    borderColor: 'rgba(255,255,255,0.25)',
   },
 });
