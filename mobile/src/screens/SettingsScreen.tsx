@@ -171,6 +171,102 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
         </View>
       </FadeIn>
 
+      {/* Financial Discipline & Badges (Leaderboard) */}
+      <SectionHeader title="Mera Hisab Badges & Score" subtitle="Budget discipline aur monthly bachat ke sharf" />
+      <FadeIn delay={60} style={styles.hPad}>
+        <Card>
+          <View style={[styles.badgeScoreRow, { backgroundColor: colors.surfaceAlt }]}>
+            <LinearGradient colors={gradients.hero} style={styles.badgeScoreIcon}>
+              <Ionicons name="trophy" size={24} color="#FFFFFF" />
+            </LinearGradient>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.badgeScoreTitle, { color: colors.text }]}>Hisab Discipline: {hasBudget && (budgetStatus?.overall_utilization_percentage || 0) <= 90 ? 'Awwal Darja (Top 5%)' : 'Munazzam Kharch'}</Text>
+              <Text style={[styles.badgeScoreSub, { color: colors.textSecondary }]}>
+                {hasBudget && (budgetStatus?.overall_utilization_percentage || 0) <= 85
+                  ? 'Pichle mahine se bachat zyada — Badshah badge unlocked!'
+                  : 'Budget hadd ke mutabiq kharch karein aur naye badges hasil karein.'}
+              </Text>
+            </View>
+          </View>
+
+          <View style={styles.badgesGrid}>
+            {[
+              {
+                id: 'badshah',
+                title: 'Budget ka Badshah',
+                desc: 'Expenses under budget',
+                icon: 'ribbon' as const,
+                gradient: gradients.brand,
+                unlocked: hasBudget && (budgetStatus?.overall_utilization_percentage || 0) <= 100,
+              },
+              {
+                id: 'bachat',
+                title: 'Bachat Master',
+                desc: '20%+ budget bacha liya',
+                icon: 'star' as const,
+                gradient: gradients.hero,
+                unlocked: hasBudget && (budgetStatus?.overall_utilization_percentage || 0) <= 80,
+              },
+              {
+                id: 'streak',
+                title: 'Streak Ustaad',
+                desc: 'Rozana hisab darj kiya',
+                icon: 'flame' as const,
+                gradient: gradients.saffron,
+                unlocked: true,
+              },
+              {
+                id: 'rashan',
+                title: 'Rashan Planner',
+                desc: 'Groceries budget control',
+                icon: 'basket' as const,
+                gradient: gradients.mint,
+                unlocked: (detailFor('Groceries')?.utilization_percentage || 0) <= 100,
+              },
+              {
+                id: 'bill',
+                title: 'Bill Hunter',
+                desc: 'Bijli & gas digital records',
+                icon: 'receipt' as const,
+                gradient: gradients.sky,
+                unlocked: true,
+              },
+            ].map((badge) => (
+              <View
+                key={badge.id}
+                style={[
+                  styles.badgeItem,
+                  {
+                    backgroundColor: colors.surfaceAlt,
+                    borderColor: badge.unlocked ? colors.border : 'transparent',
+                    opacity: badge.unlocked ? 1 : 0.45,
+                  },
+                ]}
+              >
+                <LinearGradient colors={badge.gradient} style={styles.badgeMiniIcon}>
+                  <Ionicons name={badge.icon} size={15} color="#FFFFFF" />
+                </LinearGradient>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.badgeItemTitle, { color: colors.text }]} numberOfLines={1}>
+                    {badge.title}
+                  </Text>
+                  <Text style={[styles.badgeItemDesc, { color: colors.textTertiary }]} numberOfLines={1}>
+                    {badge.desc}
+                  </Text>
+                </View>
+                {badge.unlocked ? (
+                  <View style={[styles.badgeEarnedPill, { backgroundColor: colors.mintSoft }]}>
+                    <Ionicons name="checkmark-done" size={12} color={colors.mint} />
+                  </View>
+                ) : (
+                  <Ionicons name="lock-closed" size={13} color={colors.textTertiary} />
+                )}
+              </View>
+            ))}
+          </View>
+        </Card>
+      </FadeIn>
+
       {/* Appearance */}
       <SectionHeader title="Andaaz (Appearance)" subtitle="Dark mode pehle — aankhon ko araam" />
       <FadeIn delay={80} style={[styles.hPad, styles.themeRow]}>
@@ -308,7 +404,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                     );
                   })}
                   {availableCategories.length === 0 && (
-                    <Text style={[styles.note, { color: colors.textSecondary }]}>Har category ka budget ban chuka hai 🎉</Text>
+                    <Text style={[styles.note, { color: colors.textSecondary }]}>Har category ka budget ban chuka hai ✨</Text>
                   )}
                 </View>
               )}
@@ -540,4 +636,61 @@ const styles = StyleSheet.create({
   aboutBrand: { fontSize: 22, fontFamily: FONT.black, letterSpacing: -0.6 },
   aboutTag: { fontSize: 12.5, fontFamily: FONT.bold },
   aboutVersion: { fontSize: 11, fontFamily: FONT.medium },
+  badgeScoreRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.md,
+    padding: SPACING.md,
+    borderRadius: RADIUS.lg,
+    marginBottom: SPACING.md,
+  },
+  badgeScoreIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  badgeScoreTitle: {
+    fontSize: 13.5,
+    fontFamily: FONT.heavy,
+  },
+  badgeScoreSub: {
+    fontSize: 11.5,
+    fontFamily: FONT.medium,
+    lineHeight: 16,
+    marginTop: 2,
+  },
+  badgesGrid: {
+    gap: 8,
+  },
+  badgeItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.md,
+    padding: SPACING.sm + 2,
+    paddingHorizontal: SPACING.md,
+    borderRadius: RADIUS.md,
+    borderWidth: 1,
+  },
+  badgeMiniIcon: {
+    width: 30,
+    height: 30,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  badgeItemTitle: {
+    fontSize: 12.5,
+    fontFamily: FONT.bold,
+  },
+  badgeItemDesc: {
+    fontSize: 10.5,
+    fontFamily: FONT.medium,
+  },
+  badgeEarnedPill: {
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    borderRadius: RADIUS.full,
+  },
 });

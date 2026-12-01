@@ -65,7 +65,11 @@ export const Header: React.FC<HeaderProps> = ({
     });
   }, [title, subtitle, isHome, titleAnim]);
 
-  const today = new Date().toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'long' });
+  const today = currentLanguage === 'urdu'
+    ? new Date().toLocaleDateString('ur-PK', { weekday: 'long', day: 'numeric', month: 'long' })
+    : currentLanguage === 'roman_urdu'
+    ? new Date().toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
+    : new Date().toLocaleDateString('en-US', { weekday: 'short', day: 'numeric', month: 'short' });
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>

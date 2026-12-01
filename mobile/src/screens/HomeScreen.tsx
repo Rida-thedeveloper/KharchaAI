@@ -321,7 +321,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             >
               <Float distance={4}>
                 <View style={[styles.tipBot, { backgroundColor: colors.surface }]}>
-                  <Text style={{ fontFamily: FONT.regular, fontSize: 22 }}>🤖</Text>
+                  <Ionicons name="hardware-chip" size={20} color={topCategory.meta.color || colors.primary} />
                 </View>
               </Float>
               <View style={{ flex: 1 }}>

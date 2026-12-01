@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { TransactionRow } from '../components/TransactionRow';
@@ -9,7 +9,7 @@ import { Transaction } from '../types';
 import { useTheme } from '../theme/ThemeContext';
 import { getCategoryMeta } from '../theme/categories';
 import { ANDROID_SAFE_INSETS, NUMERIC, RADIUS, SPACING, TYPOGRAPHY, shadow } from '../theme/tokens';
-import { AnimatedNumber, FadeIn, Skeleton } from '../motion';
+import { AnimatedNumber, FadeIn, PressableScale, Skeleton } from '../motion';
 import { Dialog, EmptyState, ErrorBanner, GradientButton, IconBadge, TextField } from '../ui';
 import { friendlyDate, money, parseDate, startOfDay } from '../utils/format';
 import { FONT } from '../theme/fonts';
@@ -57,6 +57,101 @@ export const TransactionsScreen: React.FC<TransactionsScreenProps> = ({
       );
     } finally {
       setDeleteInProgress(false);
+    }
+  };
+
+  const exportCSV = () => {
+    if (filtered.length === 0) return;
+    const header = 'Date,Title,Category,Amount (PKR),Merchant,Notes\n';
+    const rows = filtered
+      .map((tx) => {
+        const date = tx.isoDate ? tx.isoDate.split('T')[0] : tx.date;
+        const title = `"${(tx.title || '').replace(/"/g, '""')}"`;
+        const category = `"${(tx.category || '').replace(/"/g, '""')}"`;
+        const amount = tx.amount;
+        const merchant = `"${(tx.merchant || '').replace(/"/g, '""')}"`;
+        const notes = `"${(tx.notes || '').replace(/"/g, '""')}"`;
+        return `${date},${title},${category},${amount},${merchant},${notes}`;
+      })
+      .join('\n');
+    const csvContent = header + rows;
+
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.setAttribute('href', url);
+      link.setAttribute('download', `KharchaAI_Report_${new Date().toISOString().slice(0, 7)}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+  };
+
+  const exportPDF = () => {
+    if (filtered.length === 0) return;
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      const printWindow = window.open('', '_blank');
+      if (!printWindow) return;
+      const html = `
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <title>KharchaAI Monthly Expenses Report</title>
+          <style>
+            body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; padding: 24px; color: #111; }
+            h1 { margin: 0; font-size: 24px; color: #6A45FF; }
+            .meta { color: #666; margin: 6px 0 20px 0; font-size: 13px; }
+            .summary { background: #f4f3fb; padding: 16px; border-radius: 8px; margin-bottom: 24px; }
+            table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 13px; }
+            th { text-align: left; padding: 8px 6px; border-bottom: 2px solid #ddd; background: #fafafa; }
+            td { padding: 8px 6px; border-bottom: 1px solid #eee; }
+            .amt { text-align: right; font-weight: bold; }
+            .footer { margin-top: 30px; font-size: 11px; color: #888; text-align: center; }
+          </style>
+        </head>
+        <body>
+          <h1>KharchaAI · Mahana Expenses Report</h1>
+          <div class="meta">Exported on: ${new Date().toLocaleDateString()} · Total Entries: ${filtered.length}</div>
+          <div class="summary">
+            <strong>Kul Kharcha (Total):</strong> Rs ${totalFilteredAmount.toLocaleString()}<br/>
+            <strong>Category Filter:</strong> ${selectedCategory === 'all' ? 'Sab Categories' : selectedCategory}
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Title / Description</th>
+                <th>Category</th>
+                <th>Merchant</th>
+                <th style="text-align: right;">Amount (PKR)</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${filtered
+                .map(
+                  (tx) => `
+                <tr>
+                  <td>${tx.isoDate ? tx.isoDate.split('T')[0] : tx.date}</td>
+                  <td>${tx.title || '-'}</td>
+                  <td>${tx.category || '-'}</td>
+                  <td>${tx.merchant || '-'}</td>
+                  <td class="amt">Rs ${tx.amount.toLocaleString()}</td>
+                </tr>
+              `,
+                )
+                .join('')}
+            </tbody>
+          </table>
+          <div class="footer">v1.1.0 · DevFest Pakistan 2026 · Made with ❤️ in Pakistan</div>
+          <script>
+            window.onload = function() { window.print(); }
+          </script>
+        </body>
+        </html>
+      `;
+      printWindow.document.write(html);
+      printWindow.document.close();
     }
   };
 
@@ -128,14 +223,34 @@ export const TransactionsScreen: React.FC<TransactionsScreenProps> = ({
       </FadeIn>
 
       <FadeIn delay={80} style={[styles.hPad, { marginTop: SPACING.base }]}>
-        <TextField
-          icon="search"
-          placeholder="Dukan ya kharcha dhoondein…"
-          value={searchQuery}
-          onChangeText={setSearchQuery}
-          returnKeyType="search"
-          containerStyle={{ marginBottom: SPACING.sm }}
-        />
+        <View style={styles.searchExportRow}>
+          <View style={{ flex: 1 }}>
+            <TextField
+              icon="search"
+              placeholder="Dukan ya kharcha dhoondein…"
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+              returnKeyType="search"
+              containerStyle={{ marginBottom: 0 }}
+            />
+          </View>
+          <PressableScale
+            onPress={exportCSV}
+            style={[styles.exportBtn, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}
+            accessibilityLabel="Export CSV"
+          >
+            <Ionicons name="download-outline" size={14} color={colors.primaryText} />
+            <Text style={[styles.exportBtnText, { color: colors.primaryText }]}>CSV</Text>
+          </PressableScale>
+          <PressableScale
+            onPress={exportPDF}
+            style={[styles.exportBtn, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}
+            accessibilityLabel="Export PDF"
+          >
+            <Ionicons name="print-outline" size={14} color={colors.mint} />
+            <Text style={[styles.exportBtnText, { color: colors.mint }]}>PDF</Text>
+          </PressableScale>
+        </View>
       </FadeIn>
 
       <FadeIn delay={120}>
@@ -284,5 +399,25 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
     textAlign: 'center',
     fontFamily: FONT.semibold,
+  },
+  searchExportRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: SPACING.sm,
+  },
+  exportBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 12,
+    borderRadius: RADIUS.md,
+    borderWidth: 1,
+    height: 48,
+  },
+  exportBtnText: {
+    fontSize: 11.5,
+    fontFamily: FONT.bold,
   },
 });

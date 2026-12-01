@@ -458,8 +458,8 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
 
             <View style={styles.heroBody}>
               <Float distance={7}>
-                <View style={styles.botFace}>
-                  <Text style={styles.botEmoji}>🤖</Text>
+                <View style={[styles.botFace, { alignItems: 'center', justifyContent: 'center' }]}>
+                  <Ionicons name="hardware-chip" size={28} color={gradients.hero[0]} />
                 </View>
               </Float>
               <View style={{ flex: 1 }}>
@@ -519,8 +519,8 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
               <FadeIn key={msg.id} from="left">
                 <View style={[styles.botBubble, { backgroundColor: colors.surface, borderColor: colors.border }]}>
                   <View style={styles.botHead}>
-                    <View style={[styles.botMini, { backgroundColor: colors.primarySoft }]}>
-                      <Text style={{ fontFamily: FONT.regular, fontSize: 14 }}>🤖</Text>
+                    <View style={[styles.botMini, { backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }]}>
+                      <Ionicons name="hardware-chip" size={13} color={colors.primary} />
                     </View>
                     <Text style={[styles.botName, { color: colors.text }]}>Financial Auditor</Text>
                     <Tag label="GROUNDED" color={colors.mint} icon="shield-checkmark" />
@@ -542,7 +542,7 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
             <FadeIn from="left">
               <View style={[styles.thinking, { backgroundColor: colors.surface, borderColor: colors.border }]}>
                 <Breathe>
-                  <Text style={{ fontFamily: FONT.regular, fontSize: 18 }}>🤖</Text>
+                  <Ionicons name="hardware-chip" size={17} color={colors.primary} />
                 </Breathe>
                 <Text style={[styles.thinkingText, { color: colors.textSecondary }]}>Auditor tools chala raha hai</Text>
                 <TypingDots color={colors.primary} />
@@ -550,11 +550,106 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
             </FadeIn>
           )}
 
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.quickReplies}>
-            <Chip label="Haan, save kar do" icon="checkmark-circle" color={colors.mint} disabled={agentLoading} onPress={() => void sendUserReply('Haan, save kar do')} />
-            <Chip label="Yes, proceed" icon="checkmark-circle" color={colors.mint} disabled={agentLoading} onPress={() => void sendUserReply('Yes, please proceed')} />
-            <Chip label="Nahi, abhi nahi" icon="close-circle" color={colors.coral} disabled={agentLoading} onPress={() => void sendUserReply('Nahi, abhi save mat karo')} />
-          </ScrollView>
+          {/* Dynamic Context-Aware Quick Options */}
+          {(() => {
+            const lastAssistantMsg = [...chatMessages].reverse().find((m) => m.role === 'assistant')?.content.toLowerCase() || '';
+            let options: Array<{ label: string; text: string; icon: any; color: string }> = [];
+
+            if (lastAssistantMsg.includes('budget') || lastAssistantMsg.includes('change') || lastAssistantMsg.includes('tabdeeli') || lastAssistantMsg.includes('set kar')) {
+              options = [
+                {
+                  label: L('Haan, yeh budget set karein', 'Yes, update this budget', 'ہاں، یہ بجٹ سیٹ کریں'),
+                  text: 'Haan, yeh budget update kar dein.',
+                  icon: 'checkmark-circle',
+                  color: colors.mint,
+                },
+                {
+                  label: L('Nahi, purana theek hai', 'No, keep current', 'نہیں، پرانا ٹھیک ہے'),
+                  text: 'Nahi, maujooda budget theek hai.',
+                  icon: 'close-circle',
+                  color: colors.coral,
+                },
+                {
+                  label: L('Kharche kam kaise karein?', 'How to cut spending?', 'اخراجات کیسے کم کریں؟'),
+                  text: 'Is category ke kharche kam karne ke mashware dein.',
+                  icon: 'bulb',
+                  color: colors.saffron,
+                },
+              ];
+            } else if (lastAssistantMsg.includes('bijli') || lastAssistantMsg.includes('electricity') || lastAssistantMsg.includes('bill')) {
+              options = [
+                {
+                  label: L('Bijli kharcha kam karne ka hal', 'How to reduce bill', 'بجلی کا بل کیسے کم کریں'),
+                  text: 'Bijli ka kharcha kam karne ke tareeqay batayein.',
+                  icon: 'flash',
+                  color: colors.saffron,
+                },
+                {
+                  label: L('Pichle maheene se mawazna', 'Compare with last month', 'پچھلے ماہ سے موازنہ'),
+                  text: 'Pichle maheene ke muqable mein kitna farq hai?',
+                  icon: 'stats-chart',
+                  color: colors.sky,
+                },
+                {
+                  label: L('Koi anomaly hai?', 'Any anomaly detected?', 'کیا کوئی غیر معمولی خرچہ ہے؟'),
+                  text: 'Kya is bill mein koi anomaly hai?',
+                  icon: 'alert-circle',
+                  color: colors.coral,
+                },
+              ];
+            } else if (lastAssistantMsg.includes('rashan') || lastAssistantMsg.includes('groceries')) {
+              options = [
+                {
+                  label: L('Rashan ki bachat tips', 'Grocery savings tips', 'راشن کی بچت کے طریقے'),
+                  text: 'Rashan ke kharchay mein bachat kaise ho sakti hai?',
+                  icon: 'basket',
+                  color: colors.mint,
+                },
+                {
+                  label: L('Zaroori items ka hisab', 'Check essential items', 'ضروری اشیاء کا حساب'),
+                  text: 'Rashan mein zaroori items par kitna kharcha hua?',
+                  icon: 'list',
+                  color: colors.primaryText,
+                },
+              ];
+            } else {
+              options = [
+                {
+                  label: L('Top 3 kharchay dikhayein', 'Show top 3 expenses', 'سب سے بڑے ۳ اخراجات دکھائیں'),
+                  text: 'Is mahine ke top 3 kharchay tafseel se batayein.',
+                  icon: 'trending-up',
+                  color: colors.primaryText,
+                },
+                {
+                  label: L('Bachat ka mashwara dein', 'Give savings advice', 'بچت کا مشورہ دیں'),
+                  text: 'Agay ke dino ke liye bachat ka mashwara dein.',
+                  icon: 'sparkles',
+                  color: colors.mint,
+                },
+                {
+                  label: L('Agla mahina plan karein', 'Plan next month', 'اگلا مہینہ پلان کریں'),
+                  text: 'Agla mahina plan karne ke liye target budget kya ho?',
+                  icon: 'calendar',
+                  color: colors.sky,
+                },
+              ];
+            }
+
+            return (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.quickReplies}>
+                {options.map((opt) => (
+                  <Chip
+                    key={opt.label}
+                    label={opt.label}
+                    icon={opt.icon}
+                    color={opt.color}
+                    disabled={agentLoading}
+                    onPress={() => void sendUserReply(opt.text)}
+                  />
+                ))}
+              </ScrollView>
+            );
+          })()}
 
           <View style={[styles.replyBar, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             <TextInput
@@ -734,7 +829,7 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
             {budgetStatus.overspent_categories.length === 0 && budgetStatus.pacing_alerts.length === 0 && (
               <View style={[styles.alertRow, { backgroundColor: colors.mintSoft }]}>
                 <Ionicons name="checkmark-circle" size={14} color={colors.mint} />
-                <Text style={[styles.alertText, { color: colors.mint }]}>Koi overspending ya pacing alert nahi — shabash! 🎉</Text>
+                <Text style={[styles.alertText, { color: colors.mint }]}>Koi overspending ya pacing alert nahi — shabash! ✨</Text>
               </View>
             )}
           </Card>

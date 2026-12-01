@@ -75,7 +75,7 @@ export const GroceryScreen: React.FC<GroceryScreenProps> = ({
   const wasAllDone = useRef(allDone);
   useEffect(() => {
     if (allDone && !wasAllDone.current) {
-      toast({ kind: 'success', title: 'Rashan mukammal! 🎉', message: 'Saari list khareed li — shabash!', celebrate: true });
+      toast({ kind: 'success', title: 'Rashan mukammal! ✨', message: 'Saari list khareed li — shabash!', celebrate: true });
     }
     wasAllDone.current = allDone;
   }, [allDone, toast]);

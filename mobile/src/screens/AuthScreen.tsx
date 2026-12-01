@@ -39,6 +39,64 @@ export const AuthScreen: React.FC = () => {
   const unavailable = Boolean(configurationError) || isLoading;
   const { shake, style: shakeStyle } = useShake();
 
+  // Intro animated splash sequence
+  // Stage 0: Roman Urdu ("Har Kharchay Ka Smart Hisaab")
+  // Stage 1: English ("Smart Household Expense & Budget Auditor with AI")
+  // Stage 2: Dismiss intro and show Auth UI
+  const [introPhase, setIntroPhase] = useState<'roman' | 'english' | 'done'>('roman');
+  const introFade = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    // Fade in Roman Urdu intro
+    Animated.timing(introFade, {
+      toValue: 1,
+      duration: 600,
+      useNativeDriver: ND,
+    }).start();
+
+    // After 2.5 seconds, transition to English intro
+    const timer1 = setTimeout(() => {
+      Animated.timing(introFade, {
+        toValue: 0,
+        duration: 350,
+        useNativeDriver: ND,
+      }).start(() => {
+        setIntroPhase('english');
+        Animated.timing(introFade, {
+          toValue: 1,
+          duration: 450,
+          useNativeDriver: ND,
+        }).start();
+      });
+    }, 2400);
+
+    // After 5 seconds total, transition to Auth screen
+    const timer2 = setTimeout(() => {
+      Animated.timing(introFade, {
+        toValue: 0,
+        duration: 400,
+        useNativeDriver: ND,
+      }).start(() => {
+        setIntroPhase('done');
+      });
+    }, 5000);
+
+    return () => {
+      clearTimeout(timer1);
+      clearTimeout(timer2);
+    };
+  }, [introFade]);
+
+  const skipIntro = () => {
+    Animated.timing(introFade, {
+      toValue: 0,
+      duration: 250,
+      useNativeDriver: ND,
+    }).start(() => {
+      setIntroPhase('done');
+    });
+  };
+
   const slide = useRef(new Animated.Value(0)).current;
   const [segmentWidth, setSegmentWidth] = useState(0);
   useEffect(() => {
@@ -92,6 +150,44 @@ export const AuthScreen: React.FC = () => {
           </FadeIn>
         </View>
       ))}
+
+      {introPhase !== 'done' ? (
+        <View style={styles.introOverlay}>
+          <Animated.View style={[styles.introContent, { opacity: introFade }]}>
+            <Breathe min={0.96} max={1.05}>
+              <View style={[styles.logoShadow, shadow(gradients.hero[0], 28, 0.65)]}>
+                <LinearGradient colors={gradients.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.logo, { width: 104, height: 104, borderRadius: 36 }]}>
+                  <Text style={[styles.logoText, { fontSize: 52 }]}>K</Text>
+                </LinearGradient>
+              </View>
+            </Breathe>
+
+            <Text style={[styles.brandName, { color: colors.text, fontSize: 36, marginTop: SPACING.xl }]}>
+              Kharcha<Text style={{ color: colors.primaryText }}>AI</Text>
+            </Text>
+
+            {introPhase === 'roman' ? (
+              <View style={styles.introTextBox}>
+                <Text style={[styles.introTagline, { color: colors.primaryText }]}>Har Kharchay Ka Smart Hisaab</Text>
+                <Text style={[styles.introSubtagline, { color: colors.textSecondary }]}>
+                  Aapke ghar ke roz marrah ke akhrajaat aur budget ka hoshiyar auditor.
+                </Text>
+              </View>
+            ) : (
+              <View style={styles.introTextBox}>
+                <Text style={[styles.introTagline, { color: colors.primaryText }]}>Smart Household Auditor</Text>
+                <Text style={[styles.introSubtagline, { color: colors.textSecondary }]}>
+                  Track expenses, audit family budgets & save smartly with AI.
+                </Text>
+              </View>
+            )}
+
+            <PressableScale onPress={skipIntro} style={[styles.skipBtn, { borderColor: colors.border, backgroundColor: colors.surface }]}>
+              <Text style={[styles.skipText, { color: colors.textSecondary }]}>Aagay Barhein →</Text>
+            </PressableScale>
+          </Animated.View>
+        </View>
+      ) : null}
 
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
@@ -157,7 +253,7 @@ export const AuthScreen: React.FC = () => {
                 ))}
               </View>
 
-              <Text style={[styles.heading, { color: colors.text }]}>{isCreatingAccount ? 'Khush aamdeed! 🎉' : 'Wapas aagaye! 👋'}</Text>
+              <Text style={[styles.heading, { color: colors.text }]}>{isCreatingAccount ? 'Khush aamdeed! ✨' : 'Wapas aagaye! 👋'}</Text>
               <Text style={[styles.subheading, { color: colors.textSecondary }]}>
                 {isCreatingAccount ? 'Apne ghar ka hisab shuru karein — 30 second mein.' : 'Apne ghar ke records tak mehfooz pohanch.'}
               </Text>
@@ -363,4 +459,51 @@ const styles = StyleSheet.create({
     marginTop: SPACING.lg,
   },
   privacyText: { fontSize: 12, fontFamily: FONT.semibold },
+  introOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    zIndex: 100,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: SPACING.xl,
+    backgroundColor: 'rgba(9, 10, 19, 0.94)',
+  },
+  introContent: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    maxWidth: 360,
+    width: '100%',
+  },
+  introTextBox: {
+    marginTop: SPACING.lg,
+    alignItems: 'center',
+    minHeight: 88,
+  },
+  introTagline: {
+    fontSize: 20,
+    fontFamily: FONT.bold,
+    textAlign: 'center',
+    letterSpacing: -0.5,
+  },
+  introSubtagline: {
+    fontSize: 14,
+    fontFamily: FONT.medium,
+    textAlign: 'center',
+    marginTop: 8,
+    lineHeight: 21,
+  },
+  skipBtn: {
+    marginTop: SPACING.xxl,
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    borderRadius: RADIUS.full,
+    borderWidth: 1,
+  },
+  skipText: {
+    fontSize: 13,
+    fontFamily: FONT.bold,
+  },
 });
