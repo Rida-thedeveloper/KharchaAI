@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Animated, Easing, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, G } from 'react-native-svg';
 import { useTheme } from '../theme/ThemeContext';
 import { NUMERIC, RADIUS, TYPOGRAPHY } from '../theme/tokens';
@@ -90,18 +90,33 @@ export const DonutChart: React.FC<DonutChartProps> = ({
           <Circle cx={chartSize / 2} cy={chartSize / 2} r={radius} stroke={colors.surfaceAlt} strokeWidth={ringStroke} fill="none" />
           {arcs.map(({ segment, index, start, length, offset }) => (
             <G key={segment.label} rotation={start * 360 - 90} origin={`${chartSize / 2}, ${chartSize / 2}`}>
-              <AnimatedCircle
-                cx={chartSize / 2}
-                cy={chartSize / 2}
-                r={radius}
-                stroke={segment.color}
-                strokeWidth={active === index ? ringStroke + 5 : ringStroke}
-                strokeOpacity={active === null || active === index ? 1 : 0.28}
-                strokeLinecap={valid.length > 1 ? 'butt' : 'round'}
-                fill="none"
-                strokeDasharray={`${length} ${circumference}`}
-                strokeDashoffset={offset as unknown as number}
-              />
+              {Platform.OS === 'web' ? (
+                <Circle
+                  cx={chartSize / 2}
+                  cy={chartSize / 2}
+                  r={radius}
+                  stroke={segment.color}
+                  strokeWidth={active === index ? ringStroke + 5 : ringStroke}
+                  strokeOpacity={active === null || active === index ? 1 : 0.28}
+                  strokeLinecap={valid.length > 1 ? 'butt' : 'round'}
+                  fill="none"
+                  strokeDasharray={`${length} ${circumference}`}
+                  strokeDashoffset={0}
+                />
+              ) : (
+                <AnimatedCircle
+                  cx={chartSize / 2}
+                  cy={chartSize / 2}
+                  r={radius}
+                  stroke={segment.color}
+                  strokeWidth={active === index ? ringStroke + 5 : ringStroke}
+                  strokeOpacity={active === null || active === index ? 1 : 0.28}
+                  strokeLinecap={valid.length > 1 ? 'butt' : 'round'}
+                  fill="none"
+                  strokeDasharray={`${length} ${circumference}`}
+                  strokeDashoffset={offset as unknown as number}
+                />
+              )}
             </G>
           ))}
         </Svg>
