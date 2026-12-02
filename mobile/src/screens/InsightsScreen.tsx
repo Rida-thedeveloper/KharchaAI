@@ -349,10 +349,10 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
 
     const langDirective =
       language === 'urdu'
-        ? '\n[سخت ہدایت: پورا جواب صرف خالص اردو رسم الخط میں لکھیں۔ انگریزی الفاظ یا سرخیاں ہرگز استعمال نہ کریں۔]'
+        ? '\n[ہدایت: صرف اردو میں جواب دیں۔ اگر سوال دائرہ کار سے باہر ہو تو واضح بتائیں کہ آپ صرف اخراجات، بجٹ، ٹرینڈ، موازنہ، غیر معمولی اخراجات اور ٹرانزیکشن فلیگ کرنے میں مدد کر سکتے ہیں۔]'
         : language === 'roman_urdu'
-        ? '\n[Strict: Write your entire response and all headings strictly in Roman Urdu. Do not write English headings or English paragraphs.]'
-        : '';
+        ? '\n[Strict: Sirf Roman Urdu mein jawab dein. Agar sawal aapke kaam se bahar ho to saaf batayein ke aap sirf kharchay, budget, trends, mawazna, anomalies aur flag karne mein madad kar sakte hain.]'
+        : '\n[If out of scope, politely state you only help with KharchaAI expenses, budgets, trends, MoM comparisons, anomalies, and flagging transactions.]';
     const promptWithLang = langDirective && !promptText.includes('ZARURI HIDAYAT') && !promptText.includes('اہم ہدایت')
       ? `${promptText.slice(0, 990 - langDirective.length)}${langDirective}`
       : promptText.slice(0, 1000);
@@ -657,12 +657,70 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
             </FadeIn>
           )}
 
-          {/* Dynamic Context-Aware Quick Options */}
+          {/* Dynamic Context-Aware Quick Options — strictly matched to what the AI agent actually asked/suggested */}
           {(() => {
-            const lastAssistantMsg = [...chatMessages].reverse().find((m) => m.role === 'assistant')?.content.toLowerCase() || '';
+            const lastAssistantRaw = [...chatMessages].reverse().find((m) => m.role === 'assistant')?.content || '';
+            const lastAssistantMsg = lastAssistantRaw.toLowerCase();
+            // Focus on the closing question / CTA lines so earlier mentions (e.g. "koi naya budget suggest nahi") don't misfire
+            const tailLines = lastAssistantRaw
+              .split('\n')
+              .map((l) => l.trim())
+              .filter(Boolean)
+              .slice(-3)
+              .join(' ')
+              .toLowerCase();
+
             let options: Array<{ label: string; text: string; icon: any; color: string }> = [];
 
-            if (lastAssistantMsg.includes('budget') || lastAssistantMsg.includes('change') || lastAssistantMsg.includes('tabdeeli') || lastAssistantMsg.includes('set kar') || lastAssistantMsg.includes('بجٹ') || lastAssistantMsg.includes('سیٹ')) {
+            const asksToSaveBudget =
+              (tailLines.includes('save kar') ||
+                tailLines.includes('set kar') ||
+                tailLines.includes('update kar') ||
+                tailLines.includes('confirm') ||
+                tailLines.includes('would you like me to set') ||
+                tailLines.includes('محفوظ کر') ||
+                tailLines.includes('سیٹ کر')) &&
+              tailLines.includes('budget') &&
+              !tailLines.includes('nahi kar raha');
+
+            const asksTrendOrFlag =
+              tailLines.includes('trend') ||
+              tailLines.includes('flag') ||
+              tailLines.includes('nazar') ||
+              tailLines.includes('فلیگ') ||
+              tailLines.includes('رجحان');
+
+            const isOutOfScopeOrCapabilities =
+              lastAssistantMsg.includes('sirf aapke') ||
+              lastAssistantMsg.includes('sirf kharchay') ||
+              lastAssistantMsg.includes('only help with') ||
+              lastAssistantMsg.includes('cannot') ||
+              lastAssistantMsg.includes('nahi kar sakta') ||
+              lastAssistantMsg.includes('نہیں کر سکتا') ||
+              lastAssistantMsg.includes('پوچھ سکتے ہیں');
+
+            if (isOutOfScopeOrCapabilities) {
+              options = [
+                {
+                  label: L('Mahana audit karein', 'Run monthly audit', 'ماہانہ آڈٹ کریں'),
+                  text: L('Mere is mahine ke kharchay aur budget ka jaiza lein.', 'Review my monthly expenses and budget.', 'میرے اس ماہ کے اخراجات اور بجٹ کا جائزہ لیں۔'),
+                  icon: 'sparkles',
+                  color: colors.primaryText,
+                },
+                {
+                  label: L('Budget status dekhein', 'Check budget status', 'بجٹ کی صورتحال دیکھیں'),
+                  text: L('Mera budget status batayein.', 'Check my budget status.', 'میرے بجٹ کی صورتحال بتائیں۔'),
+                  icon: 'wallet',
+                  color: colors.mint,
+                },
+                {
+                  label: L('Category trend dekhein', 'Check category trend', 'زمرے کا رجحان دیکھیں'),
+                  text: L('Sab se bari category ka trend dikhayein.', 'Show the trend for my top category.', 'سب سے بڑے زمرے کا رجحان دکھائیں۔'),
+                  icon: 'trending-up',
+                  color: colors.sky,
+                },
+              ];
+            } else if (asksToSaveBudget) {
               options = [
                 {
                   label: L('Haan, yeh budget set karein', 'Yes, update this budget', 'ہاں، یہ بجٹ سیٹ کریں'),
@@ -683,7 +741,28 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
                   color: colors.saffron,
                 },
               ];
-            } else if (lastAssistantMsg.includes('bijli') || lastAssistantMsg.includes('electricity') || lastAssistantMsg.includes('bill') || lastAssistantMsg.includes('بجلی') || lastAssistantMsg.includes('بل')) {
+            } else if (asksTrendOrFlag) {
+              options = [
+                {
+                  label: L('Category trend dikhayein', 'Show category trend', 'زمرے کا رجحان دکھائیں'),
+                  text: L('Meri sab se zyada kharch hone wali category ka trend dikhayein.', 'Show the spending trend for my top category.', 'سب سے زیادہ خرچ ہونے والے زمرے کا رجحان دکھائیں۔'),
+                  icon: 'trending-up',
+                  color: colors.sky,
+                },
+                {
+                  label: L('Bara kharcha flag karein', 'Flag largest expense', 'سب سے بڑا خرچہ فلیگ کریں'),
+                  text: L('Is mahine ka sab se bara kharcha review ke liye flag kar dein.', 'Flag the largest expense this month for review.', 'اس ماہ کا سب سے بڑا خرچہ جائزے کے لیے فلیگ کر دیں۔'),
+                  icon: 'flag',
+                  color: colors.coral,
+                },
+                {
+                  label: L('Bachat ka mashwara dein', 'Give savings tips', 'بچت کا مشورہ دیں'),
+                  text: L('Is mahine bachat karne ke mashware dein.', 'Give me practical tips to save this month.', 'اس ماہ بچت کرنے کے عملی مشورے دیں۔'),
+                  icon: 'bulb',
+                  color: colors.mint,
+                },
+              ];
+            } else if (tailLines.includes('bijli') || tailLines.includes('electricity') || tailLines.includes('bill') || tailLines.includes('بجلی') || tailLines.includes('بل')) {
               options = [
                 {
                   label: L('Bijli kharcha kam karne ka hal', 'How to reduce bill', 'بجلی کا بل کیسے کم کریں'),
@@ -704,7 +783,7 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
                   color: colors.coral,
                 },
               ];
-            } else if (lastAssistantMsg.includes('rashan') || lastAssistantMsg.includes('groceries') || lastAssistantMsg.includes('راشن')) {
+            } else if (tailLines.includes('rashan') || tailLines.includes('groceries') || tailLines.includes('راشن')) {
               options = [
                 {
                   label: L('Rashan ki bachat tips', 'Grocery savings tips', 'راشن کی بچت کے طریقے'),
@@ -713,9 +792,9 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
                   color: colors.mint,
                 },
                 {
-                  label: L('Zaroori items ka hisab', 'Check essential items', 'ضروری اشیاء کا حساب'),
-                  text: L('Rashan mein zaroori items par kitna kharcha hua?', 'How much was spent on essential groceries?', 'راشن میں ضروری اشیاء پر کتنا خرچہ ہوا؟'),
-                  icon: 'list',
+                  label: L('Rashan ka trend dekhein', 'Check grocery trend', 'راشن کا رجحان دیکھیں'),
+                  text: L('Groceries category ka trend dikhayein.', 'Show the Groceries category trend.', 'راشن کے زمرے کا رجحان دکھائیں۔'),
+                  icon: 'trending-up',
                   color: colors.primaryText,
                 },
               ];

@@ -88,6 +88,9 @@ CRITICAL FINANCIAL & AUDITING RULES:
      * Roman Urdu: natural Pakistani Roman Urdu ONLY. Do NOT output English sentences or English headings.
      * Urdu script (اردو): pure Urdu script ONLY. Do NOT output English words, English headings, or Roman Urdu.
      * English: clear English.
+10. Scope & Honest Limitations (Out-of-Scope Queries):
+   - You ONLY handle household expense auditing, budgets, category trends, month-over-month comparisons, anomaly checks, and flagging transactions / setting category budgets in KharchaAI.
+   - If the user asks something you do not know or cannot do (e.g., general trivia, weather, coding, external bank transfers, investment advice, or data you don't have), NEVER guess or make up an answer. Politely say what you can help with and list your exact capabilities so they can pick from them (in the user's language: Roman Urdu, Urdu, or English).
 """
 
 # Maximum tool call round-trips to prevent runaway loops
