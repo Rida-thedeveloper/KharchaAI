@@ -365,39 +365,8 @@ function AuthenticatedApp({ user, onSignOut }: AuthenticatedAppProps) {
   const [expenseSaving, setExpenseSaving] = useState(false);
   const [budgetSaving, setBudgetSaving] = useState(false);
   const [groceryItems, setGroceryItems] = useState<GroceryItem[]>([]);
-  const [overallBudget, setOverallBudget] = useState<number | null>(null);
   const [newBadgeIds, setNewBadgeIds] = useState<string[]>([]);
   const [unseenProfileBadge, setUnseenProfileBadge] = useState(false);
-
-  useEffect(() => {
-    AsyncStorage.getItem(`kharcha_overall_budget_${user.uid}`)
-      .then((val) => {
-        const parsed = val ? Number(val) : NaN;
-        setOverallBudget(Number.isFinite(parsed) && parsed > 0 ? parsed : null);
-      })
-      .catch(() => setOverallBudget(null));
-  }, [user.uid]);
-
-  const handleSaveOverallBudget = async (limit: number | null) => {
-    const key = `kharcha_overall_budget_${user.uid}`;
-    if (limit !== null && limit > 0) {
-      await AsyncStorage.setItem(key, String(limit));
-      setOverallBudget(limit);
-      toast({
-        kind: 'success',
-        title: L('Overall Budget Set! 🎯', 'Overall Budget Set! 🎯', 'مجموعی بجٹ مقرر ہو گیا! 🎯'),
-        message: `Rs ${limit.toLocaleString()}`,
-        celebrate: overallBudget === null,
-      });
-    } else {
-      await AsyncStorage.removeItem(key);
-      setOverallBudget(null);
-      toast({
-        kind: 'info',
-        title: L('Overall Budget Hata Diya', 'Overall Budget Cleared', 'مجموعی بجٹ ہٹا دیا گیا'),
-      });
-    }
-  };
 
   const loadFinancialData = useCallback(async (showLoading = true) => {
     if (showLoading) setFinancialLoading(true);
@@ -769,33 +738,10 @@ function AuthenticatedApp({ user, onSignOut }: AuthenticatedAppProps) {
     };
   }, [summary, transactions, user.uid]);
 
-  // Consistent budget status: supports both per-category budgets AND category-free Overall Budget
+  // Consistent budget status using category budgets and unified total spending
   const consistentBudgetStatus: BudgetStatus | null = React.useMemo(() => {
-    const totalSpent = consistentSummary?.total_expense_pkr ?? 0;
-    if (budgets.length === 0 && overallBudget && overallBudget > 0) {
-      const util = (totalSpent / overallBudget) * 100;
-      const remaining = overallBudget - totalSpent;
-      const status = util > 100 ? 'exceeded' : util >= 85 ? 'near_limit' : 'on_track';
-      return {
-        user_id: user.uid,
-        period: { year: new Date().getFullYear(), month: new Date().getMonth() + 1 },
-        total_budget_paisa: Math.round(overallBudget * 100),
-        total_budget_pkr: overallBudget,
-        total_spent_paisa: Math.round(totalSpent * 100),
-        total_spent_pkr: totalSpent,
-        total_remaining_paisa: Math.round(remaining * 100),
-        total_remaining_pkr: remaining,
-        overall_utilization_percentage: Number(util.toFixed(2)),
-        overall_status: status,
-        categories_monitored: 0,
-        overspent_count: 0,
-        pacing_alert_count: 0,
-        category_details: [],
-        overspent_categories: [],
-        pacing_alerts: [],
-      };
-    }
     if (!budgetStatus) return null;
+    const totalSpent = consistentSummary?.total_expense_pkr ?? 0;
     if (budgets.length > 0) {
       const totalBudgetPkr = budgetStatus.total_budget_pkr;
       const util = totalBudgetPkr > 0 ? (totalSpent / totalBudgetPkr) * 100 : 0;
@@ -818,7 +764,7 @@ function AuthenticatedApp({ user, onSignOut }: AuthenticatedAppProps) {
       };
     }
     return budgetStatus;
-  }, [budgetStatus, budgets.length, overallBudget, consistentSummary, user.uid]);
+  }, [budgetStatus, budgets.length, consistentSummary]);
 
   // Detect newly unlocked badges (tiered: Easy -> Medium -> Hard) and notify user
   useEffect(() => {
@@ -987,8 +933,6 @@ function AuthenticatedApp({ user, onSignOut }: AuthenticatedAppProps) {
                 onRetry={() => void loadFinancialData()}
                 onSaveBudget={handleSaveBudget}
                 onDeleteBudget={handleDeleteBudget}
-                overallBudget={overallBudget}
-                onSaveOverallBudget={handleSaveOverallBudget}
                 language={appLanguage}
                 lowerSpendThanLastMonth={lowerSpendThanLastMonth}
                 transactionCount={transactions.length}

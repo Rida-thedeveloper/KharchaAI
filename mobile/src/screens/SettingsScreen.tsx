@@ -31,8 +31,6 @@ interface SettingsScreenProps {
   onSignOut: () => void;
   onSaveBudget: (category: ApiExpenseCategory, monthlyLimit: number, existingBudget?: Budget) => Promise<void>;
   onDeleteBudget: (budget: Budget) => Promise<void>;
-  overallBudget?: number | null;
-  onSaveOverallBudget?: (limit: number | null) => Promise<void>;
   language?: AppLanguage;
   lowerSpendThanLastMonth?: boolean;
   transactionCount?: number;
@@ -52,8 +50,6 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   onSignOut,
   onSaveBudget,
   onDeleteBudget,
-  overallBudget = null,
-  onSaveOverallBudget,
   language = 'roman_urdu',
   lowerSpendThanLastMonth = false,
   transactionCount = 0,
@@ -95,12 +91,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   const [editingBudget, setEditingBudget] = useState<Budget | null>(null);
   const [budgetFormError, setBudgetFormError] = useState<string | null>(null);
   const [budgetToDelete, setBudgetToDelete] = useState<Budget | null>(null);
-  const [overallInput, setOverallInput] = useState(overallBudget ? String(overallBudget) : '');
   const { shake, style: shakeStyle } = useShake();
-
-  useEffect(() => {
-    setOverallInput(overallBudget ? String(overallBudget) : '');
-  }, [overallBudget]);
 
   const availableCategories = BUDGET_CATEGORIES.filter((category) => !budgets.some((budget) => budget.category === category));
   const createCategory = availableCategories.includes(selectedCategory) ? selectedCategory : availableCategories[0];
@@ -350,7 +341,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
       </FadeIn>
 
       {/* Budgets */}
-      <SectionHeader title={L('Mahana Budget', 'Monthly Budgets', 'ماہانہ بجٹ')} subtitle={L('Overall budget ya har category ki alag hadd', 'Set an overall limit or per-category budgets', 'مجموعی بجٹ یا زمرہ وار حد مقرر کریں')} />
+      <SectionHeader title={L('Category budgets', 'Category budgets', 'زمرہ وار بجٹ')} subtitle={L('Har category ki mahana hadd', 'Monthly limit per category', 'ہر زمرے کی ماہانہ حد')} />
       <FadeIn delay={120} style={styles.hPad}>
         <Card>
           {!!error && <ErrorBanner message={error} onRetry={onRetry} style={{ marginBottom: SPACING.md }} />}
@@ -373,47 +364,6 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
               <Text style={[styles.totalPct, NUMERIC, { color: colors.primaryText }]}>{Math.round(budgetStatus!.overall_utilization_percentage)}%</Text>
             )}
           </View>
-
-          {onSaveOverallBudget && budgets.length === 0 && (
-            <View style={[styles.form, { backgroundColor: colors.surfaceAlt, borderColor: overallBudget ? colors.primary : colors.border, marginTop: SPACING.md }]}>
-              <Text style={[styles.formTitle, { color: colors.text }]}>
-                🎯 {L('Overall Budget (bina categories ke)', 'Overall Budget (no categories needed)', 'مجموعی بجٹ (بغیر زمروں کے)')}
-              </Text>
-              <View style={styles.formRow}>
-                <TextField
-                  prefix="Rs"
-                  accessibilityLabel="Overall monthly budget in rupees"
-                  value={overallInput}
-                  onChangeText={setOverallInput}
-                  keyboardType="decimal-pad"
-                  placeholder={L('Maslan: 50000', 'e.g. 50000', 'مثلاً: ۵۰۰۰۰')}
-                  containerStyle={{ flex: 1, marginBottom: 0 }}
-                />
-                <GradientButton
-                  label={overallBudget ? L('Save', 'Save', 'محفوظ') : L('Set karein', 'Set', 'مقرر کریں')}
-                  icon="checkmark"
-                  onPress={() => {
-                    const val = Number(overallInput.replace(/,/g, '').trim());
-                    if (!Number.isFinite(val) || val <= 0) {
-                      hapticError();
-                      shake();
-                      return;
-                    }
-                    void onSaveOverallBudget(val);
-                  }}
-                />
-                {overallBudget ? (
-                  <PressableScale
-                    onPress={() => void onSaveOverallBudget(null)}
-                    accessibilityLabel="Clear overall budget"
-                    style={[styles.smallBtn, { backgroundColor: colors.coralSoft, width: 38, height: 38 }]}
-                  >
-                    <Ionicons name="trash" size={15} color={colors.coral} />
-                  </PressableScale>
-                ) : null}
-              </View>
-            </View>
-          )}
           {!!budgetStatusError && <ErrorBanner message={budgetStatusError} onRetry={onRetry} style={{ marginTop: SPACING.sm }} />}
           {!loading && !hasBudget && budgetStatus?.overall_status === 'no_budget' && (
             <Text style={[styles.note, { color: colors.textSecondary }]}>🎯 {L('Is mahine koi budget set nahi. Neeche se pehla budget banayein!', 'No budget set this month. Add your first budget below!', 'اس ماہ کوئی بجٹ مقرر نہیں۔ نیچے سے پہلا بجٹ بنائیں!')}</Text>
