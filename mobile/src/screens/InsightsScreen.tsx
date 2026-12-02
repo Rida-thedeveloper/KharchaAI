@@ -684,6 +684,33 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
     await executeQuery(trimmed, history, trimmed);
   };
 
+  const openActionGuide = () => {
+    if (agentLoading) return;
+    const nowTs = Date.now();
+    setChatMessages((prev) => [
+      ...prev,
+      {
+        id: `user-${nowTs}`,
+        role: 'user',
+        content: L(
+          'Naya kharcha / budget update karo',
+          'Add expense / update budget',
+          'نیا خرچہ / بجٹ اپ ڈیٹ کریں',
+        ),
+      },
+      {
+        id: `asst-${nowTs + 1}`,
+        role: 'assistant',
+        content: L(
+          'Main seedha database mein kharcha add/delete ya budget update kar sakta hoon. Apna command likhein — maslan:\n- **Kharcha add:** "500 ka petrol dalwaya add kardo"\n- **Budget update:** "Groceries ka budget 20000 kardo"\n- **Delete:** "Aakhri kharcha delete kardo"',
+          'I can directly add/delete expenses or update budgets in your database. Type a command — for example:\n- **Add expense:** "Add 500 for petrol"\n- **Update budget:** "Set Groceries budget to 20000"\n- **Delete:** "Delete last expense"',
+          'میں براہِ راست ڈیٹا بیس میں خرچہ شامل/حذف یا بجٹ اپ ڈیٹ کر سکتا ہوں۔ اپنا کمانڈ لکھیں — مثلاً:\n- **خرچہ شامل کریں:** "500 ka petrol add kardo"\n- **بجٹ اپ ڈیٹ:** "Groceries ka budget 20000 kardo"\n- **حذف کریں:** "Aakhri kharcha delete kardo"',
+        ),
+      },
+    ]);
+    setReplyInput(L('500 ka petrol add kardo', 'Add 500 for petrol', '500 ka petrol add kardo'));
+  };
+
   // Real 7-day bars from expense dates (no placeholder values).
   const weeklyBarData: DayBarData[] = useMemo(() => {
     const dayNames =
@@ -956,7 +983,33 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
               lastAssistantMsg.includes('نہیں کر سکتا') ||
               lastAssistantMsg.includes('پوچھ سکتے ہیں');
 
-            if (isOutOfScopeOrCapabilities) {
+            const isActionGuidePrompt =
+              lastAssistantMsg.includes('seedha database mein') ||
+              lastAssistantMsg.includes('directly add/delete') ||
+              lastAssistantMsg.includes('براہِ راست ڈیٹا بیس');
+
+            if (isActionGuidePrompt) {
+              options = [
+                {
+                  label: L('500 ka petrol add kardo', 'Add 500 for petrol', '500 کا پیٹرول شامل کریں'),
+                  text: L('500 ka petrol dalwaya add kardo', 'Add 500 for petrol', '500 ka petrol dalwaya add kardo'),
+                  icon: 'add-circle',
+                  color: colors.mint,
+                },
+                {
+                  label: L('Groceries budget 20,000 kardo', 'Set Groceries budget 20,000', 'راشن بجٹ 20,000 کریں'),
+                  text: L('Groceries ka budget 20000 kardo', 'Set Groceries budget to 20000', 'Groceries ka budget 20000 kardo'),
+                  icon: 'options',
+                  color: colors.primaryText,
+                },
+                {
+                  label: L('Aakhri kharcha delete kardo', 'Delete last expense', 'آخری خرچہ حذف کریں'),
+                  text: L('Aakhri kharcha delete kardo', 'Delete last expense', 'Aakhri kharcha delete kardo'),
+                  icon: 'trash',
+                  color: colors.coral,
+                },
+              ];
+            } else if (isOutOfScopeOrCapabilities) {
               options = [
                 {
                   label: L('Mahana audit karein', 'Run monthly audit', 'ماہانہ آڈٹ کریں'),
@@ -1058,22 +1111,30 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
             } else {
               options = [
                 {
-                  label: L('Top 3 kharchay dikhayein', 'Show top 3 expenses', 'سب سے بڑے ۳ اخراجات دکھائیں'),
-                  text: L('Is mahine ke top 3 kharchay tafseel se batayein.', 'Show my top 3 expenses this month.', 'اس ماہ کے سب سے بڑے ۳ اخراجات تفصیل سے بتائیں۔'),
-                  icon: 'trending-up',
-                  color: colors.primaryText,
+                  label: L('Ajeeb kharchay jaancho & flag karo', 'Scan anomalies & flag', 'غیر معمولی اخراجات جانچیں اور فلیگ کریں'),
+                  text: L(
+                    'Mere kharchon mein ajeeb ya zyada kharchay jaancho aur agar koi mashkook transaction ho to uski ID aur tafseel bata kar poochein ke flag karna hai ya nahi.',
+                    'Scan my transactions for spending anomalies or outliers, show any suspicious transaction ID and details, and ask if I want to flag it.',
+                    'میرے اخراجات میں غیر معمولی یا زیادہ خرچے جانچیں اور اگر کوئی مشکوک ٹرانزیکشن ہو تو اس کی تفصیل بتا کر پوچھیں کہ فلیگ کرنا ہے یا نہیں۔',
+                  ),
+                  icon: 'flag',
+                  color: colors.coral,
                 },
                 {
-                  label: L('Bachat ka mashwara dein', 'Give savings advice', 'بچت کا مشورہ دیں'),
-                  text: L('Agay ke dino ke liye bachat ka mashwara dein.', 'Give me savings advice for the rest of the month.', 'آگے کے دنوں کے لیے بچت کا مشورہ دیں۔'),
-                  icon: 'sparkles',
-                  color: colors.mint,
-                },
-                {
-                  label: L('Agla mahina plan karein', 'Plan next month', 'اگلا مہینہ پلان کریں'),
-                  text: L('Agla mahina plan karne ke liye target budget kya ho?', 'What target budget should I set for next month?', 'اگلا مہینہ پلان کرنے کے لیے ہدف بجٹ کیا ہونا چاہیے؟'),
-                  icon: 'calendar',
+                  label: L('Mahine ke end ka budget forecast', 'Month-end budget forecast', 'ماہ کے آخر کا بجٹ اندازہ'),
+                  text: L(
+                    'Mera current budget status aur rozana kharch ki raftaar dekh kar mahine ke end ka budget forecast banayein aur batayein kaunsi category over-budget ho sakti hai.',
+                    'Analyze my current budget status and spending pace to forecast month-end totals and warn which categories risk going over budget.',
+                    'میرا موجودہ بجٹ اسٹیٹس اور روزانہ خرچ کی رفتار دیکھ کر ماہ کے آخر کا بجٹ اندازہ لگائیں اور بتائیں کون سا زمرہ بجٹ سے بڑھ سکتا ہے۔',
+                  ),
+                  icon: 'analytics',
                   color: colors.sky,
+                },
+                {
+                  label: L('Naya kharcha / budget update karo', 'Add expense / update budget', 'نیا خرچہ / بجٹ اپ ڈیٹ کریں'),
+                  text: '__AGENT_ACTION_GUIDE__',
+                  icon: 'flash',
+                  color: colors.mint,
                 },
               ];
             }
@@ -1087,7 +1148,13 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
                     icon={opt.icon}
                     color={opt.color}
                     disabled={agentLoading}
-                    onPress={() => void sendUserReply(opt.text)}
+                    onPress={() => {
+                      if (opt.text === '__AGENT_ACTION_GUIDE__') {
+                        openActionGuide();
+                      } else {
+                        void sendUserReply(opt.text);
+                      }
+                    }}
                   />
                 ))}
               </ScrollView>
