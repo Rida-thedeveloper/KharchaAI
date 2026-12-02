@@ -232,6 +232,73 @@ GROQ_TOOLS = [
             },
         },
     },
+    {
+        "type": "function",
+        "function": {
+            "name": "list_expenses",
+            "description": "Retrieve individual expense transactions (title, amount_pkr, category, merchant, date, expense_id). Use this whenever the user asks for top expenses, recent transactions, or specific item details.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "limit": {
+                        "type": ["integer", "null"],
+                        "description": "Max transactions to return (1-50). Defaults to 20.",
+                    },
+                    "sort_by": {
+                        "type": ["string", "null"],
+                        "description": "'recent' (default) or 'highest' (for top expenses).",
+                    },
+                },
+                "required": [],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "add_expense",
+            "description": "ACTION TOOL: Add a new expense transaction to the database. Call when the user explicitly asks to record/add a spent amount.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "title": {"type": "string", "description": "Short expense title or item name."},
+                    "amount_pkr": {"type": "number", "description": "Expense amount in PKR (> 0)."},
+                    "category": {"type": "string", "description": "Expense category (e.g. Groceries, Electricity, Fuel & Transport, Other)."},
+                    "merchant": {"type": ["string", "null"], "description": "Optional merchant or shop name."},
+                },
+                "required": ["title", "amount_pkr"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "delete_expense",
+            "description": "ACTION TOOL: Delete an expense transaction by expense_id or matching title/merchant.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "expense_id": {"type": ["string", "null"], "description": "Expense ID to delete."},
+                    "title": {"type": ["string", "null"], "description": "Expense title or merchant to match."},
+                },
+                "required": [],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "delete_budget",
+            "description": "ACTION TOOL: Delete a monthly category budget for the current month.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "category": {"type": "string", "description": "Category whose budget should be removed."},
+                },
+                "required": ["category"],
+            },
+        },
+    },
     # Kept for backward compatibility with previous client calls
     {
         "type": "function",
@@ -308,20 +375,26 @@ def is_direct_action_command(text: str) -> bool:
     These should be treated as BOTH a request and confirmation.
     """
     clean = text.strip().lower()
+    # Direct add-expense commands (e.g. "500 ka petrol add kardo", "mainay 1200 burger par kharch kiye")
+    if re.search(r"\b(add|kharch|kharcha|spent|dalwaya|khareeda|shamil|likh|record)\b", clean, re.IGNORECASE) and re.search(r"\d+", clean):
+        return True
+    # Direct delete/remove commands
+    if re.search(r"\b(delete|remove|hata|hatao|hatado|nikal|cancel)\b", clean, re.IGNORECASE):
+        return True
     # Must mention budget/flag AND contain a number or transaction reference
     has_action_keyword = bool(re.search(
-        r"\b(budget|limit|set|flag|mark|laga|rakh|rakho)\b", clean, re.IGNORECASE
+        r"\b(budget|limit|set|flag|mark|laga|rakh|rakho|kardo|karo)\b", clean, re.IGNORECASE
     ))
     has_number = bool(re.search(r"\d{3,}", clean))  # at least 3-digit number
     has_category = bool(re.search(
-        r"\b(grocery|groceries|fuel|petrol|transport|electricity|bijli|gas|rent|kiraya|food|khana|medical|health|education|shopping|utilities|entertainment|mobile|phone|internet|water|pani)\b",
+        r"\b(grocery|groceries|rashan|fuel|petrol|transport|electricity|bijli|gas|rent|kiraya|food|khana|medical|dawai|health|education|taleem|shopping|utilities|entertainment|tafreeh|mobile|phone|internet|water|pani|paani|ghar|other|mutafarriq)\b",
         clean, re.IGNORECASE,
     ))
     # Direct command: has an action word + a number + a category
     if has_action_keyword and has_number and has_category:
         return True
     # Also match explicit English-style: "set X budget to Y"
-    if re.search(r"\b(set|create|update|change)\b.*\b(budget|limit)\b.*\d", clean, re.IGNORECASE):
+    if re.search(r"\b(set|create|update|change|rakh|kardo)\b.*\b(budget|limit)\b.*\d", clean, re.IGNORECASE):
         return True
     return False
 
@@ -379,6 +452,10 @@ class FinancialAuditorAgent:
             "set_category_budget": getattr(tools_instance, "set_category_budget", None),
             "flag_transaction": getattr(tools_instance, "flag_transaction", None),
             "get_category_spending_trend": getattr(tools_instance, "get_category_spending_trend", None),
+            "list_expenses": getattr(tools_instance, "list_expenses", None),
+            "add_expense": getattr(tools_instance, "add_expense", None),
+            "delete_expense": getattr(tools_instance, "delete_expense", None),
+            "delete_budget": getattr(tools_instance, "delete_budget", None),
         }
 
         # Check if user message is an affirmative confirmation or a direct action command
@@ -454,9 +531,9 @@ class FinancialAuditorAgent:
                         fn_args = {}
 
                     # STRICT CONFIRMATION GATE:
-                    # Action tools (set_category_budget, flag_transaction) CANNOT be executed
-                    # unless the prompt or recent context explicitly confirms the action.
-                    if fn_name in ("set_category_budget", "flag_transaction") and not is_confirmation:
+                    # Action tools CANNOT be executed unless the prompt or recent context
+                    # explicitly confirms or directly commands the action.
+                    if fn_name in ("set_category_budget", "flag_transaction", "add_expense", "delete_expense", "delete_budget") and not is_confirmation:
                         # Reject execution and instruct model to ask user first
                         res = {
                             "status": "confirmation_required",

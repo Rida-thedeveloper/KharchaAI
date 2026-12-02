@@ -912,9 +912,14 @@ function AuthenticatedApp({ user, onSignOut }: AuthenticatedAppProps) {
                 summary={consistentSummary}
                 budgetStatus={consistentBudgetStatus}
                 transactions={transactions}
+                budgets={budgets}
                 dataLoading={financialLoading}
                 dataError={dashboardError ?? budgetsError}
                 onRetryData={() => void loadFinancialData()}
+                onAddExpense={handleAddVoiceExpense}
+                onDeleteExpense={handleDeleteExpense}
+                onSaveBudget={handleSaveBudget}
+                onDeleteBudget={handleDeleteBudget}
                 appLanguage={appLanguage}
               />
             )}

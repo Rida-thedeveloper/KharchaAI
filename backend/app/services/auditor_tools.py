@@ -501,3 +501,118 @@ class AuditorTools:
             "message": "Sufficient history available." if has_sufficient_history else "Insufficient baseline (< 5 transactions).",
         }
 
+    def list_expenses(self, limit: int = 20, sort_by: str = "recent") -> Dict[str, Any]:
+        """Return individual expenses with title, amount, category, merchant, date, and ID."""
+        safe_limit = max(1, min(int(limit or 20), 50))
+        expenses = self.expense_repo.list_expenses(user_id=self.user_id, limit=100)
+        if sort_by == "highest":
+            expenses = sorted(expenses, key=lambda e: float(e.amount or 0), reverse=True)
+        selected = expenses[:safe_limit]
+        items = [
+            {
+                "expense_id": e.expense_id,
+                "title": e.title,
+                "amount_pkr": round(float(e.amount or 0), 2),
+                "category": e.category.value if hasattr(e.category, "value") else str(e.category),
+                "merchant": e.merchant or e.title,
+                "date": e.expense_date.strftime("%Y-%m-%d") if hasattr(e.expense_date, "strftime") else str(e.expense_date)[:10],
+                "source": e.source.value if hasattr(e.source, "value") else str(e.source),
+            }
+            for e in selected
+        ]
+        return {
+            "status": "success",
+            "user_id": self.user_id,
+            "count": len(items),
+            "sort_by": sort_by,
+            "expenses": items,
+        }
+
+    def add_expense(
+        self,
+        title: str,
+        amount_pkr: float,
+        category: str = "Other",
+        merchant: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """Create a new expense transaction in the database."""
+        from app.models.expense import ExpenseCreate, ExpenseSource
+
+        if not title or not title.strip():
+            return {"status": "error", "message": "Expense title is required."}
+        if amount_pkr is None or float(amount_pkr) <= 0:
+            return {"status": "error", "message": "Expense amount must be greater than 0 PKR."}
+
+        cat_val = self._norm_cat(category)
+        expense_in = ExpenseCreate(
+            user_id=self.user_id,
+            title=title.strip()[:200],
+            amount=round(float(amount_pkr), 2),
+            category=cat_val,
+            merchant=(merchant or title).strip()[:150],
+            source=ExpenseSource.VOICE,
+        )
+        created = self.expense_repo.create_expense(expense_in)
+        return {
+            "status": "success",
+            "message": f"Added expense '{created.title}' of PKR {round(float(created.amount), 2):,.0f} under {cat_val}.",
+            "expense": {
+                "expense_id": created.expense_id,
+                "title": created.title,
+                "amount_pkr": round(float(created.amount), 2),
+                "category": cat_val,
+                "merchant": created.merchant,
+            },
+        }
+
+    def delete_expense(self, expense_id: Optional[str] = None, title: Optional[str] = None) -> Dict[str, Any]:
+        """Delete an expense by ID or by matching title/merchant."""
+        expenses = self.expense_repo.list_expenses(user_id=self.user_id, limit=50)
+        target = None
+        if expense_id:
+            target = next((e for e in expenses if e.expense_id == expense_id), None)
+        elif title:
+            q = title.strip().lower()
+            target = next(
+                (
+                    e
+                    for e in expenses
+                    if q in (e.title or "").lower() or q in (e.merchant or "").lower()
+                ),
+                None,
+            )
+        if target is None:
+            return {"status": "error", "message": "Matching expense not found to delete."}
+        deleted = self.expense_repo.delete_expense(expense_id=target.expense_id, user_id=self.user_id)
+        if not deleted:
+            return {"status": "error", "message": "Failed to delete expense."}
+        return {
+            "status": "success",
+            "message": f"Deleted expense '{target.title}' (PKR {round(float(target.amount), 2):,.0f}).",
+            "deleted_expense_id": target.expense_id,
+        }
+
+    def delete_budget(self, category: str) -> Dict[str, Any]:
+        """Delete a monthly category budget for the current month."""
+        now = datetime.now(timezone.utc)
+        cat_val = self._norm_cat(category)
+        budgets = self.budget_repo.list_budgets(user_id=self.user_id, month=now.month, year=now.year)
+        target = next(
+            (
+                b
+                for b in budgets
+                if (b.category.value if hasattr(b.category, "value") else str(b.category)) == cat_val
+            ),
+            None,
+        )
+        if target is None:
+            return {"status": "error", "message": f"No budget found for {cat_val}."}
+        deleted = self.budget_repo.delete_budget(budget_id=target.budget_id, user_id=self.user_id)
+        if not deleted:
+            return {"status": "error", "message": f"Failed to delete budget for {cat_val}."}
+        return {
+            "status": "success",
+            "message": f"Deleted monthly budget for {cat_val}.",
+            "deleted_budget_id": target.budget_id,
+        }
+

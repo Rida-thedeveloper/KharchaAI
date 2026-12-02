@@ -10,9 +10,13 @@ import type {
   AgentQueryRequest,
   AgentQueryResponse,
   AnomalyReport,
+  Budget,
   BudgetStatus,
+  ExpenseCategory as ApiExpenseCategory,
   MonthlyExpenseSummary,
+  VoiceExpenseParseResponse,
 } from '../types/api';
+import type { VoiceExpenseSaveInput } from '../components/VoiceModal';
 import type { Transaction } from '../types';
 import { useTheme } from '../theme/ThemeContext';
 import { getCategoryMeta } from '../theme/categories';
@@ -42,6 +46,10 @@ const TOOL_LABELS_BY_LANG: Record<ReportLanguage, Record<string, string>> = {
     get_category_spending_trend: 'Category trends',
     set_category_budget: 'Budget updated',
     flag_transaction: 'Flagged item',
+    list_expenses: 'Transactions list',
+    add_expense: 'Expense added',
+    delete_expense: 'Expense deleted',
+    delete_budget: 'Budget deleted',
   },
   roman_urdu: {
     get_monthly_summary: 'Mahana khulasa',
@@ -54,6 +62,10 @@ const TOOL_LABELS_BY_LANG: Record<ReportLanguage, Record<string, string>> = {
     get_category_spending_trend: 'Category rujhan',
     set_category_budget: 'Budget update',
     flag_transaction: 'Flagged kharcha',
+    list_expenses: 'Kharchon ki list',
+    add_expense: 'Kharcha shamil',
+    delete_expense: 'Kharcha hata diya',
+    delete_budget: 'Budget hata diya',
   },
   urdu: {
     get_monthly_summary: 'ماہانہ خلاصہ',
@@ -66,6 +78,10 @@ const TOOL_LABELS_BY_LANG: Record<ReportLanguage, Record<string, string>> = {
     get_category_spending_trend: 'زمرے کا رجحان',
     set_category_budget: 'بجٹ ترتیب',
     flag_transaction: 'نشان زد خرچہ',
+    list_expenses: 'اخراجات کی فہرست',
+    add_expense: 'خرچہ شامل',
+    delete_expense: 'خرچہ حذف',
+    delete_budget: 'بجٹ حذف',
   },
 };
 
@@ -73,11 +89,43 @@ interface InsightsScreenProps {
   summary: MonthlyExpenseSummary | null;
   budgetStatus: BudgetStatus | null;
   transactions?: Transaction[];
+  budgets?: Budget[];
   dataLoading: boolean;
   dataError: string | null;
   onRetryData: () => void;
+  onAddExpense?: (
+    expense: VoiceExpenseSaveInput,
+    options?: { silent?: boolean; batchCount?: number },
+  ) => Promise<void> | void;
+  onDeleteExpense?: (transaction: Transaction) => Promise<void> | void;
+  onSaveBudget?: (
+    category: ApiExpenseCategory,
+    monthlyLimit: number,
+    existingBudget?: Budget,
+  ) => Promise<void> | void;
+  onDeleteBudget?: (budget: Budget) => Promise<void> | void;
   appLanguage?: ReportLanguage;
 }
+
+const CATEGORY_PATTERNS: Array<{ category: ApiExpenseCategory; pattern: RegExp }> = [
+  { category: 'Groceries', pattern: /\b(grocer(?:y|ies)|rashan|sauda|sabzi|atta|doodh|dahi|cheeni|chawal)\b|راشن|سبزی/i },
+  { category: 'Electricity', pattern: /\b(electricity|bijli|k-?electric|wapda|lesco|iesco)\b|بجلی/i },
+  { category: 'Gas', pattern: /\b(gas|sui\s*gas|ssgc|sngpl|cylinder)\b|گیس/i },
+  { category: 'Water', pattern: /\b(water|paani|pani|tanker)\b|پانی/i },
+  { category: 'Fuel & Transport', pattern: /\b(fuel|petrol|diesel|cng|transport|uber|careem|indrive|rikshaw|bus|metro)\b|پیٹرول|سفر/i },
+  { category: 'Education', pattern: /\b(education|taleem|ta'leem|school|college|university|tuition|fees)\b|تعلیم|فیس/i },
+  { category: 'Healthcare', pattern: /\b(health(?:care)?|medical|dawai|medicine|doctor|hospital|pharmacy|clinic)\b|دوائی|علاج/i },
+  { category: 'Home Maintenance', pattern: /\b(maintenance|repair|ghar|plumber|electrician|painter|kiraya|rent)\b|مرمت|کرایہ/i },
+  { category: 'Entertainment', pattern: /\b(entertainment|tafreeh|movie|cinema|outing|game)\b|تفریح/i },
+  { category: 'Other', pattern: /\b(other|mutafarriq|misc)\b|متفرق/i },
+];
+
+const resolveApiCategoryFromText = (text: string): ApiExpenseCategory | null => {
+  for (const entry of CATEGORY_PATTERNS) {
+    if (entry.pattern.test(text)) return entry.category;
+  }
+  return null;
+};
 
 const money = (amount: number) => fmtMoney(amount);
 
@@ -246,9 +294,14 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
   summary,
   budgetStatus,
   transactions = [],
+  budgets = [],
   dataLoading,
   dataError,
   onRetryData,
+  onAddExpense,
+  onDeleteExpense,
+  onSaveBudget,
+  onDeleteBudget,
   appLanguage = 'roman_urdu',
 }) => {
   const { colors, gradients } = useTheme();
@@ -332,6 +385,169 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
 
   useEffect(() => { void loadAnomalies(); }, [loadAnomalies]);
 
+  const tryExecuteDirectChatAction = async (
+    rawPrompt: string,
+  ): Promise<{ answer: string; tools_used: string[] } | null> => {
+    const trimmed = rawPrompt.trim();
+    const lower = trimmed.toLowerCase();
+
+    // Never intercept analytical questions or full audit prompts
+    if (
+      trimmed.includes('ZARURI HIDAYAT') ||
+      trimmed.includes('اہم ہدایت') ||
+      /\?|\b(kya|kitna|kitni|kaun|kaunsa|batao|batayein|show|top|list|summary|audit|compare|explain|kyun)\b|کیوں|کتنا|بتائیں/i.test(lower)
+    ) {
+      return null;
+    }
+
+    const isBudgetIntent = /\b(budget|limit)\b|بجٹ/i.test(lower);
+    const isDeleteIntent = /\b(delete|remove|hata|hatao|hatado|nikal|cancel)\b|حذف|ہٹا/i.test(lower);
+    const isAddExpenseIntent =
+      !isBudgetIntent &&
+      !isDeleteIntent &&
+      (/\b(add|kharch|kharcha|spent|dalwaya|khareeda|khareed|shamil|likh|record|liya|diya|diye|kiya|kiye|bhar|bhara)\b|خرچ|شامل/i.test(lower)) &&
+      /\d+/.test(lower);
+
+    // 1. Delete Budget
+    if (isBudgetIntent && isDeleteIntent && onDeleteBudget) {
+      const cat = resolveApiCategoryFromText(trimmed);
+      const targetBudget = cat
+        ? budgets.find((b) => b.category === cat)
+        : budgets.length === 1
+        ? budgets[0]
+        : undefined;
+      if (!targetBudget) {
+        return {
+          answer: L(
+            'Mujhe is category ka koi active budget nahi mila. Baraye meherbani category ka naam likhein (jaise: "Groceries ka budget hata do").',
+            'I could not find an active budget for that category. Please specify the category name (e.g., "Delete Groceries budget").',
+            'اس زمرے کا کوئی فعال بجٹ نہیں ملا۔ براہ کرم زمرے کا نام لکھیں۔',
+          ),
+          tools_used: ['delete_budget'],
+        };
+      }
+      await onDeleteBudget(targetBudget);
+      return {
+        answer: L(
+          `**${targetBudget.category}** ka budget (Rs ${targetBudget.monthly_limit.toLocaleString()}) hata diya gaya hai aur app mein sab jagah update ho gaya hai.`,
+          `Removed the **${targetBudget.category}** budget (Rs ${targetBudget.monthly_limit.toLocaleString()}) and updated your dashboard.`,
+          `**${targetBudget.category}** کا بجٹ (Rs ${targetBudget.monthly_limit.toLocaleString()}) حذف کر دیا گیا ہے اور تمام اسکرینز پر اپ ڈیٹ ہو گیا ہے۔`,
+        ),
+        tools_used: ['delete_budget'],
+      };
+    }
+
+    // 2. Set / Update Budget
+    if (isBudgetIntent && /\d+/.test(lower) && onSaveBudget) {
+      const numMatch = trimmed.replace(/,/g, '').match(/(\d+(?:\.\d+)?)/);
+      const limitVal = numMatch ? Number(numMatch[1]) : 0;
+      const cat = resolveApiCategoryFromText(trimmed) ?? (budgets.length === 1 ? (budgets[0].category as ApiExpenseCategory) : null);
+      if (limitVal > 0 && cat) {
+        const existing = budgets.find((b) => b.category === cat);
+        await onSaveBudget(cat, limitVal, existing);
+        return {
+          answer: L(
+            `**${cat}** ka mahana budget **Rs ${limitVal.toLocaleString()}** par ${existing ? 'update' : 'set'} kar diya gaya hai. Dashboard aur Budget section foran update ho gaye hain.`,
+            `${existing ? 'Updated' : 'Set'} your monthly **${cat}** budget to **Rs ${limitVal.toLocaleString()}**. Your dashboard and budget tracker are now synced.`,
+            `**${cat}** کا ماہانہ بجٹ **Rs ${limitVal.toLocaleString()}** مقرر کر دیا گیا ہے۔ ڈیش بورڈ اور بجٹ سیکشن اپ ڈیٹ ہو گئے ہیں۔`,
+          ),
+          tools_used: ['set_category_budget'],
+        };
+      }
+    }
+
+    // 3. Delete Expense
+    if (!isBudgetIntent && isDeleteIntent && onDeleteExpense) {
+      if (transactions.length === 0) {
+        return {
+          answer: L(
+            'Abhi koi kharcha maujood nahi hai jise delete kiya ja sake.',
+            'There are no expenses right now to delete.',
+            'اس وقت حذف کرنے کے لیے کوئی خرچہ موجود نہیں ہے۔',
+          ),
+          tools_used: ['delete_expense'],
+        };
+      }
+      const isLast = /\b(last|latest|aakhri|akhri|recent|taza)\b|آخری/i.test(lower);
+      let targetTx: Transaction | undefined = isLast ? transactions[0] : undefined;
+      if (!targetTx) {
+        const stopWords = new Set(['delete', 'remove', 'hata', 'hatao', 'hatado', 'nikal', 'cancel', 'ye', 'yeh', 'mera', 'meri', 'ka', 'ki', 'ko', 'expense', 'kharcha', 'transaction', 'kardo', 'karo', 'do', 'please']);
+        const tokens = lower.split(/\s+/).filter((t) => t.length >= 2 && !stopWords.has(t));
+        targetTx = transactions.find((tx) => {
+          const hay = `${tx.title} ${tx.merchant ?? ''} ${tx.amount}`.toLowerCase();
+          return tokens.some((tok) => hay.includes(tok));
+        });
+      }
+      if (!targetTx) {
+        return {
+          answer: L(
+            'Kaunsa kharcha hatana hai? Baraye meherbani kharchay ka naam likhein (jaise: "Burger wala kharcha hata do" ya "aakhri kharcha delete kardo").',
+            'Which expense should I delete? Please mention its name (e.g., "Delete Burger expense" or "Delete last expense").',
+            'کون سا خرچہ حذف کرنا ہے؟ براہ کرم خرچے کا نام لکھیں (مثلاً: "آخری خرچہ حذف کر دیں")۔',
+          ),
+          tools_used: ['delete_expense'],
+        };
+      }
+      await onDeleteExpense(targetTx);
+      return {
+        answer: L(
+          `Kharcha **${targetTx.title}** (Rs ${targetTx.amount.toLocaleString()}) database se delete kar diya gaya hai aur Home, Kharchay aur Graphs update ho gaye hain.`,
+          `Deleted **${targetTx.title}** (Rs ${targetTx.amount.toLocaleString()}) from your records and refreshed Home, Expenses, and Graphs.`,
+          `خرچہ **${targetTx.title}** (Rs ${targetTx.amount.toLocaleString()}) حذف کر دیا گیا ہے اور تمام اسکرینز اپ ڈیٹ ہو گئی ہیں۔`,
+        ),
+        tools_used: ['delete_expense'],
+      };
+    }
+
+    // 4. Add Expense from natural language (Roman Urdu / Urdu / English)
+    if (isAddExpenseIntent && onAddExpense) {
+      const parsed = await apiClient.post<VoiceExpenseParseResponse, { roman_urdu_text: string }>(
+        'expenses/voice/parse-text',
+        { roman_urdu_text: trimmed },
+      );
+      const validItems = (parsed.expenses ?? []).filter(
+        (item): item is typeof item & { amount: number } =>
+          typeof item.amount === 'number' && item.amount > 0,
+      );
+      const itemsToSave: VoiceExpenseSaveInput[] =
+        validItems.length > 0
+          ? validItems.map((item) => ({
+              title: (item.title ?? '').trim() || trimmed.slice(0, 60),
+              amount: item.amount,
+              category: item.category,
+              merchant: item.merchant ?? null,
+            }))
+          : typeof parsed.amount === 'number' && parsed.amount > 0
+          ? [{
+              title: (parsed.title ?? '').trim() || trimmed.slice(0, 60),
+              amount: parsed.amount,
+              category: parsed.category,
+              merchant: parsed.merchant ?? null,
+            }]
+          : [];
+
+      if (itemsToSave.length > 0) {
+        for (const item of itemsToSave) {
+          await onAddExpense(item, { silent: true, batchCount: itemsToSave.length });
+        }
+        const totalAdded = itemsToSave.reduce((sum, item) => sum + item.amount, 0);
+        const summaryText = itemsToSave
+          .map((item) => `**${item.title}** (Rs ${item.amount.toLocaleString()} · ${item.category})`)
+          .join(', ');
+        return {
+          answer: L(
+            `Shamil kar diya gaya: ${summaryText} — Kul **Rs ${totalAdded.toLocaleString()}**. Yeh kharcha ab Home, Kharchay aur Graphs mein nazar aa raha hai.`,
+            `Added ${summaryText} — Total **Rs ${totalAdded.toLocaleString()}**. Your Dashboard, Expenses, and Graphs are now updated.`,
+            `شامل کر دیا گیا: ${summaryText} — کل **Rs ${totalAdded.toLocaleString()}**۔ یہ خرچہ اب ہوم، اخراجات اور گراف میں شامل ہے۔`,
+          ),
+          tools_used: ['add_expense'],
+        };
+      }
+    }
+
+    return null;
+  };
+
   const executeQuery = async (
     promptText: string,
     history: Array<{ role: string; content: string }>,
@@ -347,14 +563,55 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
       { id: userMsgId, role: 'user', content: displayLabel ?? promptText },
     ]);
 
+    try {
+      const directResult = await tryExecuteDirectChatAction(promptText);
+      if (directResult) {
+        setChatMessages((prev) => [
+          ...prev,
+          {
+            id: `asst-${Date.now()}`,
+            role: 'assistant',
+            content: directResult.answer,
+            tools_used: directResult.tools_used,
+          },
+        ]);
+        onRetryData();
+        void loadAnomalies();
+        setAgentLoading(false);
+        return;
+      }
+    } catch (actionErr) {
+      setAgentError(
+        actionErr instanceof Error
+          ? actionErr.message
+          : L('Action mukammal nahi ho saka.', 'Could not complete that action.', 'یہ عمل مکمل نہیں ہو سکا۔'),
+      );
+      setAgentLoading(false);
+      return;
+    }
+
+    const asksIndividualTx =
+      /\b(top|kharchay|kharcha|transaction|transactions|list|sab se bara|zyada|kab|kahan|detail|details|recent|taza|item|items)\b|خرچ|تفصیل/i.test(
+        promptText,
+      );
+    let txContext = '';
+    if (asksIndividualTx && transactions.length > 0) {
+      const topSorted = [...transactions]
+        .sort((a, b) => b.amount - a.amount)
+        .slice(0, 6)
+        .map((tx) => `${tx.title}: Rs ${tx.amount} (${tx.category}, ${tx.date}${tx.merchant ? `, ${tx.merchant}` : ''})`);
+      txContext = `\n[Top/Recent Transactions: ${topSorted.join(' | ')}]`;
+    }
+
     const langDirective =
       language === 'urdu'
         ? '\n[ہدایت: صرف اردو میں جواب دیں۔ اگر سوال دائرہ کار سے باہر ہو تو واضح بتائیں کہ آپ صرف اخراجات، بجٹ، ٹرینڈ، موازنہ، غیر معمولی اخراجات اور ٹرانزیکشن فلیگ کرنے میں مدد کر سکتے ہیں۔]'
         : language === 'roman_urdu'
         ? '\n[Strict: Sirf Roman Urdu mein jawab dein. Agar sawal aapke kaam se bahar ho to saaf batayein ke aap sirf kharchay, budget, trends, mawazna, anomalies aur flag karne mein madad kar sakte hain.]'
         : '\n[If out of scope, politely state you only help with KharchaAI expenses, budgets, trends, MoM comparisons, anomalies, and flagging transactions.]';
+    const suffix = `${txContext}${langDirective}`.slice(0, 520);
     const promptWithLang = langDirective && !promptText.includes('ZARURI HIDAYAT') && !promptText.includes('اہم ہدایت')
-      ? `${promptText.slice(0, 990 - langDirective.length)}${langDirective}`
+      ? `${promptText.slice(0, 990 - suffix.length)}${suffix}`
       : promptText.slice(0, 1000);
 
     try {
